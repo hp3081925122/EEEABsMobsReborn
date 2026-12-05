@@ -103,8 +103,9 @@ tasks.withType(ProcessResources).configureEach {
         expand replaceProperties
     }
 
-    // 随 JAR 分发原模组 LGPL-3.0 许可证
+    // 随 JAR 分发原模组 LGPL-3.0 许可证与修改声明
     from(layout.projectDirectory.file('LICENSE.txt')) { into 'META-INF' }
+    from(layout.projectDirectory.file('NOTICE.md')) { into 'META-INF' }
 }
 
 publishing {

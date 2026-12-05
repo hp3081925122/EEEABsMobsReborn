@@ -1,0 +1,23 @@
+{
+  "projectId": 1852790,
+  "name": "EEEAB's Mobs Reborn",
+  "slug": "eeeabs-mobs-reborn",
+  "publicUrl": "https://www.curseforge.com/minecraft/mc-mods/eeeabs-mobs-reborn",
+  "previewUrl": "https://www.curseforge.com/minecraft/mc-mods/eeeabs-mobs-reborn/preview",
+  "authorsUrl": "https://authors.curseforge.com/#/projects/1852790",
+  "filesUrl": "https://authors.curseforge.com/#/projects/1852790/files",
+  "license": "GNU Lesser General Public License version 3 (LGPLv3)",
+  "distribution": "Allow distribution to 3rd party",
+  "allowComments": true,
+  "sourceUrl": "https://github.com/hp3081925122/EEEABsMobsReborn",
+  "statusAtCreation": "New",
+  "createdAt": "2026-12-05",
+  "originalProject": {
+    "projectId": 921600,
+    "name": "EEEAB's Mobs",
+    "author": "EEEAB",
+    "url": "https://www.curseforge.com/minecraft/mc-mods/eeeabs-mobs",
+    "sourceUrl": "https://github.com/EEEAB/EEEABsMobs",
+    "license": "GNU Lesser General Public License version 3 (LGPLv3)"
+  }
+}

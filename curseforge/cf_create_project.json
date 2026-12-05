@@ -1,0 +1,17 @@
+{
+  "name": "EEEAB's Mobs Reborn",
+  "summary": "Unofficial port of EEEAB's Mobs: challenging bosses, custom animations, unique weapons, Coreforge Ruins, Bloody Altar, and the restored classic Guling tomb with its sentinels.",
+  "license": "GNU Lesser General Public License version 3 (LGPLv3)",
+  "distribution": "Allow distribution to 3rd party",
+  "allowComments": true,
+  "sourceUrl": "https://github.com/hp3081925122/EEEABsMobsReborn",
+  "dropdowns": [
+    ["Class", "Mods"],
+    ["Main category", "Mobs"],
+    ["Additional categories", "Adventure and RPG"],
+    ["Additional categories", "Armor, Tools, and Weapons"],
+    ["Additional categories", "Structures"]
+  ],
+  "description": "description.md",
+  "icon": "cf-project-icon.png"
+}
