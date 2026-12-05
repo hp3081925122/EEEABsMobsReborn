@@ -91,7 +91,7 @@ public abstract class EntityMagicEffects extends Entity implements IEntity, Trac
 
     @Override
     public PushReaction getPistonPushReaction() {
-        return PushReaction.IGNORE;
+        return PushReaction.IGNORE_ENTITY;
     }
 
     @Override

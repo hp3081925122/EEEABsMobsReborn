@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.server.entity.mob.immortal;
 
+import net.minecraft.tags.BlockTags;
 import com.eeeab.animate.server.ai.AnimationGroupAI;
 import com.eeeab.animate.server.ai.AnimationMeleePlusAI;
 import com.eeeab.animate.server.ai.animation.AnimationActivate;
@@ -621,7 +622,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
                 }
                 this.playSound(SoundInit.IMMORTAL_BLOCKING.get(), 1F, this.getVoicePitch() + pitch - 0.2F);
                 this.level().broadcastEntityEvent(this, (byte) 5);
-                this.invulnerableTime /= 2;
+                this.setInvulnerableTime(this.getInvulnerableTime() / 2);
                 super.hurtServer(level, source, Math.min(damage * 0.1F, getHealth() * 0.025F));
                 return false;
             }
@@ -1205,7 +1206,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     public void knockBack(LivingEntity target, double strength, double yStrength, boolean forced, boolean continuous) {
-        if (forced) target.hurtMarked = true;
+        if (forced) target.needsSync = true;
         if (!target.onGround() || continuous) {
             strength *= 0.25;
             yStrength *= 0.25;
@@ -1298,7 +1299,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     private boolean teleport(double x, double y, double z) {
-        boolean flag = this.randomTeleport(x, y, z, false);
+        boolean flag = this.randomTeleport(x, y, z, false, BlockTags.ENDERMAN_DOES_NOT_TELEPORT_TO);
         if (flag) {
             this.level().gameEvent(GameEvent.TELEPORT, this.position(), GameEvent.Context.of(this));
             if (!this.isSilent()) {

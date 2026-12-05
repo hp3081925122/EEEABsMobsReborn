@@ -1323,7 +1323,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
                 newMotion = newMotion.normalize().scale(maxSpeed);
             }
             target.setDeltaMovement(newMotion);
-            target.hurtMarked = true;
+            target.needsSync = true;
         }
 
         private void attack(LivingEntity target, int tick, float leftArc, float rightArc, int disableShieldTime, boolean charged) {

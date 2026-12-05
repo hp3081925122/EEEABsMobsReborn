@@ -65,8 +65,8 @@ public class RenderSlidingDoor implements BlockEntityRenderer<EntitySlidingDoorB
             if (!(facing == Direction.UP || facing == Direction.DOWN)) {
                 poseStack.translate(0.5F, 1.501F, 0.5F);
             }
-            poseStack.mulPose(facing.getRotation());
-            poseStack.mulPose(Axis.XP.rotationDegrees(90));
+            poseStack.rotate(facing.getRotation());
+            poseStack.rotate(Axis.XP.rotationDegrees(90));
             int lightCoords = state.lightCoords;
             float partialTick = state.partialTick;
             collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(locked ? TEXTURE : UNLOCK_TEXTURE), (pose, consumer) -> {

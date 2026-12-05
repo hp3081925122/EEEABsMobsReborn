@@ -25,9 +25,9 @@ public class RenderImmortalLaser extends RenderAbsBeam<EntityImmortalLaser> {
     @Override
     protected void renderEnd(EntityImmortalLaser laser, int frame, Direction side, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn, Quaternionf camOrientation) {
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(camOrientation);
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F));
-        matrixStackIn.mulPose(Axis.ZP.rotationDegrees((laser.tickCount + delta) * 20 % 360));
+        matrixStackIn.rotate(camOrientation);
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(180.0F));
+        matrixStackIn.rotate(Axis.ZP.rotationDegrees((laser.tickCount + delta) * 20 % 360));
         if (side != null) matrixStackIn.translate(0, side.getStepY() * 0.25F, 0);
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, false);
         matrixStackIn.popPose();

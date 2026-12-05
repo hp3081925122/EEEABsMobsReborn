@@ -31,7 +31,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -314,7 +314,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
     }
 
     private void maybeDisableShield(Player player, ItemStack mobItemStack, ItemStack playerItemStack) {
-        if (!mobItemStack.isEmpty() && !playerItemStack.isEmpty() && mobItemStack.getItem() instanceof AxeItem && playerItemStack.is(Items.SHIELD)) {
+        if (!mobItemStack.isEmpty() && !playerItemStack.isEmpty() && mobItemStack.is(ItemTags.AXES) && playerItemStack.is(Items.SHIELD)) {
             int efficiency = this.level().registryAccess().lookup(Registries.ENCHANTMENT)
                     .flatMap(reg -> reg.get(Enchantments.EFFICIENCY))
                     .map(holder -> EnchantmentHelper.getEnchantmentLevel(holder, this))

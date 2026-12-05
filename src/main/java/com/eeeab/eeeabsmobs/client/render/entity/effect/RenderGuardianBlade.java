@@ -50,7 +50,7 @@ public class RenderGuardianBlade extends EntityRenderer<EntityGuardianBlade, EEE
         pPoseStack.scale(0.65F, -1.0F, -0.65F);
         float animationProgress = Math.min(entity.controlled.getAnimationFraction(state.partialTick) + 0.1F, 1F);
         float f = animationProgress > 0.5 ? 1.0F - (animationProgress - 0.5F) * 2.0F : 1.0F;
-        pPoseStack.mulPose(Axis.YP.rotationDegrees(entity.getYRot()));
+        pPoseStack.rotate(Axis.YP.rotationDegrees(entity.getYRot()));
         float clamped = Mth.clamp(f, 0.0F, 1.0F);
         int color = ARGB.colorFromFloat(clamped, clamped, clamped, clamped);
         collector.submitModel(
@@ -62,8 +62,7 @@ public class RenderGuardianBlade extends EntityRenderer<EntityGuardianBlade, EEE
                 OverlayTexture.NO_OVERLAY,
                 color,
                 null,
-                state.outlineColor,
-                null
+                state.outlineColor
         );
         pPoseStack.popPose();
         super.submit(state, pPoseStack, collector, camera);

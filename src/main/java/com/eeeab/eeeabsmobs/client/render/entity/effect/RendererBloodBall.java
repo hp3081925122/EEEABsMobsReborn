@@ -56,11 +56,11 @@ public class RendererBloodBall extends EntityRenderer<EntityBloodBall, EEEABEnti
             localStack.last().pose().set(pose.pose());
             localStack.last().normal().set(pose.normal());
             this.model.setupAnim(entity, 0, 0, 0, yRot, f);
-            localStack.mulPose(Axis.XP.rotationDegrees(Mth.sin(f * 0.1F) * 180.0F));
+            localStack.rotate(Axis.XP.rotationDegrees(Mth.sin(f * 0.1F) * 180.0F));
             this.model.ball_3.render(localStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
-            localStack.mulPose(Axis.YP.rotationDegrees(Mth.sin(f * 0.1F) * 180.0F));
+            localStack.rotate(Axis.YP.rotationDegrees(Mth.sin(f * 0.1F) * 180.0F));
             this.model.ball_2.render(localStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
-            localStack.mulPose(Axis.ZP.rotationDegrees(Mth.sin(f * 0.1F) * 180.0F));
+            localStack.rotate(Axis.ZP.rotationDegrees(Mth.sin(f * 0.1F) * 180.0F));
             this.model.ball_1.render(localStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
         });
         poseStack.popPose();

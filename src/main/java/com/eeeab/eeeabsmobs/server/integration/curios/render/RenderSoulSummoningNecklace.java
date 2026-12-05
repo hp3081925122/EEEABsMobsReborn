@@ -40,9 +40,11 @@ public class RenderSoulSummoningNecklace implements ICurioRenderer {
             float yRotation,
             float xRotation
     ) {
-        RenderType renderType = RenderTypes.armorCutoutNoCull(TEXTURE);
+        RenderType renderType = stack.hasFoil()
+                ? RenderTypes.armorCutoutNoCullGlint(TEXTURE)
+                : RenderTypes.armorCutoutNoCull(TEXTURE);
         if (renderState instanceof HumanoidRenderState humanoidState) {
-            submitNodeCollector.order(0).submitModel(
+            submitNodeCollector.submitModel(
                     this.model,
                     humanoidState,
                     matrixStack,
@@ -51,26 +53,11 @@ public class RenderSoulSummoningNecklace implements ICurioRenderer {
                     OverlayTexture.NO_OVERLAY,
                     -1,
                     null,
-                    renderState.outlineColor,
-                    null
+                    renderState.outlineColor
             );
-            if (stack.hasFoil()) {
-                submitNodeCollector.order(1).submitModel(
-                        this.model,
-                        humanoidState,
-                        matrixStack,
-                        RenderTypes.entityGlint(),
-                        light,
-                        OverlayTexture.NO_OVERLAY,
-                        -1,
-                        null,
-                        renderState.outlineColor,
-                        null
-                );
-            }
         } else {
             ICurioRenderer.setupHumanoidAnimations(this.model, renderState);
-            submitNodeCollector.order(0).submitModelPart(
+            submitNodeCollector.submitModelPart(
                     this.model.root(),
                     matrixStack,
                     renderType,
@@ -78,22 +65,8 @@ public class RenderSoulSummoningNecklace implements ICurioRenderer {
                     OverlayTexture.NO_OVERLAY,
                     null,
                     -1,
-                    null,
                     renderState.outlineColor
             );
-            if (stack.hasFoil()) {
-                submitNodeCollector.order(1).submitModelPart(
-                        this.model.root(),
-                        matrixStack,
-                        RenderTypes.entityGlint(),
-                        light,
-                        OverlayTexture.NO_OVERLAY,
-                        null,
-                        -1,
-                        null,
-                        renderState.outlineColor
-                );
-            }
         }
     }
 }

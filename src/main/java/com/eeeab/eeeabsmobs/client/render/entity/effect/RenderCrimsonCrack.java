@@ -47,7 +47,7 @@ public class RenderCrimsonCrack extends FlatTextureRenderer<EntityCrimsonCrack, 
         float maxV = minV + 32F / TEXTURE_HEIGHT;
         int packedLight = state.lightCoords;
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(camera.orientation);
+        matrixStackIn.rotate(camera.orientation);
         // 保持面向镜头，避免水平镜像翻转
         matrixStackIn.scale(1.5F, -1.5F, 1.5F);
         collector.submitCustomGeometry(matrixStackIn, ModRenderType.getGlowingEffect(TEXTURE),

@@ -41,8 +41,7 @@ public class RenderNamelessGuardian extends ModMobRenderer<EntityNamelessGuardia
                             OverlayTexture.pack(OverlayTexture.u(clamped), OverlayTexture.v(false)),
                             color,
                             null,
-                            state.outlineColor,
-                            null
+                            state.outlineColor
                     );
                 }
             }

@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.server.item;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import com.eeeab.eeeabsmobs.client.particle.util.ModParticleUtils;
 import com.eeeab.eeeabsmobs.server.entity.effect.projectile.EntityShamanBomb;
 import com.eeeab.eeeabsmobs.server.util.TranslateUtils;
@@ -48,7 +49,7 @@ public class ItemImmortalStaff extends Item {
             ModParticleUtils.annularParticleOutburst(level, 5, ParticleTypes.LARGE_SMOKE, entity.getX(), entity.getY(), entity.getZ(), 0.16, 0.1, 360F, 0F, -Mth.PI);
         }
         entity.playSound(SoundEvents.BLAZE_SHOOT);
-        entity.swing(hand, true);
+        entity.swing(hand, SwingAnimation.DEFAULT, true);
         return true;
     }
 

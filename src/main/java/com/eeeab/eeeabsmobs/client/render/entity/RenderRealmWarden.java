@@ -67,7 +67,7 @@ public class RenderRealmWarden extends ModMobRenderer<EntityRealmWarden, ModelRe
     protected @Nullable RenderType getRenderType(EEEABLivingRenderState<EntityRealmWarden> state, boolean isBodyVisible, boolean forceTransparent, boolean appearGlowing) {
         EntityRealmWarden entity = state.entity;
         if (entity != null && !entity.alphaControlled.isStop()) {
-            return RenderTypes.entityTranslucentCullItemTarget(TEXTURE);
+            return RenderTypes.entityTranslucentCull(TEXTURE);
         }
         return super.getRenderType(state, isBodyVisible, forceTransparent, appearGlowing);
     }

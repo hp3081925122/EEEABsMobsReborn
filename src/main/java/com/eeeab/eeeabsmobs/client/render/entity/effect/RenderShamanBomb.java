@@ -63,7 +63,7 @@ public class RenderShamanBomb extends FlatTextureRenderer<EntityShamanBomb, EEEA
         float scale = SCALE * fraction;
         matrixStack.scale(scale, scale, scale);
         matrixStack.translate(0F, 0.5F - 0.5F * fraction, 0F);
-        matrixStack.mulPose(camera.orientation);
+        matrixStack.rotate(camera.orientation);
         int packedLight = state.lightCoords;
         collector.submitCustomGeometry(matrixStack, RenderTypes.entityCutout(this.getTextureLocation(entity)),
                 (pose, consumer) -> renderFlatQuad(pose, consumer, packedLight, 1F, 0F, 0F, 1F, 1F, 1F, Quad.XY));

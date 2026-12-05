@@ -80,7 +80,7 @@ public class EntityImmortalShuriken extends Projectile implements IEntity {
 
     @Override
     public PushReaction getPistonPushReaction() {
-        return PushReaction.IGNORE;
+        return PushReaction.IGNORE_ENTITY;
     }
 
     @Override

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "eeeabsmobs:rough_boundary_stone_pillar"
+        "recipes": "eeeabsmobs:rough_boundary_stone_pillar"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

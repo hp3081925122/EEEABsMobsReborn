@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "eeeabsmobs:doombolt_battleaxe"
+        "recipes": "eeeabsmobs:doombolt_battleaxe"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -41,7 +41,7 @@ public class RenderPulsedGrenade extends EntityRenderer<EntityPulsedGrenade, EEE
         poseStack.pushPose();
         poseStack.scale(0.5F, 0.5F, 0.5F);
         poseStack.translate(0F, 0.5F, 0F);
-        collector.submitModel(this.model, state, poseStack, ModRenderType.getGlowingEffect(TEXTURE), state.lightCoords, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor, null);
+        collector.submitModel(this.model, state, poseStack, ModRenderType.getGlowingEffect(TEXTURE), state.lightCoords, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor);
         poseStack.popPose();
         super.submit(state, poseStack, collector, camera);
     }

@@ -116,7 +116,7 @@ public class EntityAfterImageHelper<T extends Entity> {
 
             poseStack.pushPose();
             poseStack.translate(snapshot.x - interpX, snapshot.y - interpY, snapshot.z - interpZ);
-            poseStack.mulPose(Axis.YP.rotationDegrees(180F - snapshot.bodyYaw));
+            poseStack.rotate(Axis.YP.rotationDegrees(180F - snapshot.bodyYaw));
             poseStack.scale(-1, -1, 1);
             poseStack.translate(0, -1.501F, 0);
 

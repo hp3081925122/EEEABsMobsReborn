@@ -138,11 +138,11 @@ public class ImmortalShakeGroundGoal extends AnimationAI<EntityImmortalBoss> {
             else if (tick == 46) entity.playSound(SoundInit.IMMORTAL_SHAKE_GROUND.get(), 1.2F, 1.2F);
             else if (tick == 47) {
                 for (LivingEntity entityHit : ShockWaveUtils.doRingShockWave(entity, entity.getPosOffset(false, 4.5F, 0F, -1F), 2.46D, 0F, false, 10)) {
-                    int preInvulnerableTime = entityHit.invulnerableTime;
-                    entityHit.invulnerableTime = 0;
+                    int preInvulnerableTime = entityHit.getInvulnerableTime();
+                    entityHit.setInvulnerableTime(0);
                     boolean hit = entity.doHurtTarget(entityHit, false, false, false, 1.2F, 1.0F);
                     entity.disableShield(entityHit, 50);
-                    if (!hit) entityHit.invulnerableTime = preInvulnerableTime;
+                    if (!hit) entityHit.setInvulnerableTime(preInvulnerableTime);
                     entity.knockBack(entityHit, hit ? 0.2 : 0.1, hit ? 0.25 : 0.15, true, false);
                 }
             } else if (tick == 48) {

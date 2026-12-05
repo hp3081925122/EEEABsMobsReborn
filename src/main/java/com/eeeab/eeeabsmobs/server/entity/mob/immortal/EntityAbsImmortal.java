@@ -203,7 +203,7 @@ public abstract class EntityAbsImmortal extends EEEABMobLibrary implements Enemy
         this.setActive(false);
         Animation animation = getSpawnAnimation();
         if (animation != null) {
-            this.invulnerableTime = animation.getDuration();
+            this.setInvulnerableTime(animation.getDuration());
             this.playAnimation(animation);
         }
     }

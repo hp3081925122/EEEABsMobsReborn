@@ -1,0 +1,12 @@
+// 26.3	2026-12-05T19:27:08.5032843	eeeabsmobs-global/Tags for minecraft:damage_type mod id eeeabsmobs
+97bc06b51b83e660342256d2f473ef44b30ca235 data/eeeabsmobs/tags/damage_type/bypasses_damage_adapt.json
+97bc06b51b83e660342256d2f473ef44b30ca235 data/eeeabsmobs/tags/damage_type/bypasses_damage_cap.json
+8697a09e294f1c790fe66365f45db089dab9265c data/eeeabsmobs/tags/damage_type/bypasses_hurt_reduction.json
+f61340c5a7d2dd508f198d70af9e0a395f95d6c4 data/eeeabsmobs/tags/damage_type/magic_resistant_to.json
+2d28466762f81d53e7c3394ace9ece91f26d18ab data/minecraft/tags/damage_type/bypasses_armor.json
+01ff5ca95dc07cd599d36f5c6cdbbbbe11916bdc data/minecraft/tags/damage_type/bypasses_cooldown.json
+82bb89ce9c2bb80f549d5a23606da5d14f58e937 data/minecraft/tags/damage_type/bypasses_enchantments.json
+82bb89ce9c2bb80f549d5a23606da5d14f58e937 data/minecraft/tags/damage_type/bypasses_resistance.json
+353e147869459a7f08c612bb98a6347dde4c5a1c data/minecraft/tags/damage_type/bypasses_shield.json
+ce10f4268e8b6d3c46dc4957debe8ebbda27dd8f data/minecraft/tags/damage_type/is_explosion.json
+82bb89ce9c2bb80f549d5a23606da5d14f58e937 data/minecraft/tags/damage_type/witch_resistant_to.json

@@ -38,7 +38,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import javax.annotation.Nullable;
 
 public class BlockSlidingDoor extends BaseEntityBlock {
-    public static final MapCodec<BlockSlidingDoor> CODEC = simpleCodec(BlockSlidingDoor::new);
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final BooleanProperty LOCKED = BooleanProperty.create("locked");
@@ -57,11 +56,6 @@ public class BlockSlidingDoor extends BaseEntityBlock {
                 .setValue(PART, Part.CENTER)
                 .setValue(Y_OFFSET, 0)
                 .setValue(LEVEL, 1));
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override

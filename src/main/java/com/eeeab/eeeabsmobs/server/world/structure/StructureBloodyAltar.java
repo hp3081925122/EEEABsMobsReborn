@@ -29,6 +29,7 @@ import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.*;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.structure.templatesystem.*;
 
 import java.util.Map;
@@ -45,7 +46,7 @@ public class StructureBloodyAltar extends Structure {
         super(settings);
     }
 
-    public static void generatePieces(HolderLookup.Provider registries, StructureTemplateManager templateManager, BlockPos pos, Rotation rotation, StructurePieceAccessor pieceList, RandomSource random) {
+    public static void generatePieces(HolderLookup.Provider registries, StructureTemplateManager templateManager, BlockPos pos, Rotation rotation, StructurePiecesBuilder pieceList, RandomSource random) {
         int x = pos.getX();
         int z = pos.getZ();
         BlockPos rotationOffSet = (new BlockPos(0, 0, 0)).rotate(rotation);

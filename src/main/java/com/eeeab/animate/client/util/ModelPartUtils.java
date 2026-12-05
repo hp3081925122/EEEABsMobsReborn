@@ -58,11 +58,11 @@ public class ModelPartUtils {
     public static Vec3 getWorldPosition(Entity entity, float yaw, ModelPart root, @NotNull("the lookup link cannot be null") String[] modelPartName) {
         PoseStack poseStack = new PoseStack();
         poseStack.translate(entity.getX(), entity.getY(), entity.getZ());
-        poseStack.mulPose((new Quaternionf().rotationY((float) ((-yaw + 180F) * Math.PI / 180F))));
+        poseStack.rotate((new Quaternionf().rotationY((float) ((-yaw + 180F) * Math.PI / 180F))));
         poseStack.scale(-1F, -1F, 1F);
         ModelPart currentPart = root;
         if (root.xRot != 0.0F || root.yRot != 0.0F || root.zRot != 0.0F) {
-            poseStack.mulPose((new Quaternionf()).rotationZYX(root.zRot, root.yRot, root.xRot));
+            poseStack.rotate((new Quaternionf()).rotationZYX(root.zRot, root.yRot, root.xRot));
         }
         for (String partName : modelPartName) {
             currentPart = currentPart.getChild(partName);

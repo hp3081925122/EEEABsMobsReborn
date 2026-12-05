@@ -62,7 +62,7 @@ public class RenderCrimsonRay extends RenderAbsBeam<EntityCrimsonRay> {
     protected void renderStart(EntityCrimsonRay ray, int frame, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn, Quaternionf camOrientation) {
         matrixStackIn.pushPose();
         float speed = (ray.tickCount + delta) * 3F;
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(90.0F - ray.getYRot() + speed));
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(90.0F - ray.getYRot() + speed));
         matrixStackIn.translate(0.0, 0.001F, 0.0);
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, false);
         matrixStackIn.popPose();
@@ -71,8 +71,8 @@ public class RenderCrimsonRay extends RenderAbsBeam<EntityCrimsonRay> {
     @Override
     protected void renderEnd(EntityCrimsonRay ray, int frame, Direction side, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn, Quaternionf camOrientation) {
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(camOrientation);
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F));
+        matrixStackIn.rotate(camOrientation);
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(180.0F));
         matrixStackIn.translate(0, 0.1F, 0);
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, true);
         matrixStackIn.popPose();
@@ -83,7 +83,7 @@ public class RenderCrimsonRay extends RenderAbsBeam<EntityCrimsonRay> {
         matrixStackIn.pushPose();
         Quaternionf rotation = side.getRotation();
         rotation.mul(Axis.XP.rotationDegrees(90F));
-        matrixStackIn.mulPose(rotation);
+        matrixStackIn.rotate(rotation);
         matrixStackIn.translate(0, 0, -0.01F);
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, true);
         matrixStackIn.popPose();
@@ -125,7 +125,7 @@ public class RenderCrimsonRay extends RenderAbsBeam<EntityCrimsonRay> {
             float maxV = minV + 32F / TEXTURE_HEIGHT;
             int packedLight = state.lightCoords;
             matrixStackIn.pushPose();
-            matrixStackIn.mulPose(Axis.YP.rotationDegrees(90.0F - entity.getYRot()));
+            matrixStackIn.rotate(Axis.YP.rotationDegrees(90.0F - entity.getYRot()));
             matrixStackIn.translate(0.0, 0.001F, 0.0);
             matrixStackIn.scale(-SIZE, -SIZE, -SIZE);
             collector.submitCustomGeometry(matrixStackIn, ModRenderType.getGlowingEffect(TEXTURE),

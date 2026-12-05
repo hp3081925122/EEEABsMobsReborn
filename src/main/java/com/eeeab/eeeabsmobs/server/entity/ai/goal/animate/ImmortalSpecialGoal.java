@@ -52,10 +52,10 @@ public class ImmortalSpecialGoal extends AnimationAI<EntityImmortalBoss> {
                         if (entityHitDistance <= attackDistance && ((entityRelativeAngle >= -attackArc / 2 && entityRelativeAngle <= attackArc / 2) || (entityRelativeAngle >= 360 - attackArc / 2F || entityRelativeAngle <= -360 + attackArc / 2F))) {
                             if (flag) {
                                 if (entityHit instanceof LivingEntity livingHit) {
-                                    int preInvulnerableTime = entityHit.invulnerableTime;
-                                    entityHit.invulnerableTime = 0;
+                                    int preInvulnerableTime = entityHit.getInvulnerableTime();
+                                    entityHit.setInvulnerableTime(0);
                                     entity.stun(null, livingHit, 40, false);
-                                    if (!entity.doHurtTarget(livingHit, true, livingHit.hasEffect(EffectInit.ERODE_EFFECT), false, 1.0F, 1.2F)) entityHit.invulnerableTime = preInvulnerableTime;
+                                    if (!entity.doHurtTarget(livingHit, true, livingHit.hasEffect(EffectInit.ERODE_EFFECT), false, 1.0F, 1.2F)) entityHit.setInvulnerableTime(preInvulnerableTime);
                                     if (!hitFlag) {
                                         hitFlag = true;
                                         entity.playSound(SoundInit.IMMORTAL_PUNCH_HARD_HIT.get(), 1.2F, 1.1F);

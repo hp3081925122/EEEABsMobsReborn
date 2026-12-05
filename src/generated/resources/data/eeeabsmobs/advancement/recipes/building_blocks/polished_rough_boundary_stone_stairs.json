@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "eeeabsmobs:polished_rough_boundary_stone_stairs"
+        "recipes": "eeeabsmobs:polished_rough_boundary_stone_stairs"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

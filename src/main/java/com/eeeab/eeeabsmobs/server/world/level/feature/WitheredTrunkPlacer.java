@@ -10,7 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
+import net.minecraft.world.level.levelgen.feature.TreeFeature;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
 import net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacer;
 import net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType;
@@ -49,7 +49,7 @@ public class WitheredTrunkPlacer extends TrunkPlacer {
 
     @Override
     public List<FoliagePlacer.FoliageAttachment> placeTrunk(WorldGenLevel level, BiConsumer<BlockPos, BlockState> blockSetter,
-                                                            RandomSource random, int treeHeight, BlockPos pos, TreeConfiguration config) {
+                                                            RandomSource random, int treeHeight, BlockPos pos, TreeFeature config) {
         BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
         // 生成主树干
         for (int height = 0; height < treeHeight; height++) {
@@ -66,7 +66,7 @@ public class WitheredTrunkPlacer extends TrunkPlacer {
     }
 
     private void tryGenerateMidBranch(WorldGenLevel level, BiConsumer<BlockPos, BlockState> blockSetter, RandomSource random,
-                                      int currentY, BlockPos pos, TreeConfiguration config) {
+                                      int currentY, BlockPos pos, TreeFeature config) {
         if (random.nextFloat() < 0.6F) {
             Direction direction = Direction.Plane.HORIZONTAL.getRandomDirection(random);
             int branchLength = random.nextInt(midBranchMaxLength) + 1;
@@ -75,7 +75,7 @@ public class WitheredTrunkPlacer extends TrunkPlacer {
     }
 
     private void generateTopBranches(WorldGenLevel level, BiConsumer<BlockPos, BlockState> blockSetter, RandomSource random,
-                                     int treeHeight, BlockPos pos, TreeConfiguration config) {
+                                     int treeHeight, BlockPos pos, TreeFeature config) {
         int branchesGenerated = 0;
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             if (branchesGenerated >= maxTopBranches) break;
@@ -88,7 +88,7 @@ public class WitheredTrunkPlacer extends TrunkPlacer {
     }
 
     private void generateSlopedBranch(WorldGenLevel level, BiConsumer<BlockPos, BlockState> blockSetter, RandomSource random,
-                                      int startY, BlockPos trunkPos, Direction direction, int length, TreeConfiguration config, boolean isTopBranch) {
+                                      int startY, BlockPos trunkPos, Direction direction, int length, TreeFeature config, boolean isTopBranch) {
         BlockPos.MutableBlockPos branchPos = new BlockPos.MutableBlockPos(trunkPos.getX(), startY, trunkPos.getZ());
         int upwardSlope = isTopBranch ? 1 : 0; // 顶部分支有更大的向上斜率
         for (int i = 0; i < length; i++) {
@@ -106,7 +106,7 @@ public class WitheredTrunkPlacer extends TrunkPlacer {
     }
 
     private void generateSecondaryBranch(WorldGenLevel level, BiConsumer<BlockPos, BlockState> blockSetter, RandomSource random,
-                                         BlockPos.MutableBlockPos startPos, Direction mainDirection, TreeConfiguration config) {
+                                         BlockPos.MutableBlockPos startPos, Direction mainDirection, TreeFeature config) {
         Direction secondaryDirection = mainDirection.getClockWise();
         if (random.nextBoolean()) {
             secondaryDirection = mainDirection.getCounterClockWise();

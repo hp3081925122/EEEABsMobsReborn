@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.server.item;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.server.entity.effect.EntityCameraShake;
 import com.eeeab.eeeabsmobs.server.entity.effect.EntitySurge;
@@ -34,12 +35,12 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Consumer;
 
-public class ItemDoomboltAxe extends AxeItem implements ConfigurableItem, SlidingDoorLockKey {
+public class ItemDoomboltAxe extends Item implements ConfigurableItem, SlidingDoorLockKey {
     private static final Identifier BASE_ENTITY_REACH_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "doombolt_axe_entity_reach");
     private ItemAttributeModifiers defaultModifiers;
 
     public ItemDoomboltAxe(ToolMaterial material, Properties properties) {
-        super(material, 6.0F, -3.1F, properties);
+        super(properties.axe(material, 6.0F, -3.1F));
         this.defaultModifiers = this.creatAttributesFromConfig();
     }
 
@@ -52,7 +53,7 @@ public class ItemDoomboltAxe extends AxeItem implements ConfigurableItem, Slidin
         if (player.isShiftKeyDown()) {
             BlockHitResult result = getPlayerPOVHitResult(level, player, ClipContext.Fluid.NONE);
             if (HitResult.Type.BLOCK == result.getType() && Direction.UP == result.getDirection()) {
-                player.swing(hand, true);
+                player.swing(hand, SwingAnimation.DEFAULT, true);
                 player.getCooldowns().addCooldown(itemStack, (int) (ModConfigHandler.COMMON.items.doomboltAxeConfig.get() * 20));
                 if (!level.isClientSide()) {
                     Vec3 lookAngle = player.getLookAngle();

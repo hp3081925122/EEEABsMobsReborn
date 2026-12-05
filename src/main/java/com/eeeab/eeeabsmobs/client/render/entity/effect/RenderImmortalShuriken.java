@@ -51,8 +51,7 @@ public class RenderImmortalShuriken extends EntityRenderer<EntityImmortalShurike
                 OverlayTexture.NO_OVERLAY,
                 -1,
                 null,
-                state.outlineColor,
-                null
+                state.outlineColor
         );
         poseStack.popPose();
         super.submit(state, poseStack, collector, camera);

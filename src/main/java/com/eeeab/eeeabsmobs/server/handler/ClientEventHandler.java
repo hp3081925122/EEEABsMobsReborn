@@ -16,9 +16,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -101,20 +102,20 @@ public class ClientEventHandler {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (player == null) return;
-        ItemInHandRenderer itemRenderer = minecraft.getEntityRenderDispatcher().getItemInHandRenderer();
+        FirstPersonHandsAndItemsRenderState handState = event.getPlayerState().firstPersonHandsAndItems;
+        if (handState == null) return;
         SubmitNodeCollector submitNodeCollector = event.getSubmitNodeCollector();
         PoseStack poseStack = event.getPoseStack();
         int packedLight = event.getPackedLight();
         ItemStack useItem = player.getUseItem();
         if (useItem.is(ItemInit.GUARDIAN_CORE.get()) && useItem.is(player.getItemInHand(event.getHand()).getItem())) {
             event.setCanceled(true);
-            renderChargedGuardianCore(itemRenderer, poseStack, submitNodeCollector, packedLight, player, event.getHand());
+            renderChargedGuardianCore(handState, poseStack, submitNodeCollector, packedLight, player, event.getHand());
         }
     }
 
-    private static void renderChargedGuardianCore(ItemInHandRenderer itemRenderer, PoseStack poseStack, SubmitNodeCollector submitNodeCollector,
+    private static void renderChargedGuardianCore(FirstPersonHandsAndItemsRenderState handState, PoseStack poseStack, SubmitNodeCollector submitNodeCollector,
                                                   int combinedLight, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
         boolean isMainHand = hand == InteractionHand.MAIN_HAND;
         HumanoidArm arm = isMainHand ? player.getMainArm() : player.getMainArm().getOpposite();
         boolean rightHand = arm == HumanoidArm.RIGHT;
@@ -122,9 +123,9 @@ public class ClientEventHandler {
         poseStack.pushPose();
         poseStack.translate(direction * 0.5F, -0.52F, -0.72F);
         poseStack.translate(direction * -0.5F, 0F, 0.1F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(45F));
-        ItemDisplayContext transformType = isMainHand ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
-        itemRenderer.renderItem(player, stack, transformType, poseStack, submitNodeCollector, combinedLight);
+        poseStack.rotate(Axis.YP.rotationDegrees(45F));
+        (isMainHand ? handState.mainHandRenderState : handState.offHandRenderState)
+                .submit(poseStack, submitNodeCollector, combinedLight, OverlayTexture.NO_OVERLAY, 0);
         poseStack.popPose();
     }
 

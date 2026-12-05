@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.server.item;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import com.eeeab.eeeabsmobs.server.entity.effect.IEntity;
 import com.eeeab.eeeabsmobs.server.entity.mob.IMob;
 import com.eeeab.eeeabsmobs.server.util.TranslateUtils;
@@ -34,7 +35,7 @@ public class ItemRemoveMob extends Item {
                 if (entity instanceof IEntity || entity instanceof IMob) entity.remove(Entity.RemovalReason.KILLED);
             }
             player.awardStat(Stats.ITEM_USED.get(this));
-            player.swing(hand, true);
+            player.swing(hand, SwingAnimation.DEFAULT, true);
             player.getCooldowns().addCooldown(stack, 40);
             return InteractionResult.SUCCESS;
         }

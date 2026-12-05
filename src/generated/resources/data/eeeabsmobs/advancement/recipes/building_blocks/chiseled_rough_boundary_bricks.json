@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "eeeabsmobs:chiseled_rough_boundary_bricks"
+        "recipes": "eeeabsmobs:chiseled_rough_boundary_bricks"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

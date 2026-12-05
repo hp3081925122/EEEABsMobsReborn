@@ -54,7 +54,7 @@ public class RenderImmortalMagicCircle extends FlatTextureRenderer<EntityImmorta
         float alpha = entity.NO ? 1F : entity.processController.getAnimationFraction(delta);
         int packedLight = state.lightCoords;
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(-entity.getYaw() + 180F + speed));
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(-entity.getYaw() + 180F + speed));
         matrixStackIn.translate(0.0, 0.001F, 0.0);
         matrixStackIn.scale(-scale, -scale, -scale);
         collector.submitCustomGeometry(matrixStackIn, ModRenderType.getGlowingEffect(getTextureLocation(entity)),

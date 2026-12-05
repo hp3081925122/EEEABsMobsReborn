@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.server.ability.abilities;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.server.ability.Ability;
 import com.eeeab.eeeabsmobs.server.ability.AbilityPeriod;
@@ -37,7 +38,7 @@ public class GuardianLaserAbility extends Ability<Player> {
             player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 2, false, false));
             this.guardianLaser = guardianLaser;
         }
-        player.swing(InteractionHand.MAIN_HAND, true);
+        player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
     }
 
     @Override

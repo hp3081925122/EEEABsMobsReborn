@@ -12,9 +12,7 @@
           "location_predicate": {
             "predicate_type": "minecraft:always_true"
           },
-          "output_state": {
-            "Name": "minecraft:infested_stone_bricks"
-          }
+          "output_state": "minecraft:infested_stone_bricks"
         },
         {
           "input_predicate": {
@@ -25,9 +23,7 @@
           "location_predicate": {
             "predicate_type": "minecraft:always_true"
           },
-          "output_state": {
-            "Name": "minecraft:emerald_ore"
-          }
+          "output_state": "minecraft:emerald_ore"
         },
         {
           "input_predicate": {
@@ -39,8 +35,8 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:deepslate_redstone_ore",
-            "Properties": {
+            "id": "minecraft:deepslate_redstone_ore",
+            "properties": {
               "lit": "false"
             }
           }

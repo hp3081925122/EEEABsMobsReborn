@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "eeeabsmobs:polished_boundary_stone"
+        "recipes": "eeeabsmobs:polished_boundary_stone"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

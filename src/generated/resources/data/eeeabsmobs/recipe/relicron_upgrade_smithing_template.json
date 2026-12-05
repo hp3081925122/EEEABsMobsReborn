@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "#": "eeeabsmobs:boundary_brick",
     "N": "minecraft:netherite_upgrade_smithing_template",

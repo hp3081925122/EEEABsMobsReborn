@@ -141,10 +141,10 @@ public class ShockWaveUtils {
 
     private static BlockState getValidBlockState(ServerLevel level, BlockPos pos) {
         if (!ModConfigHandler.COMMON.entities.fallingBlockConfig1.get()) return null;
-        BlockPos abovePos = new BlockPos(pos).above();
+        BlockPos abovePos = pos.above();
         BlockState block = level.getBlockState(pos);
         BlockState blockAbove = level.getBlockState(abovePos);
-        boolean flag = !block.isAir() && !block.hasBlockEntity() && !blockAbove.blocksMotion();
+        boolean flag = !block.isAir() && !block.hasBlockEntity() && !blockAbove.isSolid();
         return flag ? block : null;
     }
 

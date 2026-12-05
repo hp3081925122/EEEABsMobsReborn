@@ -106,9 +106,9 @@ public class BlockInit {
     public static final DeferredHolder<Block, Block> RUNIC_BOUNDARY_STONE = registryBlock("runic_boundary_stone", props -> new BlockGalacticAlphabet(props, EnumSet.of(SGACharacter.V, SGACharacter.O, SGACharacter.I, SGACharacter.D)), () -> BlockBehaviour.Properties
             .ofFullCopy(BlockInit.UNCARVED_BOUNDARY_STONE.get()).noLootTable(), false);
     public static final DeferredHolder<Block, Block> BOUNDARY_CORE = registryBlock("boundary_core", BlockVoidCrackPortalLock::new, () -> BlockBehaviour.Properties.of()
-            .randomTicks().pushReaction(PushReaction.BLOCK).strength(-1.0F).sound(SoundType.STONE).lightLevel(s -> 3).noLootTable(), false);
+            .randomTicks().pushReaction(PushReaction.IMMOVEABLE).strength(-1.0F).sound(SoundType.STONE).lightLevel(s -> 3).noLootTable(), false);
     public static final DeferredHolder<Block, Block> VOID_CRACK_PORTAL = registryBlock("void_crack_portal", BlockVoidCrackPortal::new, () -> BlockBehaviour.Properties.of()
-            .noCollision().randomTicks().pushReaction(PushReaction.BLOCK).strength(-1.0F).isValidSpawn(BlockInit::never).sound(SoundType.GLASS).lightLevel(s -> 11).noLootTable(), false);
+            .noCollision().randomTicks().pushReaction(PushReaction.IMMOVEABLE).strength(-1.0F).isValidSpawn(BlockInit::never).sound(SoundType.GLASS).lightLevel(s -> 11).noLootTable(), false);
     public static final DeferredHolder<Block, Block> EROSION_DEEPSLATE_BRICKS = registryBlock("erosion_deepslate_bricks", Block::new, () -> BlockBehaviour.Properties
             .ofFullCopy(Blocks.DEEPSLATE_BRICKS).lightLevel(s -> 7).noLootTable(), false);
 
@@ -230,15 +230,9 @@ public class BlockInit {
             .ofFullCopy(Blocks.DEEPSLATE_BRICKS).randomTicks().strength(50.0F, 1200.0F).lightLevel(state -> state.getValue(BlockStateProperties.OPEN) ? 2 : 0), false);
 
     private static class UncarvedBoundaryStoneBlock extends HorizontalDirectionalBlock {
-        public static final MapCodec<UncarvedBoundaryStoneBlock> CODEC = simpleCodec(UncarvedBoundaryStoneBlock::new);
 
         public UncarvedBoundaryStoneBlock(Properties properties) {
             super(properties);
-        }
-
-        @Override
-        protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-            return CODEC;
         }
 
         @Override
@@ -260,7 +254,7 @@ public class BlockInit {
         return true;
     }
 
-    private static Boolean never(BlockState state, BlockGetter getter, BlockPos pos, EntityType<?> entityType) {
+    private static <T> Boolean never(BlockState state, BlockGetter getter, BlockPos pos, T argument) {
         return false;
     }
 

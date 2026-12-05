@@ -1,39 +1,23 @@
 package com.eeeab.eeeabsmobs.server.world.datagen;
 
+import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.server.init.BlockInit;
 import com.eeeab.eeeabsmobs.server.init.ItemInit;
 import com.google.common.collect.ImmutableList;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.data.recipes.*;
+import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 
-import java.util.concurrent.CompletableFuture;
-
 public class ModRecipeProvider extends RecipeProvider {
-    protected ModRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
-        super(registries, output);
-    }
-
-    public static class Runner extends RecipeProvider.Runner {
-        public Runner(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries) {
-            super(packOutput, registries);
-        }
-
-        @Override
-        protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
-            return new ModRecipeProvider(registries, output);
-        }
-
-        @Override
-        public String getName() {
-            return "EEEABsMobs Recipes";
-        }
+    public ModRecipeProvider(BootstrapContext<Recipe<?>> recipeOutput, BootstrapContext<Advancement> advancementOutput) {
+        super(recipeOutput, advancementOutput, EEEABMobs.MOD_ID);
     }
 
     @Override
@@ -167,6 +151,6 @@ public class ModRecipeProvider extends RecipeProvider {
     private void commonSmithing(Item smithingTemplate, Item ingredients, Item ingredientItem, RecipeCategory category, Item resultItem) {
         SmithingTransformRecipeBuilder.smithing(Ingredient.of(smithingTemplate), Ingredient.of(ingredientItem), Ingredient.of(ingredients), category, resultItem)
                 .unlocks("has_" + getItemName(ingredients), has(ingredients))
-                .save(this.output, getItemName(resultItem) + "_smithing");
+                .save(this.output, EEEABMobs.MOD_ID + ":" + getItemName(resultItem) + "_smithing");
     }
 }

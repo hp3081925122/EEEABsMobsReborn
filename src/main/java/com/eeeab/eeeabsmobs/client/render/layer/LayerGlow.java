@@ -78,7 +78,7 @@ public class LayerGlow<T extends LivingEntity & GlowEntity, M extends EntityMode
                 Mth.clamp(g, 0F, 1F),
                 Mth.clamp(b, 0F, 1F)
         );
-        collector.order(1).submitModel(this.getParentModel(), state, stack, renderType, packedLightIn, overlay, color, null, state.outlineColor, null);
+        collector.order(1).submitModel(this.getParentModel(), state, stack, renderType, packedLightIn, overlay, color, null, state.outlineColor);
     }
 
     /**

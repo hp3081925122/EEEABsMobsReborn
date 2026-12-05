@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.server.item;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.client.particle.util.ModParticleUtils;
 import com.eeeab.eeeabsmobs.server.entity.effect.EntityCameraShake;
@@ -41,13 +42,13 @@ import net.neoforged.neoforge.common.ItemAbility;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-public class ItemGuardianAxe extends AxeItem implements ConfigurableItem, IUnbreakableItem {
+public class ItemGuardianAxe extends Item implements ConfigurableItem, IUnbreakableItem {
     private static final Identifier KNOCKBACK_RESISTANCE_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guardian_axe_knockback_resistance");
     private static final Identifier SWEEPING_DAMAGE_RATIO_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guardian_axe_sweeping_damage_ratio");
     private ItemAttributeModifiers defaultModifiers;
 
     public ItemGuardianAxe(ToolMaterial material, Properties properties) {
-        super(material, 6.0F, -3.1F, properties);
+        super(properties.axe(material, 6.0F, -3.1F));
         this.defaultModifiers = this.creatAttributesFromConfig();
     }
 
@@ -56,7 +57,7 @@ public class ItemGuardianAxe extends AxeItem implements ConfigurableItem, IUnbre
         ItemStack itemStack = player.getItemInHand(hand);
         BlockHitResult result = getPlayerPOVHitResult(level, player, ClipContext.Fluid.NONE);
         if (Objects.equals(hand, InteractionHand.MAIN_HAND) && HitResult.Type.BLOCK == result.getType() && Direction.UP == result.getDirection()) {
-            player.swing(hand, true);
+            player.swing(hand, SwingAnimation.DEFAULT, true);
             player.playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 1F + player.getRandom().nextFloat() * 0.1F);
             EntityCameraShake.cameraShake(level, player.position(), 8, 0.125F, 0, 20);
             double x, y, z;

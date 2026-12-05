@@ -576,7 +576,7 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
         boolean flag = hitEntity.hurtOrSimulate(this.damageSources().mobAttack(this), (float) (baseDamage * damageMultiplier) + getDamageAmountByTargetHealthPct(hitEntity));
         boolean hot = !this.hotControlled.isStop();
         if (flag) {
-            hitEntity.invulnerableTime = 0;
+            hitEntity.setInvulnerableTime(0);
             if (hot) {
                 hitEntity.igniteForSeconds(5);
             }

@@ -1,6 +1,5 @@
 package com.eeeab.eeeabsmobs.server.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -11,15 +10,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 public class BlockVoidCrackPortalLock extends HorizontalDirectionalBlock {
-    public static final MapCodec<BlockVoidCrackPortalLock> CODEC = simpleCodec(BlockVoidCrackPortalLock::new);
 
     public BlockVoidCrackPortalLock(Properties properties) {
         super(properties);
-    }
-
-    @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
     }
 
     @Override

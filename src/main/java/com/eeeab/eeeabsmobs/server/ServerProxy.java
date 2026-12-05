@@ -24,7 +24,7 @@ import java.util.UUID;
 public class ServerProxy {
 
     public void initMod(IEventBus bus, ModContainer modContainer) {
-        modContainer.registerConfig(ModConfig.Type.COMMON, ModConfigHandler.COMMON_SPEC);
+        modContainer.registerConfig(ModConfig.Type.LOCAL, ModConfigHandler.COMMON_SPEC);
         bus.addListener(this::onEntityAttributeModification);
     }
 

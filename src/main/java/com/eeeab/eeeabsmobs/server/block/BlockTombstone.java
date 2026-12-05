@@ -25,17 +25,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 public class BlockTombstone extends BaseEntityBlock {
-    public static final MapCodec<BlockTombstone> CODEC = simpleCodec(BlockTombstone::new);
     public static final IntegerProperty POWER = BlockStateProperties.POWER;
 
     public BlockTombstone(BlockBehaviour.Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(POWER, 0));
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override

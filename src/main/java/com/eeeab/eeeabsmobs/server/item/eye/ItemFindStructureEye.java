@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.server.item.eye;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import com.eeeab.eeeabsmobs.server.entity.effect.EntityEyeOfStructure;
 import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import com.eeeab.eeeabsmobs.server.util.TranslateUtils;
@@ -64,7 +65,7 @@ public abstract class ItemFindStructureEye extends Item {
                 }
 
                 player.awardStat(Stats.ITEM_USED.get(this));
-                player.swing(hand, true);
+                player.swing(hand, SwingAnimation.DEFAULT, true);
                 return InteractionResult.SUCCESS;
             }
         }

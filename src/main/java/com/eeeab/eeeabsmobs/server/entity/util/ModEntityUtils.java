@@ -267,7 +267,7 @@ public class ModEntityUtils {
         }
         if (strength > 0) {
             attacker.needsSync = true;
-            if (!optional) target.hurtMarked = true;
+            if (!optional) target.needsSync = true;
             Vec3 vector3d = attacker.getDeltaMovement();
             Vec3 vector3d1 = (new Vec3(ratioX, 0.0D, ratioZ)).normalize().scale(strength);
             target.setDeltaMovement(vector3d.x / 2.0D - vector3d1.x, attacker.onGround() ? Math.min(0.4D, vector3d.y / 2.0D + strength) : vector3d.y, vector3d.z / 2.0D - vector3d1.z);

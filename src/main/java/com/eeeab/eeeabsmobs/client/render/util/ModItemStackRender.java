@@ -57,31 +57,19 @@ public final class ModItemStackRender {
             poseStack.pushPose();
             poseStack.translate(0.5F, 0.5F, 0.5F);
             poseStack.scale(0.5F, -0.5F, -0.5F);
-            RenderType baseType = RenderTypes.armorCutoutNoCull(THE_NETHERWORLD_KATANA_TEX);
-            collector.order(0).submitModelPart(
+            RenderType renderType = hasFoil
+                    ? RenderTypes.armorCutoutNoCullGlint(THE_NETHERWORLD_KATANA_TEX)
+                    : RenderTypes.armorCutoutNoCull(THE_NETHERWORLD_KATANA_TEX);
+            collector.submitModelPart(
                     this.model.root(),
                     poseStack,
-                    baseType,
+                    renderType,
                     lightCoords,
                     overlayCoords,
                     null,
                     -1,
-                    null,
                     outlineColor
             );
-            if (hasFoil) {
-                collector.order(1).submitModelPart(
-                        this.model.root(),
-                        poseStack,
-                        RenderTypes.entityGlint(),
-                        lightCoords,
-                        overlayCoords,
-                        null,
-                        -1,
-                        null,
-                        outlineColor
-                );
-            }
             poseStack.popPose();
         }
 
@@ -123,31 +111,19 @@ public final class ModItemStackRender {
             poseStack.pushPose();
             poseStack.translate(0.5F, 0.5F, 0.5F);
             poseStack.scale(0.5F, -0.5F, -0.5F);
-            RenderType baseType = RenderTypes.armorCutoutNoCull(THE_GUARDIAN_BATTLEAXE_TEX);
-            collector.order(0).submitModelPart(
+            RenderType renderType = hasFoil
+                    ? RenderTypes.armorCutoutNoCullGlint(THE_GUARDIAN_BATTLEAXE_TEX)
+                    : RenderTypes.armorCutoutNoCull(THE_GUARDIAN_BATTLEAXE_TEX);
+            collector.submitModelPart(
                     this.model.root(),
                     poseStack,
-                    baseType,
+                    renderType,
                     lightCoords,
                     overlayCoords,
                     null,
                     -1,
-                    null,
                     outlineColor
             );
-            if (hasFoil) {
-                collector.order(1).submitModelPart(
-                        this.model.root(),
-                        poseStack,
-                        RenderTypes.entityGlint(),
-                        lightCoords,
-                        overlayCoords,
-                        null,
-                        -1,
-                        null,
-                        outlineColor
-                );
-            }
             poseStack.popPose();
         }
 
@@ -193,13 +169,15 @@ public final class ModItemStackRender {
         public void submit(@Nullable ItemStack itemStack, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, int overlayCoords, boolean hasFoil, int outlineColor) {
             float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
             float ageInTicks = Minecraft.getInstance().player == null ? 0F : Minecraft.getInstance().player.tickCount + partialTick;
-            RenderType baseType = RenderTypes.armorCutoutNoCull(BUSTER_GAUNTLET_TEX);
+            RenderType renderType = hasFoil
+                    ? RenderTypes.armorCutoutNoCullGlint(BUSTER_GAUNTLET_TEX)
+                    : RenderTypes.armorCutoutNoCull(BUSTER_GAUNTLET_TEX);
 
             poseStack.pushPose();
             poseStack.translate(0.5F, 1.0F, 0.5F);
             poseStack.scale(-1F, -1F, 1F);
 
-            collector.order(0).submitCustomGeometry(poseStack, baseType, (pose, consumer) -> {
+            collector.submitCustomGeometry(poseStack, renderType, (pose, consumer) -> {
                 PoseStack localStack = new PoseStack();
                 localStack.last().pose().set(pose.pose());
                 localStack.last().normal().set(pose.normal());
@@ -210,19 +188,6 @@ public final class ModItemStackRender {
                 }
                 this.model.renderToBuffer(localStack, consumer, lightCoords, overlayCoords, -1);
             });
-            if (hasFoil) {
-                collector.order(1).submitCustomGeometry(poseStack, RenderTypes.entityGlint(), (pose, consumer) -> {
-                    PoseStack localStack = new PoseStack();
-                    localStack.last().pose().set(pose.pose());
-                    localStack.last().normal().set(pose.normal());
-                    if (itemStack != null) {
-                        this.model.setupAnim(itemStack, ageInTicks);
-                    } else {
-                        this.model.resetToDefaultPose();
-                    }
-                    this.model.renderToBuffer(localStack, consumer, lightCoords, overlayCoords, -1);
-                });
-            }
             poseStack.popPose();
         }
 

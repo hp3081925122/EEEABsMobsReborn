@@ -31,6 +31,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.TimeUtil;
@@ -476,7 +477,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
         if (!(this.level() instanceof ServerLevel serverLevel)) return false;
         EntityTeleportEvent event = EventHooks.onEntityTeleportCommand(this, serverLevel, d0, d1, d2);
         if (event.isCanceled()) return false;
-        boolean flag = this.randomTeleport(event.getTargetX(), event.getTargetY(), event.getTargetZ(), false);
+        boolean flag = this.randomTeleport(event.getTargetX(), event.getTargetY(), event.getTargetZ(), false, BlockTags.ENDERMAN_DOES_NOT_TELEPORT_TO);
         if (flag) {
             if (!this.isSilent()) {
                 this.level().playSound(null, this.xo, this.yo, this.zo, SoundEvents.ENDERMAN_TELEPORT, this.getSoundSource(), 1.0F, 1.0F);
@@ -494,7 +495,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
             if (this.getTarget() != null) return;
             EntityTeleportEvent event = EventHooks.onEntityTeleportCommand(this, serverLevel, pos.getX(), pos.getY(), pos.getZ());
             if (event.isCanceled()) return;
-            boolean flag = this.randomTeleport(pos.getX() + 0.5F, pos.getY(), pos.getZ() + 0.5F, false);
+            boolean flag = this.randomTeleport(pos.getX() + 0.5F, pos.getY(), pos.getZ() + 0.5F, false, BlockTags.ENDERMAN_DOES_NOT_TELEPORT_TO);
             if (flag) {
                 if (!this.isSilent()) {
                     this.level().playSound(null, this.xo, this.yo, this.zo, SoundEvents.ENDERMAN_TELEPORT, this.getSoundSource(), 1.0F, 1.0F);

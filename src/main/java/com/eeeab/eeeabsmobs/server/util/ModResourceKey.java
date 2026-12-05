@@ -11,9 +11,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
-import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.neoforged.neoforge.common.world.BiomeModifier;
@@ -32,11 +32,11 @@ public class ModResourceKey {
     public static final ResourceKey<DamageType> ROBUST_ATTACK = registerResourceKey(Registries.DAMAGE_TYPE, "guardian_robust_attack");
     public static final ResourceKey<DamageType> IMMORTAL_MAGIC = registerResourceKey(Registries.DAMAGE_TYPE, "immortal_magic");
 
-    public static final ResourceKey<ConfiguredFeature<?, ?>> ORE_ANCIENT_BOUNDARY_STONE = registerResourceKey(Registries.CONFIGURED_FEATURE, "ore_ancient_boundary_stone");
-    public static final ResourceKey<ConfiguredFeature<?, ?>> BLIGHTED_OAK = registerResourceKey(Registries.CONFIGURED_FEATURE, "blighted_oak");
-    public static final ResourceKey<ConfiguredFeature<?, ?>> ORE_DARKENED_COAL = registerResourceKey(Registries.CONFIGURED_FEATURE, "ore_darkened_coal");
-    public static final ResourceKey<ConfiguredFeature<?, ?>> ORE_DARKENED_IRON = registerResourceKey(Registries.CONFIGURED_FEATURE, "ore_darkened_iron");
-    public static final ResourceKey<ConfiguredFeature<?, ?>> ORE_VOIDSHARD = registerResourceKey(Registries.CONFIGURED_FEATURE, "ore_voidshard");
+    public static final ResourceKey<Feature> ORE_ANCIENT_BOUNDARY_STONE = registerResourceKey(Registries.FEATURE, "ore_ancient_boundary_stone");
+    public static final ResourceKey<Feature> BLIGHTED_OAK = registerResourceKey(Registries.FEATURE, "blighted_oak");
+    public static final ResourceKey<Feature> ORE_DARKENED_COAL = registerResourceKey(Registries.FEATURE, "ore_darkened_coal");
+    public static final ResourceKey<Feature> ORE_DARKENED_IRON = registerResourceKey(Registries.FEATURE, "ore_darkened_iron");
+    public static final ResourceKey<Feature> ORE_VOIDSHARD = registerResourceKey(Registries.FEATURE, "ore_voidshard");
 
     public static final ResourceKey<PlacedFeature> ANCIENT_BOUNDARY_STONE_CHECKED = registerResourceKey(Registries.PLACED_FEATURE, "ancient_boundary_stone_checked");
     public static final ResourceKey<PlacedFeature> SPARSE_BLIGHTED_OAK_CHECKED = registerResourceKey(Registries.PLACED_FEATURE, "blighted_oak_checked");

@@ -9,10 +9,10 @@ import net.minecraft.core.QuartPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
-import net.minecraft.world.level.levelgen.DensityFunction;
 
 import java.util.stream.Stream;
 
@@ -55,7 +55,11 @@ public class CrackBiomeSource extends BiomeSource {
     }
 
     @Override
-    public Holder<Biome> getNoiseBiome(int pX, int pY, int pZ, Climate.Sampler pSampler) {
+    public BiomeResolver createResolver(Climate.Sampler pSampler) {
+        return (quartX, quartY, quartZ) -> this.getNoiseBiome(quartX, quartY, quartZ, pSampler);
+    }
+
+    private Holder<Biome> getNoiseBiome(int pX, int pY, int pZ, Climate.Sampler pSampler) {
         int i = QuartPos.toBlock(pX);
         int j = QuartPos.toBlock(pY);
         int k = QuartPos.toBlock(pZ);
@@ -66,7 +70,7 @@ public class CrackBiomeSource extends BiomeSource {
         } else {
             int j1 = (SectionPos.blockToSectionCoord(i) * 2 + 1) * 8;
             int k1 = (SectionPos.blockToSectionCoord(k) * 2 + 1) * 8;
-            double d0 = pSampler.erosion().compute(new DensityFunction.SinglePointContext(j1, j, k1));
+            double d0 = pSampler.erosion().sampleValue(j1, j, k1);
             if (d0 > 0.25D) {
                 return this.highlands;
             } else if (d0 >= -0.0625D) {

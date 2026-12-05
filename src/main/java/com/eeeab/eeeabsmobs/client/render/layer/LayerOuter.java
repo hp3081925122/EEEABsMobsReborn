@@ -47,7 +47,7 @@ public class LayerOuter<T extends LivingEntity, M extends EntityModel<EEEABLivin
             int overlay = shouldUseOverlay(entity) ? LivingEntityRenderer.getOverlayCoords(state, 0F) : OverlayTexture.NO_OVERLAY;
             float alpha = Mth.clamp(getAlpha(entity, state.partialTick), 0F, 1F);
             int color = ARGB.colorFromFloat(alpha, alpha, alpha, alpha);
-            collector.order(1).submitModel(getParentModel(), state, stack, RenderTypes.entityTranslucent(resourceLocation), packedLightIn, overlay, color, null, state.outlineColor, null);
+            collector.order(1).submitModel(getParentModel(), state, stack, RenderTypes.entityTranslucent(resourceLocation), packedLightIn, overlay, color, null, state.outlineColor);
         }
     }
 

@@ -48,7 +48,7 @@ public class RenderAlienPortal extends FlatTextureRenderer<EntityAlienPortal, EE
         float maxV = minV + 64F / TEXTURE_HEIGHT;
         int packedLight = state.lightCoords;
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(90.0F - portal.getYRot()));
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(90.0F - portal.getYRot()));
         matrixStackIn.translate(0.0, 0.001F, 0.0);
         matrixStackIn.scale(-SIZE, -SIZE, -SIZE);
         collector.submitCustomGeometry(matrixStackIn, ModRenderType.getGlowingEffect(TEXTURE),

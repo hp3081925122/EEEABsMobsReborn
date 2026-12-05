@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "#": "eeeabsmobs:immortal_ingot",
     "N": "minecraft:netherite_upgrade_smithing_template",

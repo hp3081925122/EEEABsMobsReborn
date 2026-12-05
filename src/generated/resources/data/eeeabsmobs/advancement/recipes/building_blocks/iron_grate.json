@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "eeeabsmobs:iron_grate"
+        "recipes": "eeeabsmobs:iron_grate"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

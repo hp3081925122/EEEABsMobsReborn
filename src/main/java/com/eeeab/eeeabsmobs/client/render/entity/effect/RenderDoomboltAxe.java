@@ -42,20 +42,20 @@ public class RenderDoomboltAxe extends EntityRenderer<EntityThrownDoomboltAxe, E
     @Override
     public void submit(EEEABEntityRenderState<EntityThrownDoomboltAxe> state, PoseStack pMatrixStack, SubmitNodeCollector collector, CameraRenderState camera) {
         pMatrixStack.pushPose();
-        pMatrixStack.mulPose(Axis.YP.rotationDegrees(state.yRot - 90.0F));
-        pMatrixStack.mulPose(Axis.ZP.rotationDegrees(state.xRot + 90.0F));
-        collector.order(0).submitModel(this.model, Unit.INSTANCE, pMatrixStack, TEXTURE, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+        pMatrixStack.rotate(Axis.YP.rotationDegrees(state.yRot - 90.0F));
+        pMatrixStack.rotate(Axis.ZP.rotationDegrees(state.xRot + 90.0F));
         if (state.entity != null && state.entity.isFoil()) {
-            collector.order(1).submitModel(
+            collector.submitModel(
                     this.model,
                     Unit.INSTANCE,
                     pMatrixStack,
-                    RenderTypes.entityGlint(),
+                    RenderTypes.entitySolidGlint(TEXTURE),
                     state.lightCoords,
                     OverlayTexture.NO_OVERLAY,
-                    state.outlineColor,
-                    null
+                    state.outlineColor
             );
+        } else {
+            collector.submitModel(this.model, Unit.INSTANCE, pMatrixStack, TEXTURE, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
         }
         pMatrixStack.popPose();
         super.submit(state, pMatrixStack, collector, camera);

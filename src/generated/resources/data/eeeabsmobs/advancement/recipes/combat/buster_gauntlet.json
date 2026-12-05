@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "eeeabsmobs:buster_gauntlet"
+        "recipes": "eeeabsmobs:buster_gauntlet"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

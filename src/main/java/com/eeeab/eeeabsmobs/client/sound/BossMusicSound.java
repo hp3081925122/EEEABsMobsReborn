@@ -68,7 +68,7 @@ public class BossMusicSound extends AbstractTickableSoundInstance {
         return boss;
     }
 
-    public SoundEvent getSoundEvent() {
+    public SoundEvent getBossSoundEvent() {
         return soundEvent;
     }
 

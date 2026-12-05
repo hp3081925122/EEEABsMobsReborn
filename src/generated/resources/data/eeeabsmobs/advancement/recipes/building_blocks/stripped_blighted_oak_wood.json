@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "eeeabsmobs:stripped_blighted_oak_wood"
+        "recipes": "eeeabsmobs:stripped_blighted_oak_wood"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

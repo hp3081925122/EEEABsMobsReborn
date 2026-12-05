@@ -114,9 +114,9 @@ public abstract class RenderAbsBeam<T extends EntityAbsBeam> extends EntityRende
     // 渲染激光起始位置
     protected void renderStart(T entity, int frame, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn, Quaternionf camOrientation) {
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(camOrientation);
+        matrixStackIn.rotate(camOrientation);
         // 补偿高版本 cameraOrientation 绕 Y 轴 180 度变化，保持一致的朝向
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F));
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(180.0F));
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, false);
         matrixStackIn.popPose();
     }
@@ -124,8 +124,8 @@ public abstract class RenderAbsBeam<T extends EntityAbsBeam> extends EntityRende
     // 渲染激光后半部分
     protected void renderEnd(T entity, int frame, Direction side, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn, Quaternionf camOrientation) {
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(camOrientation);
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F));
+        matrixStackIn.rotate(camOrientation);
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(180.0F));
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, false);
         matrixStackIn.popPose();
         // 判断有没有接触地面
@@ -136,7 +136,7 @@ public abstract class RenderAbsBeam<T extends EntityAbsBeam> extends EntityRende
         matrixStackIn.pushPose();
         Quaternionf rotation = side.getRotation();
         rotation.mul(Axis.XP.rotationDegrees(90F));
-        matrixStackIn.mulPose(rotation);
+        matrixStackIn.rotate(rotation);
         matrixStackIn.translate(0, 0, -0.01f);
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, true);
         matrixStackIn.popPose();
@@ -146,28 +146,28 @@ public abstract class RenderAbsBeam<T extends EntityAbsBeam> extends EntityRende
     protected void renderBeam(float length, float yaw, float pitch, int frame, PoseStack matrixStackIn, VertexConsumer builder, int packedLightIn, float camXRot) {
         matrixStackIn.pushPose();
         // 旋转角度
-        matrixStackIn.mulPose(Axis.XP.rotationDegrees(90F));
-        matrixStackIn.mulPose(Axis.ZP.rotationDegrees(yaw - 90F));
-        matrixStackIn.mulPose(Axis.XP.rotationDegrees(-pitch));
+        matrixStackIn.rotate(Axis.XP.rotationDegrees(90F));
+        matrixStackIn.rotate(Axis.ZP.rotationDegrees(yaw - 90F));
+        matrixStackIn.rotate(Axis.XP.rotationDegrees(-pitch));
 
         // 绘制四片交叉射线
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(camXRot + 90F));
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(camXRot + 90F));
         drawBeam(length, frame, matrixStackIn, builder, packedLightIn);
         matrixStackIn.popPose();
 
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(-camXRot - 90F));
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(-camXRot - 90F));
         drawBeam(length, frame, matrixStackIn, builder, packedLightIn);
         matrixStackIn.popPose();
 
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(-camXRot + 180F));
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(-camXRot + 180F));
         drawBeam(length, frame, matrixStackIn, builder, packedLightIn);
         matrixStackIn.popPose();
 
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(-camXRot - 180F));
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(-camXRot - 180F));
         drawBeam(length, frame, matrixStackIn, builder, packedLightIn);
         matrixStackIn.popPose();
 

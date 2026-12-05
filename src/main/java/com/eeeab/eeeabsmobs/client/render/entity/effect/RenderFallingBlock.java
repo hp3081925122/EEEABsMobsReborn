@@ -53,7 +53,7 @@ public class RenderFallingBlock extends EntityRenderer<EntityFallingBlock, Rende
             matrixStackIn.translate(0, 0.5f, 0);
             matrixStackIn.translate(0, state.interpAnimY, 0);
             if (state.mode == EntityFallingBlock.FallingMoveType.SIMULATE_RUPTURE) {
-                matrixStackIn.mulPose(state.quaternion);
+                matrixStackIn.rotate(state.quaternion);
             }
             matrixStackIn.translate(0, -1, 0);
             matrixStackIn.translate(-0.5f, -0.5f, -0.5f);

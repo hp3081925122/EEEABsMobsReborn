@@ -41,7 +41,7 @@ public class CuriosItemFactory {
         }
 
         public static void registerClientRenderers() {
-            top.theillusivec4.curios.api.client.CuriosRendererRegistry.register(
+            top.theillusivec4.curios.api.client.ICurioRenderer.register(
                     ItemInit.SOUL_SUMMON_NECKLACE.get(),
                     com.eeeab.eeeabsmobs.server.integration.curios.render.RenderSoulSummoningNecklace::new
             );

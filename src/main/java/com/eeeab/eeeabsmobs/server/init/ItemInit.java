@@ -80,7 +80,7 @@ public class ItemInit {
     public static final DeferredHolder<Item, Item> GHOST_WARRIOR_BOOTS = registerItem("ghost_warrior_boots", props -> new ItemGhostWarriorArmor(ArmorType.BOOTS, props));
     public static final DeferredHolder<Item, Item> GHOST_WARRIOR_LEGGINGS = registerItem("ghost_warrior_leggings", props -> new ItemGhostWarriorArmor(ArmorType.LEGGINGS, props));
     public static final DeferredHolder<Item, Item> GHOST_WARRIOR_UPGRADE_SMITHING_TEMPLATE = registerItem("ghost_warrior_upgrade_smithing_template", ModSmithingTemplate::createGhostWarriorUpgradeTemplate);
-    public static final DeferredHolder<Item, Item> IMMORTAL_AXE = registerItem("immortal_axe", props -> new AxeItem(ModToolsTier.IMMORTAL_TIER, 6.0F, -3.1F, props));
+    public static final DeferredHolder<Item, Item> IMMORTAL_AXE = registerItem("immortal_axe", props -> new Item(props.axe(ModToolsTier.IMMORTAL_TIER, 6.0F, -3.1F)));
     public static final DeferredHolder<Item, Item> IMMORTAL_SWORD = registerItem("immortal_sword", props -> new ItemImmortalSword(ModToolsTier.IMMORTAL_TIER, 4.0F, -2.4F, props));
     public static final DeferredHolder<Item, ItemNetherworldKatana> THE_NETHERWORLD_KATANA = registerItem("netherworld_katana", props -> new ItemNetherworldKatana(ModToolsTier.GHOST_STEEL_TIER, props.rarity(Rarity.EPIC).fireResistant()));
 

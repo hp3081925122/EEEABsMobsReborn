@@ -2,7 +2,6 @@
   "type": "minecraft:entity",
   "pools": [
     {
-      "bonus_rolls": 0.0,
       "entries": [
         {
           "type": "minecraft:item",
@@ -13,14 +12,11 @@
           "name": "minecraft:cracked_deepslate_bricks"
         }
       ],
-      "functions": [
-        {
-          "add": false,
-          "count": 1.0,
-          "function": "minecraft:set_count"
-        }
-      ],
-      "rolls": 1.0
+      "modifier": {
+        "type": "minecraft:set_count",
+        "count": 1
+      },
+      "rolls": 1
     }
   ],
   "random_sequence": "eeeabsmobs:entities/guling_sentinel"

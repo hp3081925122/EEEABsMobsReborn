@@ -12,9 +12,7 @@ import com.eeeab.eeeabsmobs.server.handler.ServerEventHandler;
 import com.eeeab.eeeabsmobs.server.init.*;
 import com.eeeab.eeeabsmobs.server.integration.curios.CuriosRegistry;
 import com.eeeab.eeeabsmobs.server.message.ModNetwork;
-import com.eeeab.eeeabsmobs.server.util.ModBrewingRecipe;
 import com.eeeab.eeeabsmobs.server.util.TranslateUtils;
-import net.minecraft.world.item.alchemy.Potions;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -25,7 +23,6 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -71,17 +68,12 @@ public class EEEABMobs {
         bus.addListener(this::complete);
         bus.addListener(this::onModConfigInit);
         CuriosRegistry.initMod(bus);
-        NeoForge.EVENT_BUS.addListener(this::onRegisterBrewingRecipes);
     }
 
     private void setup(final FMLCommonSetupEvent event) {
         NeoForge.EVENT_BUS.register(new ServerEventHandler());
         NeoForge.EVENT_BUS.register(new CombatTriggerEvent());
         event.enqueueWork(CuriosRegistry::init);
-    }
-
-    private void onRegisterBrewingRecipes(final RegisterBrewingRecipesEvent event) {
-        event.getBuilder().addRecipe(new ModBrewingRecipe(Potions.STRONG_STRENGTH, ItemInit.HEART_OF_PAGAN.get(), PotionInit.FRENZY_POTION));
     }
 
     private void clientSetup(final FMLClientSetupEvent event) {
