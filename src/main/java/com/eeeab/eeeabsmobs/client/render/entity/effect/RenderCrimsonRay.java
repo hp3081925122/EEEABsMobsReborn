@@ -74,6 +74,7 @@ public class RenderCrimsonRay extends RenderAbsBeam<EntityCrimsonRay> {
         matrixStackIn.pushPose();
         Quaternionf quat = this.entityRenderDispatcher.cameraOrientation();
         matrixStackIn.mulPose(quat);
+        matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F));
         matrixStackIn.translate(0, 0.1F, 0);
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, true);
         matrixStackIn.popPose();

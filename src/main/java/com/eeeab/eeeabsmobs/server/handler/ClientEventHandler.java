@@ -81,9 +81,17 @@ public class ClientEventHandler {
             if (player != null) {
                 FrenzyCapability.IFrenzyCapability capability = CapabilityHandler.getCapability(player, CapabilityHandler.FRENZY_CAPABILITY);
                 if (capability != null && capability.flag()) {
+                    // 1.21.1 CAMERA_OVERLAYS 层结束后会关闭混合状态，绘制半透明狂暴边框前需显式开启混合
+                    RenderSystem.disableDepthTest();
+                    RenderSystem.depthMask(false);
+                    RenderSystem.enableBlend();
+                    RenderSystem.defaultBlendFunc();
                     RenderSystem.setShaderTexture(0, FRENZY_OUTLINE_LOCATION);
                     Window res = Minecraft.getInstance().getWindow();
                     event.getGuiGraphics().blit(FRENZY_OUTLINE_LOCATION, 0, 0, 0, 0, res.getGuiScaledWidth(), res.getGuiScaledHeight(), res.getGuiScaledWidth(), res.getGuiScaledHeight());
+                    RenderSystem.disableBlend();
+                    RenderSystem.depthMask(true);
+                    RenderSystem.enableDepthTest();
                 }
             }
         }

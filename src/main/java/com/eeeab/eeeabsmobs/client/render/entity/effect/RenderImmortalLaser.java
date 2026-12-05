@@ -30,6 +30,7 @@ public class RenderImmortalLaser extends RenderAbsBeam<EntityImmortalLaser> {
         matrixStackIn.pushPose();
         Quaternionf quat = this.entityRenderDispatcher.cameraOrientation();
         matrixStackIn.mulPose(quat);
+        matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F));
         matrixStackIn.mulPose(Axis.ZP.rotationDegrees((laser.tickCount + delta) * 20 % 360));
         if (side != null) matrixStackIn.translate(0, side.getStepY() * 0.25F, 0);
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, false);

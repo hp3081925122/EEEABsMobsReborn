@@ -35,7 +35,8 @@ public class RenderCrimsonCrack extends FlatTextureRenderer<EntityCrimsonCrack> 
         matrixStackIn.pushPose();
         Quaternionf quaternionf = this.entityRenderDispatcher.cameraOrientation();
         matrixStackIn.mulPose(quaternionf);
-        matrixStackIn.scale(-1.5F, -1.5F, -1.5F);
+        // 1.21.1 cameraOrientation 已面向镜头，调整 X/Z 缩放符号避免水平镜像翻转
+        matrixStackIn.scale(1.5F, -1.5F, 1.5F);
         float minU = 0 + 32F / TEXTURE_WIDTH * crack.getPhase();
         float minV = 0;
         float maxU = minU + 32F / TEXTURE_WIDTH;

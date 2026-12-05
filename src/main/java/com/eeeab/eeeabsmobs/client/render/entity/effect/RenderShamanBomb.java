@@ -54,7 +54,6 @@ public class RenderShamanBomb extends FlatTextureRenderer<EntityShamanBomb> {
         matrixStack.scale(scale, scale, scale);
         matrixStack.translate(0F, 0.5F - 0.5F * fraction, 0F);
         matrixStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        matrixStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         VertexConsumer vertexconsumer = buffer.getBuffer(RenderType.entityCutoutNoCull(this.getTextureLocation(entity)));
         renderFlatQuad(matrixStack, vertexconsumer, packedLight, 1F, 0F, 0F, 1F, 1F, 1F, Quad.XY);
         matrixStack.popPose();

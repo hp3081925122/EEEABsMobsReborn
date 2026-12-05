@@ -77,6 +77,8 @@ public abstract class RenderAbsBeam<T extends EntityAbsBeam> extends EntityRende
         matrixStackIn.pushPose();
         Quaternionf quaternionf = this.entityRenderDispatcher.cameraOrientation();
         matrixStackIn.mulPose(quaternionf);
+        // 补偿 1.21.1 cameraOrientation 绕 Y 轴 180 度变化，保持与 1.20.1 一致的朝向
+        matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F));
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, false);
         matrixStackIn.popPose();
     }
@@ -86,6 +88,7 @@ public abstract class RenderAbsBeam<T extends EntityAbsBeam> extends EntityRende
         matrixStackIn.pushPose();
         Quaternionf quat = this.entityRenderDispatcher.cameraOrientation();
         matrixStackIn.mulPose(quat);
+        matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F));
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, false);
         matrixStackIn.popPose();
         //判断有没有接触地面
