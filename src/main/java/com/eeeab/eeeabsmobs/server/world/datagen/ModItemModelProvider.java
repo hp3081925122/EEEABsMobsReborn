@@ -38,6 +38,8 @@ public class ModItemModelProvider extends ItemModelProvider {
         spawnEgg(ItemInit.RELIC_EARTHSHAKER_EGG);
         spawnEgg(ItemInit.RELIC_ANNIHILATOR_EGG);
         spawnEgg(ItemInit.NAMELESS_GUARDIAN_EGG);
+        spawnEgg(ItemInit.GULING_SENTINEL_EGG);
+        spawnEgg(ItemInit.GULING_SENTINEL_HEAVY_EGG);
         spawnEgg(ItemInit.REALM_WARDEN_EGG);
         spawnEgg(ItemInit.IMMORTAL_GOLEM_EGG);
         spawnEgg(ItemInit.IMMORTAL_SKELETON_EGG);
@@ -53,6 +55,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ItemInit.REMOVE_MOB);
         simpleItem(ItemInit.ANIMATION_CONTROLLER);
         simpleItem(ItemInit.COREFORGE_RUINS_EYE);
+        simpleItem(ItemInit.GULING_EYE);
         simpleItem(ItemInit.BLOODY_ALTAR_EYE);
         simpleItem(ItemInit.GUARDIANS_MUSIC_DISC);
         simpleItem(ItemInit.THE_ONLY_EDICT_MUSIC_DISC);

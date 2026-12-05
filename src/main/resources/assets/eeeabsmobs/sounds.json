@@ -846,6 +846,84 @@
       }
     ],
     "subtitle": "subtitles.eeeabsmobs.music.the_immortal_theme"
+  },
+  "guling_sentinel.hurt": {
+    "subtitle": "subtitles.guling_sentinel.hurt",
+    "sounds": [
+      "eeeabsmobs:entity/guling_sentinel/hurt1",
+      "eeeabsmobs:entity/guling_sentinel/hurt2",
+      "eeeabsmobs:entity/guling_sentinel/hurt3"
+    ]
+  },
+  "guling_sentinel.death": {
+    "subtitle": "subtitles.guling_sentinel.death",
+    "sounds": [
+      "eeeabsmobs:entity/guling_sentinel/death"
+    ]
+  },
+  "guling_sentinel.electromagnetic": {
+    "subtitle": "subtitles.guling_sentinel.electromagnetic",
+    "sounds": [
+      "eeeabsmobs:entity/guling_sentinel/electromagnetic"
+    ]
+  },
+  "guling_sentinel_heavy.step": {
+    "subtitle": "subtitles.guling_sentinel_heavy.step",
+    "sounds": [
+      "eeeabsmobs:entity/guling_sentinel_heavy/step1",
+      "eeeabsmobs:entity/guling_sentinel_heavy/step2",
+      "eeeabsmobs:entity/guling_sentinel_heavy/step3"
+    ]
+  },
+  "guling_sentinel_heavy.idle": {
+    "subtitle": "subtitles.guling_sentinel_heavy.idle",
+    "sounds": [
+      "eeeabsmobs:entity/guling_sentinel_heavy/idle1",
+      "eeeabsmobs:entity/guling_sentinel_heavy/idle2",
+      "eeeabsmobs:entity/guling_sentinel_heavy/idle3"
+    ]
+  },
+  "guling_sentinel_heavy.pre_attack": {
+    "subtitle": "subtitles.guling_sentinel_heavy.pre_attack",
+    "sounds": [
+      "eeeabsmobs:entity/guling_sentinel_heavy/pre_attack1",
+      "eeeabsmobs:entity/guling_sentinel_heavy/pre_attack2"
+    ]
+  },
+  "guling_sentinel_heavy.attack": {
+    "subtitle": "subtitles.guling_sentinel_heavy.attack",
+    "sounds": [
+      "eeeabsmobs:entity/guling_sentinel_heavy/attack1",
+      "eeeabsmobs:entity/guling_sentinel_heavy/attack2",
+      "eeeabsmobs:entity/guling_sentinel_heavy/attack3"
+    ]
+  },
+  "guling_sentinel_heavy.hurt": {
+    "subtitle": "subtitles.guling_sentinel_heavy.hurt",
+    "sounds": [
+      "eeeabsmobs:entity/guling_sentinel_heavy/hurt1",
+      "eeeabsmobs:entity/guling_sentinel_heavy/hurt2",
+      "eeeabsmobs:entity/guling_sentinel_heavy/hurt3"
+    ]
+  },
+  "guling_sentinel_heavy.death": {
+    "subtitle": "subtitles.guling_sentinel_heavy.death",
+    "sounds": [
+      "eeeabsmobs:entity/guling_sentinel_heavy/death1",
+      "eeeabsmobs:entity/guling_sentinel_heavy/death2",
+      "eeeabsmobs:entity/guling_sentinel_heavy/death3"
+    ]
+  },
+  "guling_sentinel_heavy.friction": {
+    "subtitle": "subtitles.guling_sentinel_heavy.friction",
+    "sounds": [
+      "eeeabsmobs:entity/guling_sentinel_heavy/friction"
+    ]
+  },
+  "guling_sentinel_heavy.electromagnetic": {
+    "subtitle": "subtitles.guling_sentinel_heavy.electromagnetic",
+    "sounds": [
+      "eeeabsmobs:entity/guling_sentinel_heavy/electromagnetic"
+    ]
   }
 }
-

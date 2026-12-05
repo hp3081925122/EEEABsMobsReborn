@@ -43,6 +43,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         cubeAll(BlockInit.CUT_GHOST_STEEL_BLOCK);
         cubeAll(BlockInit.EROSION_DEEPSLATE_BRICKS);
         cubeAll(BlockInit.BOUNDARY_LAMP);
+        cubeAll(BlockInit.SOUL_LIGHT);
         cubeAll(BlockInit.EROSION_ROCK_BRICKS);
         cubeAll(BlockInit.BLIGHTED_OAK_PLANKS);
         cubeAll(BlockInit.ERODED_SOIL);

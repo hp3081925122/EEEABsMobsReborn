@@ -76,6 +76,21 @@ public class SoundInit {
     public static final DeferredHolder<SoundEvent, SoundEvent> NAMELESS_GUARDIAN_HURT = create("entity.nameless_guardian.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> NAMELESS_GUARDIAN_DEATH = create("entity.nameless_guardian.death");
 
+    // 古陵哨兵
+    public static final DeferredHolder<SoundEvent, SoundEvent> GS_HURT = create("guling_sentinel.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GS_DEATH = create("guling_sentinel.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GS_ELECTROMAGNETIC = create("guling_sentinel.electromagnetic");
+
+    // 重型古陵哨兵
+    public static final DeferredHolder<SoundEvent, SoundEvent> GSH_STEP = create("guling_sentinel_heavy.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GSH_IDLE = create("guling_sentinel_heavy.idle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GSH_FRICTION = create("guling_sentinel_heavy.friction");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GSH_ELECTROMAGNETIC = create("guling_sentinel_heavy.electromagnetic");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GSH_PRE_ATTACK = create("guling_sentinel_heavy.pre_attack");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GSH_ATTACK = create("guling_sentinel_heavy.attack");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GSH_HURT = create("guling_sentinel_heavy.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GSH_DEATH = create("guling_sentinel_heavy.death");
+
     //Realmwarden
     public static final DeferredHolder<SoundEvent, SoundEvent> REALM_WARDEN_IDLE = create("entity.realm_warden.idle");
     public static final DeferredHolder<SoundEvent, SoundEvent> REALM_WARDEN_STEP = create("entity.realm_warden.step");

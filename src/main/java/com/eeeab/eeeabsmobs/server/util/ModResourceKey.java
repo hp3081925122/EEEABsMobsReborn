@@ -21,6 +21,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 public class ModResourceKey {
     public static ResourceKey<Structure> COREFORGE_RUINS = registerResourceKey(Registries.STRUCTURE, "coreforge_ruins");
+    public static ResourceKey<Structure> GULING = registerResourceKey(Registries.STRUCTURE, "guling");
     public static ResourceKey<Structure> BLOODY_ALTAR = registerResourceKey(Registries.STRUCTURE, "bloody_altar");
 
     public static final ResourceKey<DamageType> BYPASS_ARMOR = registerResourceKey(Registries.DAMAGE_TYPE, "bypass_armor");

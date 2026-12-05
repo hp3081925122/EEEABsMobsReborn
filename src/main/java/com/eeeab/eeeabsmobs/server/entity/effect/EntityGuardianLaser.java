@@ -6,9 +6,11 @@ import com.eeeab.eeeabsmobs.client.particle.lib.component.ParticleComponent;
 import com.eeeab.eeeabsmobs.client.particle.util.ModParticleUtils;
 import com.eeeab.eeeabsmobs.server.entity.mob.IMob;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.AbstractRelicron;
+import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityGulingSentinel;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityNamelessGuardian;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityRelicAnnihilator;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityRelicObserver;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import com.eeeab.eeeabsmobs.server.entity.util.ModEntityUtils;
 import com.eeeab.eeeabsmobs.server.entity.util.damage.ModDamageSource;
 import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
@@ -56,6 +58,7 @@ public class EntityGuardianLaser extends EntityAbsBeam {
         if (caster instanceof EntityRelicObserver) id = 1;
         else if (caster instanceof EntityRelicAnnihilator) id = 2;
         else if (caster instanceof EntityNamelessGuardian) id = 3;
+        else if (caster instanceof EntityGulingSentinel) id = 4;
         this.getEntityData().set(DATA_USER, id);
         if (!level().isClientSide) {
             setCasterId(caster.getId());
@@ -121,7 +124,8 @@ public class EntityGuardianLaser extends EntityAbsBeam {
                     } else if (target != owner) {
                         float finalDamage = this.getDamage();
                         if (owner instanceof IMob mob) finalDamage += mob.getDamageAmountByTargetHealthPct(target);
-                        hitFlag = target.hurt(ModDamageSource.laser(this, owner, getUserType().id > 1, false), finalDamage);
+                        boolean bypassArmor = type == UserType.RELIC_ANNIHILATOR || type == UserType.NAMELESS_GUARDIAN;
+                        hitFlag = target.hurt(ModDamageSource.laser(this, owner, bypassArmor, false), finalDamage);
                     }
                     if (hitFlag) target.igniteForSeconds(type.fireDuration);
                 }
@@ -170,6 +174,14 @@ public class EntityGuardianLaser extends EntityAbsBeam {
             case RELIC_OBSERVER -> ModConfigHandler.COMMON.mobs.relicrons.relicObserver.guardianLaser.damage.get().floatValue();
             case RELIC_ANNIHILATOR -> ModConfigHandler.COMMON.mobs.relicrons.relicAnnihilator.guardianLaser.damage.get().floatValue();
             case NAMELESS_GUARDIAN -> ModConfigHandler.COMMON.mobs.relicrons.namelessGuardian.guardianLaser.damage.get().floatValue();
+            case GULING_SENTINEL -> {
+                float configBase = ModConfigHandler.COMMON.mobs.relicrons.gulingSentinel.guardianLaser.damage.get().floatValue();
+                LivingEntity owner = this.getOwner();
+                if (owner != null && owner.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
+                    yield configBase * (float) (owner.getAttributeValue(Attributes.ATTACK_DAMAGE) / 5.0D);
+                }
+                yield configBase;
+            }
         };
     }
 
@@ -198,7 +210,8 @@ public class EntityGuardianLaser extends EntityAbsBeam {
         PLAYER(0, 0F, 0.5F, 3, 0.8F, 0.6F),
         RELIC_OBSERVER(1, 0F, 0.7F, 3, 0.45F, 0.4F, 10),
         RELIC_ANNIHILATOR(2, 1.2F, 0.6F, 5, 0.6F, 0.525F),
-        NAMELESS_GUARDIAN(3, 1.35F, 0.8F, 5, 1.09F, 0.9F);
+        NAMELESS_GUARDIAN(3, 1.35F, 0.8F, 5, 1.09F, 0.9F),
+        GULING_SENTINEL(4, 0F, 0.75F, 3, 0.45F, 0.4F);
 
         private static final IntFunction<EntityGuardianLaser.UserType> BY_ID = ByIdMap.sparse(c -> c.id, values(), PLAYER);
         public final int id;

@@ -86,6 +86,9 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(BlockTags.MINEABLE_WITH_SHOVEL).add(
                 BlockInit.ERODED_SOIL.get()
         );
+        tag(BlockTags.MINEABLE_WITH_HOE).add(
+                BlockInit.SOUL_LIGHT.get()
+        );
         tag(BlockTags.NEEDS_IRON_TOOL).add(
                 BlockInit.IMMORTAL_BLOCK.get());
         tag(BlockTags.NEEDS_DIAMOND_TOOL).add(

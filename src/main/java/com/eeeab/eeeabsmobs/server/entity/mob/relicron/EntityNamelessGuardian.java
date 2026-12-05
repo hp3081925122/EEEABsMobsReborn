@@ -1324,6 +1324,22 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
     }
 
     @Override
+    public void die(DamageSource cause) {
+        if (!this.level().isClientSide && this.isChallengeMode()) {
+            net.minecraft.server.level.ServerPlayer killer = null;
+            if (cause.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                killer = player;
+            } else if (this.getKillCredit() instanceof net.minecraft.server.level.ServerPlayer player) {
+                killer = player;
+            }
+            if (killer != null) {
+                com.eeeab.eeeabsmobs.server.advancement.ModCriteriaTriggers.KILL_BOSS_IN_CHALLENGE_MODE.get().trigger(killer, this, cause);
+            }
+        }
+        super.die(cause);
+    }
+
+    @Override
     protected float getSoundVolume() {
         return this.getTarget() == null ? 0.5F : super.getSoundVolume();
     }

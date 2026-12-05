@@ -19,6 +19,7 @@ public class ModBlockLootTables extends BlockLootSubProvider {
     @Override
     protected void generate() {
         this.dropSelf(BlockInit.BOUNDARY_LAMP.get());
+        this.dropSelf(BlockInit.SOUL_LIGHT.get());
         this.dropSelf(BlockInit.IRON_GRATE.get());
         this.dropSelf(BlockInit.POLISHED_ROUGH_BOUNDARY_STONE.get());
         this.dropSelf(BlockInit.POLISHED_ROUGH_BOUNDARY_STONE_STAIRS.get());

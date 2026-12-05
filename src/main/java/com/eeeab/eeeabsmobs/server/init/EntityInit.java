@@ -118,6 +118,18 @@ public class EntityInit {
                             .sized(2.245f, 3.74f).fireImmune().clientTrackingRange(10)
                             .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "nameless_guardian").toString()));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<EntityGulingSentinel>> GULING_SENTINEL =
+            ENTITIES.register("guling_sentinel",
+                    () -> EntityType.Builder.<EntityGulingSentinel>of(EntityGulingSentinel::new, MobCategory.MONSTER)
+                            .sized(1f, 1.8f).fireImmune().clientTrackingRange(8)
+                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guling_sentinel").toString()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<EntityGulingSentinelHeavy>> GULING_SENTINEL_HEAVY =
+            ENTITIES.register("guling_sentinel_heavy",
+                    () -> EntityType.Builder.<EntityGulingSentinelHeavy>of(EntityGulingSentinelHeavy::new, MobCategory.MONSTER)
+                            .sized(2.45f, 3.45f).fireImmune().clientTrackingRange(8)
+                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guling_sentinel_heavy").toString()));
+
     public static final DeferredHolder<EntityType<?>, EntityType<EntityTester>> TESTER =
             ENTITIES.register("tester",
                     () -> EntityType.Builder.<EntityTester>of(EntityTester::new, MobCategory.CREATURE)
@@ -267,6 +279,8 @@ public class EntityInit {
         event.put(EntityInit.RELIC_ANNIHILATOR.get(), EntityRelicAnnihilator.setAttributes().build());
         event.put(EntityInit.REALM_WARDEN.get(), EntityRealmWarden.setAttributes().build());
         event.put(EntityInit.NAMELESS_GUARDIAN.get(), EntityNamelessGuardian.setAttributes().build());
+        event.put(EntityInit.GULING_SENTINEL.get(), EntityGulingSentinel.setAttributes().build());
+        event.put(EntityInit.GULING_SENTINEL_HEAVY.get(), EntityGulingSentinelHeavy.setAttributes().build());
         event.put(EntityInit.IMMORTAL_SKELETON.get(), EntityAbsImmortalSkeleton.setAttributes(5F, 4F, 0F, 0.01F));
         event.put(EntityInit.IMMORTAL_MAGE.get(), EntityAbsImmortalSkeleton.setAttributes(5F, 0F, 2F, 0.03F));
         event.put(EntityInit.IMMORTAL_ARCHER.get(), EntityAbsImmortalSkeleton.setAttributes(10F, 4F, 4F, 0.025F));

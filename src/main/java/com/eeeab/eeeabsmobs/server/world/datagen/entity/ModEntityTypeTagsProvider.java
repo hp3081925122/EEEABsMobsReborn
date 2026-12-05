@@ -31,6 +31,8 @@ public class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
                 .add(EntityInit.RELIC_EARTHSHAKER.get())
                 .add(EntityInit.RELIC_ANNIHILATOR.get())
                 .add(EntityInit.NAMELESS_GUARDIAN.get())
+                .add(EntityInit.GULING_SENTINEL.get())
+                .add(EntityInit.GULING_SENTINEL_HEAVY.get())
                 .add(EntityInit.REALM_WARDEN.get())
                 .add(EntityInit.IMMORTAL_EXECUTIONER.get())
                 .add(EntityInit.IMMORTAL_BOSS.get());
@@ -56,6 +58,8 @@ public class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
                 .add(EntityInit.RELIC_ANNIHILATOR.get())
                 .add(EntityInit.REALM_WARDEN.get())
                 .add(EntityInit.NAMELESS_GUARDIAN.get())
+                .add(EntityInit.GULING_SENTINEL.get())
+                .add(EntityInit.GULING_SENTINEL_HEAVY.get())
                 .add(EntityInit.IMMORTAL_BOSS.get());
         //免疫强制切换目标
         tag(ModTagKey.RESISTS_FORCED_CHANGE_TARGET)
@@ -99,6 +103,8 @@ public class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
                 .add(EntityInit.RELIC_RIPPER.get())
                 .add(EntityInit.RELIC_EARTHSHAKER.get())
                 .add(EntityInit.NAMELESS_GUARDIAN.get())
+                .add(EntityInit.GULING_SENTINEL.get())
+                .add(EntityInit.GULING_SENTINEL_HEAVY.get())
                 .add(EntityInit.RELIC_ANNIHILATOR.get())
                 .add(EntityInit.REALM_WARDEN.get())
                 .addTag(ModTagKey.IMMORTAL_ARMY);

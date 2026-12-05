@@ -21,6 +21,8 @@ public class ModModelLayer {
     public static final ModelLayerLocation RELIC_ANNIHILATOR = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "relic_annihilator"), "main");
     public static final ModelLayerLocation REALM_WARDEN = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "relic_domain_warden"), "main");
     public static final ModelLayerLocation NAMELESS_GUARDIAN = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "nameless_guardian"), "main");
+    public static final ModelLayerLocation GULING_SENTINEL = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guling_sentinel"), "main");
+    public static final ModelLayerLocation GULING_SENTINEL_HEAVY = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guling_sentinel_heavy"), "main");
     public static final ModelLayerLocation MAGIC_GOLEM = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "immortal_golem"), "main");
     public static final ModelLayerLocation IMMORTAL_SKELETON = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "immortal_skeleton"), "main");
     public static final ModelLayerLocation IMMORTAL_SHAMAN = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "immortal_shaman"), "main");

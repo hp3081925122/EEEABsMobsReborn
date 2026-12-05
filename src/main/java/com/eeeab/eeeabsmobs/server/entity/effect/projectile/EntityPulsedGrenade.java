@@ -4,6 +4,7 @@ import com.eeeab.eeeabsmobs.server.entity.effect.EntityCameraShake;
 import com.eeeab.eeeabsmobs.server.entity.effect.EntityExplode;
 import com.eeeab.eeeabsmobs.server.entity.effect.IEntity;
 import com.eeeab.eeeabsmobs.server.entity.mob.IMob;
+import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityGulingSentinelHeavy;
 import com.eeeab.eeeabsmobs.server.entity.util.ModEntityUtils;
 import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import com.eeeab.eeeabsmobs.server.init.EffectInit;
@@ -187,6 +188,11 @@ public class EntityPulsedGrenade extends Projectile implements IEntity {
     }
 
     private float getDamage() {
+        if (this.getOwner() instanceof EntityGulingSentinelHeavy heavy) {
+            // 重型古陵哨兵榴弹伤害与基础攻击力挂钩（默认 8.0），并受配置基准缩放
+            float configBase = ModConfigHandler.COMMON.mobs.relicrons.gulingSentinelHeavy.pulsedGrenade.damage.get().floatValue();
+            return configBase * (float) (heavy.getAttributeValue(Attributes.ATTACK_DAMAGE) / 8.0D);
+        }
         return ModConfigHandler.COMMON.mobs.relicrons.relicEarthshaker.pulsedGrenade.damage.get().floatValue();
     }
 

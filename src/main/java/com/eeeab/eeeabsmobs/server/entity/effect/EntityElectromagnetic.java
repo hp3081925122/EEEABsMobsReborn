@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.server.entity.effect;
 
+import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityGulingSentinelHeavy;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityRelicAnnihilator;
 import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import com.eeeab.eeeabsmobs.server.entity.mob.IMob;
@@ -7,6 +8,7 @@ import com.eeeab.eeeabsmobs.server.entity.util.ModEntityUtils;
 import com.eeeab.eeeabsmobs.server.init.EffectInit;
 import com.eeeab.eeeabsmobs.server.init.EntityInit;
 import com.eeeab.eeeabsmobs.server.init.ParticleInit;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -117,7 +119,14 @@ public class EntityElectromagnetic extends EntityMagicEffects implements Trigger
 
     @Override
     public float getDamage() {
-        if (this.getOwner() instanceof EntityRelicAnnihilator) return ModConfigHandler.COMMON.mobs.relicrons.relicAnnihilator.electromagnetic.damage.get().floatValue();
+        if (this.getOwner() instanceof EntityRelicAnnihilator) {
+            return ModConfigHandler.COMMON.mobs.relicrons.relicAnnihilator.electromagnetic.damage.get().floatValue();
+        }
+        if (this.getOwner() instanceof EntityGulingSentinelHeavy heavy) {
+            // 技能伤害与基础攻击力挂钩（默认基础 8.0 * 1.25 = 10.0），并叠加配置基准缩放
+            float configBase = ModConfigHandler.COMMON.mobs.relicrons.gulingSentinelHeavy.electromagnetic.damage.get().floatValue();
+            return configBase * (float) (heavy.getAttributeValue(Attributes.ATTACK_DAMAGE) / 8.0D);
+        }
         return ModConfigHandler.COMMON.mobs.relicrons.relicEarthshaker.electromagnetic.damage.get().floatValue();
     }
 

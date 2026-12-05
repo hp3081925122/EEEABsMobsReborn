@@ -24,6 +24,7 @@ public class CreativeTabInit {
                 entries.accept(ItemInit.findBlockItemToStack(BlockInit.DUNGEON_BRICK));
                 entries.accept(ItemInit.findBlockItemToStack(BlockInit.IRON_GRATE));
                 entries.accept(ItemInit.findBlockItemToStack(BlockInit.BOUNDARY_LAMP));
+                entries.accept(ItemInit.findBlockItemToStack(BlockInit.SOUL_LIGHT));
                 entries.accept(ItemInit.findBlockItemToStack(BlockInit.ANCIENT_BOUNDARY_STONE));
                 entries.accept(ItemInit.findBlockItemToStack(BlockInit.POLISHED_ROUGH_BOUNDARY_STONE));
                 entries.accept(ItemInit.findBlockItemToStack(BlockInit.POLISHED_ROUGH_BOUNDARY_STONE_STAIRS));
@@ -58,16 +59,20 @@ public class CreativeTabInit {
                 entries.accept(ItemInit.GUARDIAN_CUBE.get());
                 entries.accept(ItemInit.BLOODY_ALTAR_EYE.get());
                 entries.accept(ItemInit.COREFORGE_RUINS_EYE.get());
+                entries.accept(ItemInit.GULING_EYE.get());
                 entries.accept(ItemInit.SOUL_SUMMON_NECKLACE.get());
-                /* Fight Item */
+                /* 战斗物品 */
                 entries.accept(ItemInit.BUSTER_GAUNTLET.get());
                 entries.accept(ItemInit.CHAINSWORD.get());
                 entries.accept(ItemInit.DOOMBOLT_AXE.get());
-                /*  Smithing Template */
+                entries.accept(ItemInit.GUARDIAN_CORE.get());
+                entries.accept(ItemInit.GUARDIAN_AXE.get());
+                /* 锻造模板 */
                 entries.accept(ItemInit.RELICRON_UPGRADE_SMITHING_TEMPLATE.get());
-                /* Disc Item */
+                /* 唱片 */
                 entries.accept(ItemInit.THE_ONLY_EDICT_MUSIC_DISC.get());
-                /* Spawn Egg */
+                entries.accept(ItemInit.GUARDIANS_MUSIC_DISC.get());
+                /* 刷怪蛋 */
                 entries.accept(ItemInit.TESTER_EGG.get());
                 entries.accept(ItemInit.CORPSE_EGG.get());
                 entries.accept(ItemInit.CORPSE_VILLAGER_EGG.get());
@@ -77,6 +82,9 @@ public class CreativeTabInit {
                 entries.accept(ItemInit.RELIC_EARTHSHAKER_EGG.get());
                 entries.accept(ItemInit.RELIC_ANNIHILATOR_EGG.get());
                 entries.accept(ItemInit.REALM_WARDEN_EGG.get());
+                entries.accept(ItemInit.GULING_SENTINEL_EGG.get());
+                entries.accept(ItemInit.GULING_SENTINEL_HEAVY_EGG.get());
+                entries.accept(ItemInit.NAMELESS_GUARDIAN_EGG.get());
             }).build());
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> DEV_TAB = TABS.register(EEEABMobs.MOD_ID + "_tab2", () -> CreativeModeTab.builder()

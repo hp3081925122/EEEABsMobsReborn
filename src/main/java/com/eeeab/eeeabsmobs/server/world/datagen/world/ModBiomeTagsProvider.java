@@ -23,6 +23,7 @@ public class ModBiomeTagsProvider extends BiomeTagsProvider {
          * 避免直接将多个群系添加到同一标签中，以防潜在的循环依赖导致服务端卡死问题
          */
         tag(ModTagKey.HAS_GULING).addTag(Tags.Biomes.IS_UNDERGROUND);
+        tag(ModTagKey.HAS_ANCIENT_GULING).addTag(Tags.Biomes.IS_UNDERGROUND);
         tag(ModTagKey.HAS_BLOODY_ALTAR).addTag(BiomeTags.IS_NETHER);
     }
 }

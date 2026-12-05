@@ -363,6 +363,8 @@ public final class ModConfigHandler {
             relicAnnihilator = new RelicAnnihilator(builder);
             realmwarden = new Realmwarden(builder);
             namelessGuardian = new NamelessGuardian(builder);
+            gulingSentinel = new GulingSentinel(builder);
+            gulingSentinelHeavy = new GulingSentinelHeavy(builder);
             outOfCombatHeal = builder.comment("If set to 'False', Disable health regen while out of combat")
                     .translation(getTranslationKey("out_of_combat")).define("Enable Out Of Combat Health Regen", true);
             builder.pop();
@@ -374,6 +376,8 @@ public final class ModConfigHandler {
         public final RelicAnnihilator relicAnnihilator;
         public final Realmwarden realmwarden;
         public final NamelessGuardian namelessGuardian;
+        public final GulingSentinel gulingSentinel;
+        public final GulingSentinelHeavy gulingSentinelHeavy;
         public final ModConfigSpec.BooleanValue outOfCombatHeal;
     }
 
@@ -518,6 +522,54 @@ public final class ModConfigHandler {
         public final BossConfig bossConfig;
         public final AttributeConfig guardianLaser;
         public final AttributeConfig guardianBlade;
+    }
+
+    // 古陵哨兵
+    public static class GulingSentinel {
+        public GulingSentinel(final ModConfigSpec.Builder builder) {
+            builder.push("Guling Sentinel");
+            enableNonCombatHeal = builder.comment("If set to 'False', Disable out-of-combat heal")
+                    .translation(getTranslationKey("out_of_combat")).define("Enable Out Of Combat Healing", true);
+            combatConfig = new AttributeConfig();
+            {
+                builder.push("Guardian Laser");
+                guardianLaser = new AttributeConfig(5F);
+                builder.pop();
+            }
+            builder.pop();
+        }
+
+        // 启用脱战治疗
+        public final ModConfigSpec.BooleanValue enableNonCombatHeal;
+        public final AttributeConfig combatConfig;
+        public final AttributeConfig guardianLaser;
+    }
+
+    // 重型古陵哨兵
+    public static class GulingSentinelHeavy {
+        public GulingSentinelHeavy(final ModConfigSpec.Builder builder) {
+            builder.push("Guling Sentinel Heavy");
+            enableNonCombatHeal = builder.comment("If set to 'False', Disable out-of-combat heal")
+                    .translation(getTranslationKey("out_of_combat")).define("Enable Out Of Combat Healing", true);
+            combatConfig = new AttributeConfig();
+            {
+                builder.push("Electromagnetic");
+                electromagnetic = new AttributeConfig(10F);
+                builder.pop();
+            }
+            {
+                builder.push("Pulsed Grenade");
+                pulsedGrenade = new AttributeConfig(8F);
+                builder.pop();
+            }
+            builder.pop();
+        }
+
+        // 启用脱战治疗
+        public final ModConfigSpec.BooleanValue enableNonCombatHeal;
+        public final AttributeConfig combatConfig;
+        public final AttributeConfig electromagnetic;
+        public final AttributeConfig pulsedGrenade;
     }
 
     //召唤类生物

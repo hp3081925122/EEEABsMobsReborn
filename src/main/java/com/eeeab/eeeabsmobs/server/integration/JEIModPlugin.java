@@ -23,6 +23,7 @@ public class JEIModPlugin implements IModPlugin {
         //物品描述
         registration.addItemStackInfo(List.of(
                         ItemInit.COREFORGE_RUINS_EYE.get().getDefaultInstance(),
+                        ItemInit.GULING_EYE.get().getDefaultInstance(),
                         ItemInit.BLOODY_ALTAR_EYE.get().getDefaultInstance()
                 ), TranslateUtils.simpleText("jei.", "eye_of_structure", null));
     }

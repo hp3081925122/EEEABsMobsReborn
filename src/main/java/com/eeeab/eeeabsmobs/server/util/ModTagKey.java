@@ -15,8 +15,10 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 
 public class ModTagKey {
     public static final TagKey<Structure> EYE_OF_COREFORGE_RUINS = registerTagKey(Registries.STRUCTURE, "eye_of_coreforge_ruins");
+    public static final TagKey<Structure> EYE_OF_GULING = registerTagKey(Registries.STRUCTURE, "eye_of_guling");
     public static final TagKey<Structure> EYE_OF_BLOODY_ALTAR = registerTagKey(Registries.STRUCTURE, "eye_of_bloody_altar");
     public static final TagKey<Biome> HAS_GULING = registerTagKey(Registries.BIOME, "has_structure/coreforge_ruins");
+    public static final TagKey<Biome> HAS_ANCIENT_GULING = registerTagKey(Registries.BIOME, "has_structure/guling");
     public static final TagKey<Biome> HAS_BLOODY_ALTAR = registerTagKey(Registries.BIOME, "has_structure/bloody_altar");
     public static final TagKey<Block> MOB_IMMUNE = registerTagKey(Registries.BLOCK, "mob_immune");
     public static final TagKey<DamageType> BYPASSES_DAMAGE_CAP = registerTagKey(Registries.DAMAGE_TYPE, "bypasses_damage_cap");

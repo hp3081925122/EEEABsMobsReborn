@@ -4,6 +4,7 @@ import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.server.world.structure.StructureBloodyAltar;
 import com.eeeab.eeeabsmobs.server.world.structure.StructureCoreforgeRuins;
 import com.eeeab.eeeabsmobs.server.world.structure.StructureEMCustom;
+import com.eeeab.eeeabsmobs.server.world.structure.StructureGuling;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -18,8 +19,10 @@ public class StructuresInit {
     private static final DeferredRegister<StructurePieceType> PIECE_TYPE = DeferredRegister.create(Registries.STRUCTURE_PIECE, EEEABMobs.MOD_ID);
     public static final DeferredHolder<StructureType<?>, StructureType<StructureEMCustom>> CONFIG_STRUCTURES = STRUCTURES.register("em_config", () -> explicitStructureTypeTyping(StructureEMCustom.CODEC));
     public static final DeferredHolder<StructureType<?>, StructureType<StructureCoreforgeRuins>> GULING_STRUCTURE = STRUCTURES.register("coreforge_ruins", () -> explicitStructureTypeTyping(StructureCoreforgeRuins.CODEC));
+    public static final DeferredHolder<StructureType<?>, StructureType<StructureGuling>> ANCIENT_GULING_STRUCTURE = STRUCTURES.register("guling", () -> explicitStructureTypeTyping(StructureGuling.CODEC));
     public static final DeferredHolder<StructureType<?>, StructureType<StructureBloodyAltar>> BLOODY_ALTAR_STRUCTURE = STRUCTURES.register("bloody_altar", () -> explicitStructureTypeTyping(StructureBloodyAltar.CODEC));
     public static final DeferredHolder<StructurePieceType, StructurePieceType> GUL = PIECE_TYPE.register("coreforge_ruins", () -> StructureCoreforgeRuins.Piece::new);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> ANCIENT_GUL = PIECE_TYPE.register("guling", () -> StructureGuling.Piece::new);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> BA = PIECE_TYPE.register("bloody_altar", () -> StructureBloodyAltar.Piece::new);
 
     private static <T extends Structure> StructureType<T> explicitStructureTypeTyping(MapCodec<T> structureCodec) {

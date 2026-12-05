@@ -4,6 +4,7 @@ import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.server.item.*;
 import com.eeeab.eeeabsmobs.server.item.eye.ItemBloodyAltarEye;
 import com.eeeab.eeeabsmobs.server.item.eye.ItemCoreforgeRuinsEye;
+import com.eeeab.eeeabsmobs.server.item.eye.ItemGulingEye;
 import com.eeeab.eeeabsmobs.server.item.util.ModSmithingTemplate;
 import com.eeeab.eeeabsmobs.server.item.util.ModToolsTier;
 import net.minecraft.core.registries.Registries;
@@ -28,6 +29,8 @@ public class ItemInit {
     public static final DeferredHolder<Item, Item> RELIC_ANNIHILATOR_EGG = registerEgg("relic_annihilator_egg", EntityInit.RELIC_ANNIHILATOR, rgb2dec(48, 48, 48), rgb2dec(59, 132, 167));
     public static final DeferredHolder<Item, Item> REALM_WARDEN_EGG = registerEgg("realm_warden_egg", EntityInit.REALM_WARDEN, rgb2dec(48, 48, 48), rgb2dec(162, 162, 162));
     public static final DeferredHolder<Item, Item> NAMELESS_GUARDIAN_EGG = registerEgg("nameless_guardian_egg", EntityInit.NAMELESS_GUARDIAN, rgb2dec(15, 15, 15), rgb2dec(100, 100, 105));
+    public static final DeferredHolder<Item, Item> GULING_SENTINEL_EGG = registerEgg("guling_sentinel_egg", EntityInit.GULING_SENTINEL, rgb2dec(25, 25, 25), rgb2dec(110, 130, 160));
+    public static final DeferredHolder<Item, Item> GULING_SENTINEL_HEAVY_EGG = registerEgg("guling_sentinel_heavy_egg", EntityInit.GULING_SENTINEL_HEAVY, rgb2dec(15, 15, 15), rgb2dec(100, 120, 150));
 
     public static final DeferredHolder<Item, Item> CORPSE_EGG = registerEgg("corpse_egg", EntityInit.CORPSE, rgb2dec(28, 47, 49), rgb2dec(72, 135, 115));
     public static final DeferredHolder<Item, Item> CORPSE_VILLAGER_EGG = registerEgg("corpse_villager_egg", EntityInit.CORPSE_VILLAGER, rgb2dec(28, 47, 49), rgb2dec(72, 129, 125));
@@ -52,6 +55,7 @@ public class ItemInit {
     public static final DeferredHolder<Item, Item> HEART_OF_PAGAN = ITEMS.register("heart_of_pagan", () -> new ItemHeartOfPagan(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).fireResistant()));
     public static final DeferredHolder<Item, Item> SOUL_SUMMON_NECKLACE = ITEMS.register("soul_summon_necklace", () -> new ItemSoulSummonNecklace(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
     public static final DeferredHolder<Item, Item> COREFORGE_RUINS_EYE = ITEMS.register("coreforge_ruins_eye", ItemCoreforgeRuinsEye::new);
+    public static final DeferredHolder<Item, Item> GULING_EYE = ITEMS.register("guling_eye", ItemGulingEye::new);
     public static final DeferredHolder<Item, Item> ANCIENT_DRIVE_CRYSTAL = ITEMS.register("ancient_drive_crystal", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON).fireResistant()));
     public static final DeferredHolder<Item, Item> BOUNDARY_BRICK = ITEMS.register("boundary_brick", () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> CHAIN_GEAR = ITEMS.register("chain_gear", () -> new ItemSlidingDoorKey(new Item.Properties().rarity(Rarity.EPIC).fireResistant(), 1));

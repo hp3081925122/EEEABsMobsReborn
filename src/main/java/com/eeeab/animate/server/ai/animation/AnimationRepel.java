@@ -48,10 +48,13 @@ public class AnimationRepel<T extends EEEABMobLibrary & AnimatedEntity> extends 
                 }
                 if (!hit.isInvulnerable()) {
                     if (hit instanceof Player player && player.getAbilities().invulnerable) continue;
+                    double knockbackResist = Math.max(0.0D, 1.0D - hit.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE));
+                    if (knockbackResist <= 0.0D) continue;
                     double angle = entity.getAngleBetweenEntities(entity, hit);
-                    double x = applyKnockBackMultiplier * Math.cos(Math.toRadians(angle - 90));
-                    double z = applyKnockBackMultiplier * Math.sin(Math.toRadians(angle - 90));
-                    hit.setDeltaMovement(x, 0.35, z);
+                    double strength = applyKnockBackMultiplier * knockbackResist;
+                    double x = strength * Math.cos(Math.toRadians(angle - 90));
+                    double z = strength * Math.sin(Math.toRadians(angle - 90));
+                    hit.setDeltaMovement(x, 0.35 * knockbackResist, z);
                     if (hit instanceof ServerPlayer serverPlayer) {
                         serverPlayer.connection.send(new ClientboundSetEntityMotionPacket(hit));
                     }

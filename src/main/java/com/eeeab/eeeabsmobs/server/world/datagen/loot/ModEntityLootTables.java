@@ -6,6 +6,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.EntityLootSubProvider;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer
 import net.minecraft.world.level.storage.loot.functions.EnchantedCountIncreaseFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemKilledByPlayerCondition;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceWithEnchantedBonusCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
@@ -63,6 +65,39 @@ public class ModEntityLootTables extends EntityLootSubProvider {
                         .when(LootItemRandomChanceWithEnchantedBonusCondition.randomChanceAndLootingBoost(this.registries, 0.025F, 0.01F))
                 )
         );
+        // 古陵哨兵掉落深板岩砖或裂纹深板岩砖
+        add(EntityInit.GULING_SENTINEL.get(), LootTable.lootTable()
+                .withPool(LootPool.lootPool()
+                        .setRolls(ConstantValue.exactly(1.0F))
+                        .add(LootItem.lootTableItem(Items.DEEPSLATE_BRICKS))
+                        .add(LootItem.lootTableItem(Items.CRACKED_DEEPSLATE_BRICKS))
+                        .apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F)))
+                )
+        );
+        // 重型古陵哨兵掉落深板岩砖与裂纹深板岩砖（古代驱动核心在 dropCustomDeathLoot 必掉）
+        add(EntityInit.GULING_SENTINEL_HEAVY.get(), LootTable.lootTable()
+                .withPool(LootPool.lootPool()
+                        .setRolls(ConstantValue.exactly(1.0F))
+                        .add(LootItem.lootTableItem(Items.CRACKED_DEEPSLATE_BRICKS))
+                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 5.0F)))
+                )
+                .withPool(LootPool.lootPool()
+                        .setRolls(ConstantValue.exactly(1.0F))
+                        .add(LootItem.lootTableItem(Items.DEEPSLATE_BRICKS))
+                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 5.0F)))
+                )
+        );
+        // 无名守卫者被玩家击杀时 50% 概率掉落主题音乐唱片（守卫者巨斧与核心在 dropCustomDeathLoot 掉落）
+        add(EntityInit.NAMELESS_GUARDIAN.get(), LootTable.lootTable()
+                .withPool(LootPool.lootPool()
+                        .setRolls(ConstantValue.exactly(1.0F))
+                        .add(LootItem.lootTableItem(ItemInit.GUARDIANS_MUSIC_DISC.get())
+                                .apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F)))
+                                .when(LootItemKilledByPlayerCondition.killedByPlayer())
+                                .when(LootItemRandomChanceCondition.randomChance(0.5F))
+                        )
+                )
+        );
     }
 
     public LootPool.Builder getBoundaryBrickLootTable(float minCount, float maxCount, float maxEnchantMultiplier) {
@@ -80,7 +115,10 @@ public class ModEntityLootTables extends EntityLootSubProvider {
                 EntityInit.RELIC_RIPPER.get(),
                 EntityInit.RELIC_EARTHSHAKER.get(),
                 EntityInit.RELIC_ANNIHILATOR.get(),
-                EntityInit.REALM_WARDEN.get()
+                EntityInit.REALM_WARDEN.get(),
+                EntityInit.GULING_SENTINEL.get(),
+                EntityInit.GULING_SENTINEL_HEAVY.get(),
+                EntityInit.NAMELESS_GUARDIAN.get()
         );
     }
 }

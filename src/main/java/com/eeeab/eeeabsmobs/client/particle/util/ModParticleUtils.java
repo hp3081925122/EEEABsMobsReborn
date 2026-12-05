@@ -121,6 +121,45 @@ public class ModParticleUtils {
     }
 
     /**
+     * 地面环形粒子爆发
+     *
+     * @param quantity       基础生成数量
+     * @param randomQuantity 额外随机数量上限
+     * @param sizeModifier   环形扩散半径
+     * @param inFrontOffset  前后偏移量
+     * @param sideOffset     左右偏移量
+     * @param speedModifier  水平扩散速度倍率
+     */
+    public static void annularParticleOutburstOnGround(Level level, ParticleOptions particle, LivingEntity entity, int quantity, int randomQuantity, double sizeModifier, double inFrontOffset, double sideOffset, double speedModifier) {
+        if (particle instanceof BlockParticleOption blockPO) {
+            if (blockPO.getState().getRenderShape() == RenderShape.INVISIBLE) {
+                return;
+            }
+        }
+        double perpFacing = entity.yBodyRot * (Math.PI / 180);
+        double facingAngle = perpFacing + Math.PI / 2;
+        double vx = Math.cos(facingAngle) * inFrontOffset;
+        double vz = Math.sin(facingAngle) * inFrontOffset;
+        double perpX = Math.cos(perpFacing);
+        double perpZ = Math.sin(perpFacing);
+        double fx = entity.getX() + vx + perpX * sideOffset;
+        double fy = entity.getBoundingBox().minY + 0.1;
+        double fz = entity.getZ() + vz + perpZ * sideOffset;
+        int amount = quantity + random.nextInt(randomQuantity);
+
+        while (amount-- > 0) {
+            double theta = random.nextDouble() * Math.PI * 2;
+            double dist = random.nextDouble() * 0.1 + sizeModifier;
+            double sx = Math.cos(theta);
+            double sz = Math.sin(theta);
+            double px = fx + sx * dist;
+            double py = fy + random.nextDouble() * 0.1;
+            double pz = fz + sz * dist;
+            level.addParticle(particle, px, py, pz, sx * speedModifier, 0, sz * speedModifier);
+        }
+    }
+
+    /**
      * 球形粒子爆发
      *
      * @param points        生成数量

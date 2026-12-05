@@ -57,6 +57,8 @@ public class RegisterHandler {
         event.registerLayerDefinition(ModModelLayer.RELIC_ANNIHILATOR, ModelRelicAnnihilator::createBodyLayer);
         event.registerLayerDefinition(ModModelLayer.REALM_WARDEN, ModelRealmWarden::createBodyLayer);
         event.registerLayerDefinition(ModModelLayer.NAMELESS_GUARDIAN, ModelNamelessGuardian::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayer.GULING_SENTINEL, ModelGulingSentinel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayer.GULING_SENTINEL_HEAVY, ModelGulingSentinelHeavy::createBodyLayer);
         event.registerLayerDefinition(ModModelLayer.GUARDIAN_BLADE, ModelGuardianBlade::createBodyLayer);
         event.registerLayerDefinition(ModModelLayer.MAGIC_GOLEM, ModelMagicGolem::createBodyLayer);
         event.registerLayerDefinition(ModModelLayer.IMMORTAL_SKELETON, ModelAbsImmortalSkeleton::createBodyLayer);
@@ -90,6 +92,8 @@ public class RegisterHandler {
         event.registerEntityRenderer(EntityInit.RELIC_ANNIHILATOR.get(), RenderRelicAnnihilator::new);
         event.registerEntityRenderer(EntityInit.REALM_WARDEN.get(), RenderRealmWarden::new);
         event.registerEntityRenderer(EntityInit.NAMELESS_GUARDIAN.get(), RenderNamelessGuardian::new);
+        event.registerEntityRenderer(EntityInit.GULING_SENTINEL.get(), RenderGulingSentinel::new);
+        event.registerEntityRenderer(EntityInit.GULING_SENTINEL_HEAVY.get(), RenderGulingSentinelHeavy::new);
         event.registerEntityRenderer(EntityInit.IMMORTAL_SKELETON.get(), RenderAbsImmortalSkeleton::new);
         event.registerEntityRenderer(EntityInit.IMMORTAL_ARCHER.get(), RenderAbsImmortalSkeleton::new);
         event.registerEntityRenderer(EntityInit.IMMORTAL_KNIGHT.get(), RenderAbsImmortalSkeleton::new);

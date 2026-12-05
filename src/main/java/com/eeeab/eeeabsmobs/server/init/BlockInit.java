@@ -44,6 +44,8 @@ public class BlockInit {
     ), false);
     public static final DeferredHolder<Block, Block> BOUNDARY_LAMP = registryBlock("boundary_lamp", () -> new Block(BlockBehaviour.Properties
             .ofFullCopy(Blocks.REDSTONE_LAMP).lightLevel((blockState) -> 15)), false);
+    public static final DeferredHolder<Block, Block> SOUL_LIGHT = registryBlock("soul_light", () -> new Block(BlockBehaviour.Properties
+            .ofFullCopy(Blocks.SHROOMLIGHT).lightLevel((blockState) -> 13)), false);
     public static final DeferredHolder<Block, Block> ANCIENT_BOUNDARY_STONE = registryBlock("ancient_boundary_stone", () -> new DropExperienceBlock(UniformInt.of(1, 2), BlockBehaviour.Properties
             .ofFullCopy(Blocks.COBBLED_DEEPSLATE).strength(4F, 6F).requiresCorrectToolForDrops()), false);
 

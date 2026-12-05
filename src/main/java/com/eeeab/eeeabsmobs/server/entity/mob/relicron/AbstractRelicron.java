@@ -61,9 +61,13 @@ public abstract class AbstractRelicron extends EEEABMobLibrary implements Enemy,
         return !effectInstance.is(MobEffects.POISON) && !effectInstance.is(MobEffects.MOVEMENT_SLOWDOWN) && super.canBeAffected(effectInstance);
     }
 
+    protected boolean isInvulnerableWhenInactive() {
+        return true;
+    }
+
     @Override
     public boolean isInvulnerableTo(DamageSource damageSource) {
-        return !this.isActive() || super.isInvulnerableTo(damageSource);
+        return (this.isInvulnerableWhenInactive() && !this.isActive()) || super.isInvulnerableTo(damageSource);
     }
 
     @Override
