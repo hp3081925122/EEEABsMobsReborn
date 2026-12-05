@@ -1,16 +1,16 @@
 package com.eeeab.eeeabsmobs.client.render;
 
 import com.eeeab.eeeabsmobs.EEEABMobs;
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.BlendFactor;
 import com.mojang.blaze3d.platform.CompareOp;
-import com.mojang.blaze3d.platform.DestFactor;
-import com.mojang.blaze3d.platform.SourceFactor;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.OutputTarget;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -23,14 +23,14 @@ import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import java.util.function.Function;
 
 /**
- * 26.1.2 自定义渲染管线与渲染类型定义（完整保留发光、半透明、加法混合与无深度写粒子渲染效果）
+ * 26.2 自定义渲染管线与渲染类型定义（完整保留发光、半透明、加法混合与无深度写粒子渲染效果，并适配 26.2 反向深度缓冲与 BindGroupLayout）
  */
 public final class ModRenderType {
     private ModRenderType() {
     }
 
     /**
-     * 加法混合生物发光眼/呼吸层管线（完整还原 1.21.1 RenderType.eyes 的加色衰减语义，避免 26.1.2 原版 TRANSLUCENT EYES 低亮度变黑洞）
+     * 加法混合生物发光眼/呼吸层管线（完整还原 1.21.1 RenderType.eyes 的加色衰减语义，避免原版 TRANSLUCENT EYES 低亮度变黑洞）
      */
     public static final RenderPipeline ADDITIVE_EYES_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "pipeline/additive_eyes"))
@@ -39,11 +39,12 @@ public final class ModRenderType {
             .withShaderDefine("EMISSIVE")
             .withShaderDefine("NO_OVERLAY")
             .withShaderDefine("NO_CARDINAL_LIGHTING")
-            .withSampler("Sampler0")
-            .withColorTargetState(new ColorTargetState(new BlendFunction(SourceFactor.SRC_ALPHA, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE)))
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withColorTargetState(new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE)))
             .withCull(false)
-            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .build();
 
     /**
@@ -52,10 +53,10 @@ public final class ModRenderType {
     public static final RenderPipeline GLOW_EFFECT_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_EMISSIVE_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "pipeline/glow_effect"))
             .withShaderDefine("NO_CARDINAL_LIGHTING")
-            .withSampler("Sampler1")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .build();
 
     /**
@@ -64,10 +65,10 @@ public final class ModRenderType {
     public static final RenderPipeline STRONG_GLOW_EFFECT_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_EMISSIVE_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "pipeline/glow_strong_effect"))
             .withShaderDefine("NO_CARDINAL_LIGHTING")
-            .withSampler("Sampler1")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
             .withColorTargetState(new ColorTargetState(BlendFunction.ADDITIVE))
             .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .build();
 
     /**
@@ -77,10 +78,10 @@ public final class ModRenderType {
             .withLocation(Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "pipeline/glow_cutout_cull"))
             .withShaderDefine("ALPHA_CUTOUT", 0.1F)
             .withShaderDefine("NO_CARDINAL_LIGHTING")
-            .withSampler("Sampler1")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(true)
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .build();
 
     /**
@@ -90,10 +91,10 @@ public final class ModRenderType {
             .withLocation(Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "pipeline/glow_cutout_cull_depth"))
             .withShaderDefine("ALPHA_CUTOUT", 0.1F)
             .withShaderDefine("NO_CARDINAL_LIGHTING")
-            .withSampler("Sampler1")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(true)
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
             .build();
 
     /**
@@ -103,7 +104,7 @@ public final class ModRenderType {
             .withLocation(Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "pipeline/particle_translucent_no_depth"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .build();
 
     /**

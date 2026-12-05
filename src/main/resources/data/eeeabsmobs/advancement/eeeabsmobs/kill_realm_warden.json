@@ -23,7 +23,7 @@
             "condition": "minecraft:entity_properties",
             "entity": "this",
             "predicate": {
-              "type": "eeeabsmobs:realm_warden"
+              "minecraft:entity_type": "eeeabsmobs:realm_warden"
             }
           }
         ]

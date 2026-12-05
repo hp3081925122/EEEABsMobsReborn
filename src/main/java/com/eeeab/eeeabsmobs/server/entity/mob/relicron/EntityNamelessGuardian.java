@@ -186,8 +186,6 @@ public class EntityNamelessGuardian extends AbstractRelicron {
         this.active = false;
         this.core = new ModEntityPart<>(this, "core", 0.6F, 0.6F);
         this.subEntities = new ModEntityPart[]{this.core};
-        //this.dynamicListener = new DynamicGameEventListener<>(new Listener());
-        this.setId(ENTITY_COUNTER.getAndAdd(this.subEntities.length + 1) + 1);
         this.setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0.0F);
         this.setPathfindingMalus(PathType.DAMAGING, 8.0F);
         this.setPathfindingMalus(PathType.POWDER_SNOW, 8.0F);

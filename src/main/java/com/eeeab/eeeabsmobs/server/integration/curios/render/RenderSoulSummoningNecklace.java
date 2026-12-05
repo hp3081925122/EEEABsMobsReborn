@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -60,7 +59,7 @@ public class RenderSoulSummoningNecklace implements ICurioRenderer {
                         this.model,
                         humanoidState,
                         matrixStack,
-                        ItemFeatureRenderer.getFoilRenderType(renderType, false),
+                        RenderTypes.entityGlint(),
                         light,
                         OverlayTexture.NO_OVERLAY,
                         -1,
@@ -71,19 +70,30 @@ public class RenderSoulSummoningNecklace implements ICurioRenderer {
             }
         } else {
             ICurioRenderer.setupHumanoidAnimations(this.model, renderState);
-            submitNodeCollector.submitModelPart(
+            submitNodeCollector.order(0).submitModelPart(
                     this.model.root(),
                     matrixStack,
                     renderType,
                     light,
                     OverlayTexture.NO_OVERLAY,
                     null,
-                    false,
-                    stack.hasFoil(),
                     -1,
                     null,
                     renderState.outlineColor
             );
+            if (stack.hasFoil()) {
+                submitNodeCollector.order(1).submitModelPart(
+                        this.model.root(),
+                        matrixStack,
+                        RenderTypes.entityGlint(),
+                        light,
+                        OverlayTexture.NO_OVERLAY,
+                        null,
+                        -1,
+                        null,
+                        renderState.outlineColor
+                );
+            }
         }
     }
 }

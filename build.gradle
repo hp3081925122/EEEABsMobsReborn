@@ -4,7 +4,7 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.140'
+    id 'net.neoforged.moddev' version '2.0.148'
 }
 
 version = project.mod_version
@@ -79,14 +79,14 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
     implementation "net.neoforged:neoforge:${project.neo_version}"
-    implementation "curse.maven:jei-238222:8771077"
+    implementation "curse.maven:jei-238222:9352384"
     // Just Enough Characters 为客户端专用模组，runServer 时自动排除以避免专用服务端加载失败
     if (!gradle.startParameter.taskNames.any { it.toLowerCase().contains('server') }) {
-        implementation "curse.maven:just-enough-characters-250702:8413185"
+        implementation "curse.maven:just-enough-characters-250702:9163773"
     }
-    implementation "curse.maven:jade-324717:8651070"
-    // Curios 可选联动（仅编译期引入 API，运行时按 ModList 动态判断）
-    compileOnly "top.theillusivec4.curios:curios-neoforge:15.0.0+26.1.2:api"
+    implementation "curse.maven:jade-324717:8755115"
+    // Curios 16.0.0+26.2 可选联动（仅编译期引入，运行时按 ModList 动态判断）
+    compileOnly "curse.maven:curios-309927:8478313"
 }
 
 tasks.withType(ProcessResources).configureEach {

@@ -20,7 +20,7 @@ public class ModSurfaceRuleData {
         SurfaceRules.ConditionSource conditionSource0 = SurfaceRules.yStartCheck(VerticalAnchor.absolute(34), 0);
         SurfaceRules.ConditionSource conditionSource1 = SurfaceRules.waterBlockCheck(0, 0);
         SurfaceRules.ConditionSource conditionSource2 = SurfaceRules.yBlockCheck(VerticalAnchor.absolute(54), 0);
-        SurfaceRules.ConditionSource dirtNoiseCondition = SurfaceRules.noiseCondition(Noises.SURFACE, -0.4, 0.4);
+        SurfaceRules.ConditionSource dirtNoiseCondition = SurfaceRules.noiseCondition2d(Noises.SURFACE, -0.4, 0.4);
         SurfaceRules.RuleSource ruleSource = SurfaceRules.sequence(
                 SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, SurfaceRules.sequence(SurfaceRules.ifTrue(conditionSource0, SurfaceRules.ifTrue(conditionSource1, surface)))),
                 SurfaceRules.sequence(

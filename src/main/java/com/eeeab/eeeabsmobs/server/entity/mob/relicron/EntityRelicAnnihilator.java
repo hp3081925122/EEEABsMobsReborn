@@ -160,7 +160,6 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
         this.dropAfterDeathAnim = false;
         this.scope = new EntityRelicAnnihilatorPart(this, "scope", 0.825F, 0.75F);
         this.subEntities = new EntityRelicAnnihilatorPart[]{this.scope};
-        this.setId(ENTITY_COUNTER.getAndAdd(this.subEntities.length + 1) + 1);
         this.setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0.0F);
         if (this.level().isClientSide()) {
             this.muzzle = new Vec3(0, 0, 0);

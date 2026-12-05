@@ -1310,7 +1310,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     private void reflectPotionEffect(MobEffectInstance effectInstance, Entity entity) {
-        if (entity != this && entity instanceof LivingEntity bouncer && !effectInstance.getEffect().value().isInstantenous()) {
+        if (entity != this && entity instanceof LivingEntity bouncer && !effectInstance.getEffect().value().isInstantaneous()) {
             bouncer.addEffect(effectInstance, null);
         }
     }

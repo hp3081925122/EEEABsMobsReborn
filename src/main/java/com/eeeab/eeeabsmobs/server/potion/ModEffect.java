@@ -15,7 +15,7 @@ public class ModEffect extends MobEffect {
 
     @Override
     public boolean shouldApplyEffectTickThisTick(int remainingTicks, int level) {
-        if (isInstantenous()) {
+        if (isInstantaneous()) {
             return true;
         }
         return canApplyEffect(remainingTicks, level);
@@ -23,14 +23,14 @@ public class ModEffect extends MobEffect {
 
     @Override
     public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity entity, int amplifier) {
-        if (isInstantenous()) {
-            applyInstantenousEffect(serverLevel, null, null, entity, amplifier, 1.0d);
+        if (isInstantaneous()) {
+            applyInstantaneousEffect(serverLevel, null, null, entity, amplifier, 1.0d);
         }
         return true;
     }
 
     @Override
-    public boolean isInstantenous() {
+    public boolean isInstantaneous() {
         return instant;
     }
 

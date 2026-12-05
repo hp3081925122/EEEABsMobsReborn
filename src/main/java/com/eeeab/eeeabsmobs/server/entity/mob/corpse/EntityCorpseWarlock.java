@@ -468,7 +468,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
         double d1 = this.getY() + (double) (this.random.nextInt(64) - 32);
         double d2 = this.getZ() - (this.random.nextInt(12) + 12) * Math.sin(radian);
         BlockPos restPos = this.getRestPos().orElse(null);
-        if (restPos != null && this.position().distanceTo(restPos.getCenter()) > 32) {
+        if (restPos != null && this.position().distanceTo(Vec3.atCenterOf(restPos)) > 32) {
             d0 = restPos.getX() + 0.5F;
             d1 = restPos.getY();
             d2 = restPos.getZ() + 0.5F;

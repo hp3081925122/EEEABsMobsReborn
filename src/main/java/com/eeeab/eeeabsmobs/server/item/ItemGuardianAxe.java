@@ -61,7 +61,7 @@ public class ItemGuardianAxe extends AxeItem implements ConfigurableItem, IUnbre
             EntityCameraShake.cameraShake(level, player.position(), 8, 0.125F, 0, 20);
             double x, y, z;
             BlockPos blockPos = result.getBlockPos();
-            if (player.position().distanceTo(blockPos.getCenter()) > 5) {
+            if (player.position().distanceTo(Vec3.atCenterOf(blockPos)) > 5) {
                 float f0 = (float) Math.toRadians(player.getYRot() + 90);
                 x = player.getX() + Mth.cos(f0) * 3.0D;
                 y = player.getY() + 0.1D;

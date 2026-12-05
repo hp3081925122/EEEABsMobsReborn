@@ -24,6 +24,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -156,7 +157,7 @@ public class EntityThrownDoomboltAxe extends AbstractArrow implements IEntity {
         if (this.level() instanceof ServerLevel && this.level().isThundering()) {
             BlockPos blockpos = entity.blockPosition();
             if (this.level().canSeeSky(blockpos)) {
-                LightningBolt lightningbolt = EntityType.LIGHTNING_BOLT.create(this.level(), EntitySpawnReason.TRIGGERED);
+                LightningBolt lightningbolt = EntityTypes.LIGHTNING_BOLT.create(this.level(), EntitySpawnReason.TRIGGERED);
                 if (lightningbolt != null) {
                     lightningbolt.snapTo(Vec3.atBottomCenterOf(blockpos));
                     lightningbolt.setCause(owner instanceof ServerPlayer ? (ServerPlayer) owner : null);
@@ -174,7 +175,7 @@ public class EntityThrownDoomboltAxe extends AbstractArrow implements IEntity {
             }
         }
         if (entity.hurtOrSimulate(damagesource, damage)) {
-            if (entity.getType() == EntityType.ENDERMAN) {
+            if (entity.getType() == EntityTypes.ENDERMAN) {
                 return;
             }
             if (entity instanceof LivingEntity target) {

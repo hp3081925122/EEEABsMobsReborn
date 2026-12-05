@@ -10,7 +10,7 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -50,7 +50,7 @@ public class RenderDoomboltAxe extends EntityRenderer<EntityThrownDoomboltAxe, E
                     this.model,
                     Unit.INSTANCE,
                     pMatrixStack,
-                    ItemFeatureRenderer.getFoilRenderType(this.model.renderType(TEXTURE), false),
+                    RenderTypes.entityGlint(),
                     state.lightCoords,
                     OverlayTexture.NO_OVERLAY,
                     state.outlineColor,

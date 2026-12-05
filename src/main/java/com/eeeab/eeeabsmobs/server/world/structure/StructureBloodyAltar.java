@@ -7,6 +7,8 @@ import com.eeeab.eeeabsmobs.server.init.StructuresInit;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
@@ -43,12 +45,12 @@ public class StructureBloodyAltar extends Structure {
         super(settings);
     }
 
-    public static void generatePieces(StructureTemplateManager templateManager, BlockPos pos, Rotation rotation, StructurePieceAccessor pieceList, RandomSource random) {
+    public static void generatePieces(HolderLookup.Provider registries, StructureTemplateManager templateManager, BlockPos pos, Rotation rotation, StructurePieceAccessor pieceList, RandomSource random) {
         int x = pos.getX();
         int z = pos.getZ();
         BlockPos rotationOffSet = (new BlockPos(0, 0, 0)).rotate(rotation);
         BlockPos blockpos = rotationOffSet.offset(x, pos.getY(), z);
-        pieceList.addPiece(new Piece(templateManager, BLOODY_ALTAR, rotation, blockpos));
+        pieceList.addPiece(new Piece(registries, templateManager, BLOODY_ALTAR, rotation, blockpos));
     }
 
     @Override
@@ -63,7 +65,7 @@ public class StructureBloodyAltar extends Structure {
         BlockPos blockPos1 = context.chunkPos().getWorldPosition();
         BlockPos blockPos2 = new BlockPos(blockPos1.getX(), 33, blockPos1.getZ());
         return Optional.of(new Structure.GenerationStub(blockpos, (builder) -> {
-            generatePieces(context.structureTemplateManager(), blockPos2, Rotation.getRandom(context.random()), builder, context.random());
+            generatePieces(context.registryAccess(), context.structureTemplateManager(), blockPos2, Rotation.getRandom(context.random()), builder, context.random());
         }));
     }
 
@@ -116,25 +118,25 @@ public class StructureBloodyAltar extends Structure {
     }
 
     public static class Piece extends TemplateStructurePiece {
-        public Piece(StructureTemplateManager manager, Identifier location, Rotation rotation, BlockPos pos) {
-            super(StructuresInit.BA.get(), 0, manager, location, location.toString(), makeSettings(rotation), makePosition(location, pos));
+        public Piece(HolderLookup.Provider registries, StructureTemplateManager manager, Identifier location, Rotation rotation, BlockPos pos) {
+            super(StructuresInit.BA.get(), 0, manager, location, location.toString(), makeSettings(registries, rotation), makePosition(location, pos));
         }
 
-        public Piece(StructureTemplateManager templateManagerIn, CompoundTag tagCompound) {
-            super(StructuresInit.BA.get(), tagCompound, templateManagerIn, (location) -> makeSettings(Rotation.valueOf(tagCompound.getStringOr("Rot", "NONE"))));
+        public Piece(HolderLookup.Provider registries, StructureTemplateManager templateManagerIn, CompoundTag tagCompound) {
+            super(StructuresInit.BA.get(), tagCompound, templateManagerIn, (location) -> makeSettings(registries, Rotation.valueOf(tagCompound.getStringOr("Rot", "NONE"))));
         }
 
         public Piece(StructurePieceSerializationContext context, CompoundTag tag) {
-            this(context.structureTemplateManager(), tag);
+            this(context.registryAccess(), context.structureTemplateManager(), tag);
         }
 
         private static BlockPos makePosition(Identifier location, BlockPos blockPos) {
             return blockPos.offset(StructureBloodyAltar.OFFSET.get(location));
         }
 
-        private static StructurePlaceSettings makeSettings(Rotation rotation) {
+        private static StructurePlaceSettings makeSettings(HolderLookup.Provider registries, Rotation rotation) {
             BlockIgnoreProcessor blockignoreprocessor = BlockIgnoreProcessor.STRUCTURE_BLOCK;
-            return (new StructurePlaceSettings()).setRotation(rotation).setMirror(Mirror.NONE).addProcessor(blockignoreprocessor).addProcessor(new ProtectedBlockProcessor(BlockTags.FEATURES_CANNOT_REPLACE));
+            return (new StructurePlaceSettings()).setRotation(rotation).setMirror(Mirror.NONE).addProcessor(blockignoreprocessor).addProcessor(new ProtectedBlockProcessor(registries.lookupOrThrow(Registries.BLOCK).getOrThrow(BlockTags.FEATURES_CANNOT_REPLACE)));
         }
 
         @Override

@@ -24,7 +24,7 @@
             "condition": "minecraft:entity_properties",
             "entity": "this",
             "predicate": {
-              "type": "eeeabsmobs:nameless_guardian"
+              "minecraft:entity_type": "eeeabsmobs:nameless_guardian"
             }
           }
         ]

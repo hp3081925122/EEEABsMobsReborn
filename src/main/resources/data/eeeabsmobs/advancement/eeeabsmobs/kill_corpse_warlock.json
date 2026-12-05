@@ -23,7 +23,7 @@
             "condition": "minecraft:entity_properties",
             "entity": "this",
             "predicate": {
-              "type": "eeeabsmobs:corpse_warlock"
+              "minecraft:entity_type": "eeeabsmobs:corpse_warlock"
             }
           }
         ]

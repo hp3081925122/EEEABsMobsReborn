@@ -18,7 +18,7 @@ import java.util.List;
  * 条带粒子渲染组：收集全部 ParticleRibbon 多段四边形并在 26.1.2 管线中统一提交自定义几何体
  */
 public class ParticleRibbonGroup extends ParticleGroup<ParticleRibbon> {
-    public static final ParticleRenderType RIBBON_RENDER_TYPE = new ParticleRenderType("eeeabsmobs_ribbon");
+    public static final ParticleRenderType RIBBON_RENDER_TYPE = new ParticleRenderType("eeeabsmobs_ribbon", "ER");
 
     public ParticleRibbonGroup(ParticleEngine engine) {
         super(engine);

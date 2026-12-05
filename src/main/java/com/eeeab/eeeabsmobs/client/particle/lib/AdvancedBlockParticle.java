@@ -9,9 +9,9 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -85,7 +85,7 @@ public class AdvancedBlockParticle extends AdvancedParticleBase {
 
     @Override
     protected int getLightCoords(float partialTick) {
-        int light = this.level.hasChunkAt(this.pos) ? LevelRenderer.getLightCoords(this.level, this.pos) : 0;
+        int light = this.level.hasChunkAt(this.pos) ? LightCoordsUtil.getLightCoords(this.level, this.pos) : 0;
         if (this.emissive) {
             int skyLight = (light >> 16) & 0xFF;
             return 240 | (skyLight << 16);

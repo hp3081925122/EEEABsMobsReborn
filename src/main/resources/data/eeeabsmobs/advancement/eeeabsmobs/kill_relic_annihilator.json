@@ -23,7 +23,7 @@
             "condition": "minecraft:entity_properties",
             "entity": "this",
             "predicate": {
-              "type": "eeeabsmobs:relic_annihilator"
+              "minecraft:entity_type": "eeeabsmobs:relic_annihilator"
             }
           }
         ]

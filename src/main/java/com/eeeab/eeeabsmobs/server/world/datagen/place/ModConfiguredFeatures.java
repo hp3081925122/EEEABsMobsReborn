@@ -4,6 +4,7 @@ import com.eeeab.eeeabsmobs.server.init.BlockInit;
 import com.eeeab.eeeabsmobs.server.util.ModResourceKey;
 import com.eeeab.eeeabsmobs.server.world.level.feature.EmptyFoliagePlacer;
 import com.eeeab.eeeabsmobs.server.world.level.feature.WitheredTrunkPlacer;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
@@ -54,7 +55,8 @@ public class ModConfiguredFeatures {
                 new WitheredTrunkPlacer(6, 3, 2, 0.8F, 4, 3, 2, 3),
                 BlockStateProvider.simple(Blocks.AIR),
                 new EmptyFoliagePlacer(),
-                new TwoLayersFeatureSize(0, 0, 0))
+                new TwoLayersFeatureSize(0, 0, 0),
+                TreeConfiguration.defaultPlaceBelowTreeTrunkProvider(context.lookup(Registries.BIOME)))
                 .build());
         /* Ore Configured */
         //TagMatchTest rule1 = new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES);

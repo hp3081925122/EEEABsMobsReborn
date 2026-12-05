@@ -58,7 +58,7 @@ public class RenderFallingBlock extends EntityRenderer<EntityFallingBlock, Rende
             matrixStackIn.translate(0, -1, 0);
             matrixStackIn.translate(-0.5f, -0.5f, -0.5f);
         }
-        collector.submitMovingBlock(matrixStackIn, state.movingBlockRenderState);
+        collector.submitMovingBlock(matrixStackIn, state.movingBlockRenderState, state.outlineColor);
         matrixStackIn.popPose();
     }
 

@@ -123,7 +123,7 @@ public class BlockInit {
             .sound(SoundType.METAL), true);
     public static final DeferredHolder<Block, Block> TOMBSTONE = registryBlock("tombstone", BlockTombstone::new, () -> BlockBehaviour.Properties.of()
             .lightLevel(state -> state.getValue(BlockTombstone.POWER))
-            .emissiveRendering((state, level, pos) -> state.getValue(BlockTombstone.POWER) > 0)
+            .emissiveRendering(state -> state.getValue(BlockTombstone.POWER) > 0)
             .strength(-1.0F, 3600000.0F)
             .sound(SoundType.STONE)
             .noLootTable(), true);

@@ -9,7 +9,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.special.NoDataSpecialModelRenderer;
@@ -58,19 +57,31 @@ public final class ModItemStackRender {
             poseStack.pushPose();
             poseStack.translate(0.5F, 0.5F, 0.5F);
             poseStack.scale(0.5F, -0.5F, -0.5F);
-            collector.submitModelPart(
+            RenderType baseType = RenderTypes.armorCutoutNoCull(THE_NETHERWORLD_KATANA_TEX);
+            collector.order(0).submitModelPart(
                     this.model.root(),
                     poseStack,
-                    RenderTypes.armorCutoutNoCull(THE_NETHERWORLD_KATANA_TEX),
+                    baseType,
                     lightCoords,
                     overlayCoords,
                     null,
-                    false,
-                    hasFoil,
                     -1,
                     null,
                     outlineColor
             );
+            if (hasFoil) {
+                collector.order(1).submitModelPart(
+                        this.model.root(),
+                        poseStack,
+                        RenderTypes.entityGlint(),
+                        lightCoords,
+                        overlayCoords,
+                        null,
+                        -1,
+                        null,
+                        outlineColor
+                );
+            }
             poseStack.popPose();
         }
 
@@ -112,19 +123,31 @@ public final class ModItemStackRender {
             poseStack.pushPose();
             poseStack.translate(0.5F, 0.5F, 0.5F);
             poseStack.scale(0.5F, -0.5F, -0.5F);
-            collector.submitModelPart(
+            RenderType baseType = RenderTypes.armorCutoutNoCull(THE_GUARDIAN_BATTLEAXE_TEX);
+            collector.order(0).submitModelPart(
                     this.model.root(),
                     poseStack,
-                    RenderTypes.armorCutoutNoCull(THE_GUARDIAN_BATTLEAXE_TEX),
+                    baseType,
                     lightCoords,
                     overlayCoords,
                     null,
-                    false,
-                    hasFoil,
                     -1,
                     null,
                     outlineColor
             );
+            if (hasFoil) {
+                collector.order(1).submitModelPart(
+                        this.model.root(),
+                        poseStack,
+                        RenderTypes.entityGlint(),
+                        lightCoords,
+                        overlayCoords,
+                        null,
+                        -1,
+                        null,
+                        outlineColor
+                );
+            }
             poseStack.popPose();
         }
 
@@ -188,7 +211,7 @@ public final class ModItemStackRender {
                 this.model.renderToBuffer(localStack, consumer, lightCoords, overlayCoords, -1);
             });
             if (hasFoil) {
-                collector.order(1).submitCustomGeometry(poseStack, ItemFeatureRenderer.getFoilRenderType(baseType, false), (pose, consumer) -> {
+                collector.order(1).submitCustomGeometry(poseStack, RenderTypes.entityGlint(), (pose, consumer) -> {
                     PoseStack localStack = new PoseStack();
                     localStack.last().pose().set(pose.pose());
                     localStack.last().normal().set(pose.normal());

@@ -22,7 +22,7 @@ public class ModWallClimberNavigation extends GroundPathNavigation {
             if (target.getY() - 3 >= this.mob.getY()) {
                 BlockHitResult result = this.level.clip(new ClipContext(this.mob.getEyePosition(), this.mob.getEyePosition().add(this.mob.getViewVector(1F).scale(1F)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, this.mob));
                 if (this.level.getBlockState(result.getBlockPos()).canOcclude()) {
-                    Vec3 vec3 = result.getBlockPos().getCenter();
+                    Vec3 vec3 = Vec3.atCenterOf(result.getBlockPos());
                     this.mob.getMoveControl().setWantedPosition(vec3.x, this.getGroundY(vec3), vec3.z, this.speedModifier);
                 }
             }

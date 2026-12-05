@@ -293,7 +293,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
         if (flag) {
             float f1 = this.getKnockback(entity, damageSource) * knockBackMultiplier;
             if (f1 > 0.0F && entity instanceof LivingEntity livingEntity) {
-                livingEntity.knockback(f1 * 0.5F, Mth.sin(this.getYRot() * ((float) Math.PI / 180F)), -Mth.cos(this.getYRot() * ((float) Math.PI / 180F)));
+                livingEntity.knockback(f1 * 0.5F, Mth.sin(this.getYRot() * ((float) Math.PI / 180F)), -Mth.cos(this.getYRot() * ((float) Math.PI / 180F)), damageSource, f);
                 this.setDeltaMovement(this.getDeltaMovement().multiply(0.6D, 1.0D, 0.6D));
             }
 

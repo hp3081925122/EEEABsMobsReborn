@@ -6,12 +6,12 @@ import com.eeeab.eeeabsmobs.server.util.ModTagKey;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.tags.KeyTagProvider;
+import net.minecraft.data.tags.TagsProvider;
 import net.minecraft.world.effect.MobEffect;
 
 import java.util.concurrent.CompletableFuture;
 
-public class ModMobEffectProvider extends KeyTagProvider<MobEffect> {
+public class ModMobEffectProvider extends TagsProvider<MobEffect> {
     public ModMobEffectProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> completableFuture) {
         super(output, Registries.MOB_EFFECT, completableFuture, EEEABMobs.MOD_ID);
     }

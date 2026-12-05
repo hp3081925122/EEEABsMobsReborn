@@ -3,7 +3,6 @@ package com.eeeab.eeeabsmobs.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
@@ -25,11 +24,15 @@ public class LightningManager {
     private final Minecraft minecraft = Minecraft.getInstance();
     private final Map<Object, BoltOwnerData> boltOwners = new ConcurrentHashMap<>();
 
+    private long getRenderTicks() {
+        return minecraft.level != null ? minecraft.level.getGameTime() : 0L;
+    }
+
     /**
-     * 通过 26.1.2 SubmitNodeCollector 更新并提交所有自定义闪电几何体
+     * 通过 26.2 SubmitNodeCollector 更新并提交所有自定义闪电几何体
      */
     public void submit(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector) {
-        long renderTicks = minecraft.levelRenderer.getTicks();
+        long renderTicks = getRenderTicks();
         double now = renderTicks + partialTicks;
         boolean refresh = now - refreshTime >= 1.0 / REFRESH_INTERVAL;
         if (refresh) refreshTime = now;
@@ -64,35 +67,6 @@ public class LightningManager {
     }
 
     /**
-     * 更新与渲染所有闪电实例（保留直接 BufferSource 重载）
-     */
-    public void render(float partialTicks, PoseStack matrixStack, MultiBufferSource bufferSource) {
-        VertexConsumer buffer = bufferSource.getBuffer(RenderTypes.lightning());
-        Matrix4f matrix = matrixStack.last().pose();
-        long renderTicks = minecraft.levelRenderer.getTicks();
-        double now = renderTicks + partialTicks;
-        boolean refresh = now - refreshTime >= 1.0 / REFRESH_INTERVAL;
-        if (refresh) refreshTime = now;
-        Iterator<Map.Entry<Object, BoltOwnerData>> iter = boltOwners.entrySet().iterator();
-        while (iter.hasNext()) {
-            Map.Entry<Object, BoltOwnerData> entry = iter.next();
-            BoltOwnerData data = entry.getValue();
-
-            if (refresh) data.bolts.removeIf(bolt -> bolt.tick(now));
-
-            if (data.bolts.isEmpty() && data.lastBolt != null && data.lastBolt.isConsecutive()) {
-                data.addBolt(new BoltInstance(data.lastBolt, now), now);
-            }
-
-            data.bolts.forEach(bolt -> bolt.render(matrix, buffer, now));
-
-            if (data.bolts.isEmpty() && now - data.lastUpdateTimestamp >= MAX_OWNER_TRACK_TIME) {
-                iter.remove();
-            }
-        }
-    }
-
-    /**
      * 更新或新建某个所有者的闪电
      *
      * @param owner   用于区分闪电所有者
@@ -103,7 +77,7 @@ public class LightningManager {
 
         BoltOwnerData data = boltOwners.computeIfAbsent(owner, k -> new BoltOwnerData());
         data.lastBolt = newBolt;
-        long renderTicks = minecraft.levelRenderer.getTicks();
+        long renderTicks = getRenderTicks();
         double now = renderTicks + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 
         if ((!newBolt.isConsecutive() || data.bolts.isEmpty()) && now - data.lastBoltTimestamp >= data.lastBoltDelay) {

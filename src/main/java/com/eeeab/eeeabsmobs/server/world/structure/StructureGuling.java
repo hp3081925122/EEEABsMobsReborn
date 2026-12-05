@@ -7,6 +7,8 @@ import com.eeeab.eeeabsmobs.server.init.StructuresInit;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
@@ -27,10 +29,10 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.NopProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.ProtectedBlockProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
@@ -62,28 +64,28 @@ public class StructureGuling extends Structure {
 
     private static void generatePieces(StructurePiecesBuilder builder, GenerationContext context, BlockPos blockPos) {
         Rotation rotation = Rotation.NONE;
-        start(context.structureTemplateManager(), blockPos, rotation, builder, context.random());
+        start(context.registryAccess(), context.structureTemplateManager(), blockPos, rotation, builder, context.random());
     }
 
     // 拼接古陵四象限结构模板
-    private static void start(StructureTemplateManager manager, BlockPos pos, Rotation rotation, StructurePiecesBuilder builder, WorldgenRandom random) {
+    private static void start(HolderLookup.Provider registries, StructureTemplateManager manager, BlockPos pos, Rotation rotation, StructurePiecesBuilder builder, WorldgenRandom random) {
         int x = pos.getX();
         int z = pos.getZ();
         BlockPos rotationOffset = (new BlockPos(27, 1, 27)).rotate(rotation);
         BlockPos blockPos = rotationOffset.offset(x, pos.getY(), z);
-        builder.addPiece(new Piece(manager, ANCIENT_TOMB_1, rotation, blockPos));
+        builder.addPiece(new Piece(registries, manager, ANCIENT_TOMB_1, rotation, blockPos));
 
         rotationOffset = new BlockPos(1, 1, 27).rotate(rotation);
         blockPos = rotationOffset.offset(x, pos.getY(), z);
-        builder.addPiece(new Piece(manager, ANCIENT_TOMB_2, rotation, blockPos));
+        builder.addPiece(new Piece(registries, manager, ANCIENT_TOMB_2, rotation, blockPos));
 
         rotationOffset = new BlockPos(1, 1, 1).rotate(rotation);
         blockPos = rotationOffset.offset(x, pos.getY(), z);
-        builder.addPiece(new Piece(manager, ANCIENT_TOMB_3, rotation, blockPos));
+        builder.addPiece(new Piece(registries, manager, ANCIENT_TOMB_3, rotation, blockPos));
 
         rotationOffset = new BlockPos(27, 1, 1).rotate(rotation);
         blockPos = rotationOffset.offset(x, pos.getY(), z);
-        builder.addPiece(new Piece(manager, ANCIENT_TOMB_4, rotation, blockPos));
+        builder.addPiece(new Piece(registries, manager, ANCIENT_TOMB_4, rotation, blockPos));
     }
 
     @Override
@@ -97,23 +99,23 @@ public class StructureGuling extends Structure {
     }
 
     public static class Piece extends TemplateStructurePiece {
-        public Piece(StructureTemplateManager manager, Identifier location, Rotation rotation, BlockPos blockPos) {
-            super(StructuresInit.ANCIENT_GUL.get(), 0, manager, location, location.toString(), makeSettings(rotation), makePosition(location, blockPos));
+        public Piece(HolderLookup.Provider registries, StructureTemplateManager manager, Identifier location, Rotation rotation, BlockPos blockPos) {
+            super(StructuresInit.ANCIENT_GUL.get(), 0, manager, location, location.toString(), makeSettings(registries, rotation), makePosition(location, blockPos));
         }
 
-        public Piece(StructureTemplateManager templateManagerIn, CompoundTag tagCompound) {
-            super(StructuresInit.ANCIENT_GUL.get(), tagCompound, templateManagerIn, (location) -> makeSettings(Rotation.valueOf(tagCompound.getStringOr("Rot", "NONE"))));
+        public Piece(HolderLookup.Provider registries, StructureTemplateManager templateManagerIn, CompoundTag tagCompound) {
+            super(StructuresInit.ANCIENT_GUL.get(), tagCompound, templateManagerIn, (location) -> makeSettings(registries, Rotation.valueOf(tagCompound.getStringOr("Rot", "NONE"))));
         }
 
         public Piece(StructurePieceSerializationContext context, CompoundTag tag) {
-            this(context.structureTemplateManager(), tag);
+            this(context.registryAccess(), context.structureTemplateManager(), tag);
         }
 
         // 修正旧版结构模板内物品展示框等方块附着实体的 block_pos 为放置后的实际世界坐标
         private static final StructureProcessor BLOCK_ATTACHED_ENTITY_POS_FIXER = new StructureProcessor() {
             @Override
-            protected StructureProcessorType<?> getType() {
-                return StructureProcessorType.NOP;
+            public MapCodec<? extends StructureProcessor> codec() {
+                return NopProcessor.MAP_CODEC;
             }
 
             @Override
@@ -144,13 +146,13 @@ public class StructureGuling extends Structure {
             }
         };
 
-        private static StructurePlaceSettings makeSettings(Rotation rotation) {
+        private static StructurePlaceSettings makeSettings(HolderLookup.Provider registries, Rotation rotation) {
             BlockIgnoreProcessor blockignoreprocessor = BlockIgnoreProcessor.STRUCTURE_BLOCK;
             return (new StructurePlaceSettings())
                     .setRotation(rotation)
                     .setMirror(Mirror.NONE)
                     .addProcessor(blockignoreprocessor)
-                    .addProcessor(new ProtectedBlockProcessor(BlockTags.FEATURES_CANNOT_REPLACE))
+                    .addProcessor(new ProtectedBlockProcessor(registries.lookupOrThrow(Registries.BLOCK).getOrThrow(BlockTags.FEATURES_CANNOT_REPLACE)))
                     .addProcessor(BLOCK_ATTACHED_ENTITY_POS_FIXER)
                     .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
         }
