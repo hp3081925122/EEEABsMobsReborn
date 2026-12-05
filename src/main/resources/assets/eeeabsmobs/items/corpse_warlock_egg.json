@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "eeeabsmobs:item/corpse_warlock_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 3223346
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 14553104
+      }
+    ]
+  }
+}

@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "B": {
-      "item": "eeeabsmobs:boundary_brick"
-    },
-    "Q": {
-      "item": "minecraft:quartz"
-    }
+    "B": "eeeabsmobs:boundary_brick",
+    "Q": "minecraft:quartz"
   },
   "pattern": [
     "BQ",

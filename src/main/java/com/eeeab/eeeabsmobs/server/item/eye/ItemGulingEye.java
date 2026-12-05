@@ -6,8 +6,8 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.world.item.Rarity;
 
 public class ItemGulingEye extends ItemFindStructureEye {
-    public ItemGulingEye() {
-        super(new Properties().rarity(Rarity.RARE).stacksTo(16).fireResistant(), ModTagKey.EYE_OF_GULING);
+    public ItemGulingEye(Properties properties) {
+        super(properties.rarity(Rarity.RARE).stacksTo(16).fireResistant(), ModTagKey.EYE_OF_GULING);
     }
 
     @Override

@@ -5,6 +5,7 @@ import com.eeeab.eeeabsmobs.server.message.UpdateBossBarMessage;
 import com.google.common.collect.Lists;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ public class ModBossInfoServer extends ServerBossEvent {
     private final double maxRenderDistSq;
 
     public ModBossInfoServer(EEEABMobEntity entity) {
-        super(entity.getDisplayName(), entity.bossBarColor(), BossBarOverlay.PROGRESS);
+        super(Mth.createInsecureUUID(entity.getRandom()), entity.getDisplayName(), entity.bossBarColor(), BossBarOverlay.PROGRESS);
         this.setVisible(entity.canLoadBossBar());
         this.boss = entity;
         this.maxRenderDistSq = Math.pow(ModConfigHandler.COMMON.others.bossBarMaxDist.get(), 2);

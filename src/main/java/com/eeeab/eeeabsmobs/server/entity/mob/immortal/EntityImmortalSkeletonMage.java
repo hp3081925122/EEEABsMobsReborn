@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -46,16 +46,18 @@ public class EntityImmortalSkeletonMage extends EntityAbsImmortalSkeleton {
             }
 
             private void summonEntity(Vec3 vec3) {
-                EntityMagicGolem entity = EntityInit.MAGIC_GOLEM.get().create(this.entity.level());
-                if (!this.entity.level().isClientSide && entity != null && vec3 != null) {
-                    entity.finalizeSpawn((ServerLevel) this.entity.level(), this.entity.level().getCurrentDifficultyAt(BlockPos.containing(vec3.x, vec3.y, vec3.z)), MobSpawnType.MOB_SUMMONED, null);
-                    entity.setOwner(this.entity);
-                    entity.setSummonAliveTime(20 * (15 + this.entity.random.nextInt(15)));
-                    Difficulty difficulty = this.entity.level().getDifficulty();
-                    entity.setDangerous(this.entity.random.nextInt(10 - difficulty.getId()) == 0);
-                    entity.setPos(vec3);
-                    level().addFreshEntity(entity);
-                    entity.afterSpawn();
+                if (this.entity.level() instanceof ServerLevel serverLevel && vec3 != null) {
+                    EntityMagicGolem entity = EntityInit.MAGIC_GOLEM.get().create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
+                    if (entity != null) {
+                        entity.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(BlockPos.containing(vec3.x, vec3.y, vec3.z)), EntitySpawnReason.MOB_SUMMONED, null);
+                        entity.setOwner(this.entity);
+                        entity.setSummonAliveTime(20 * (15 + this.entity.random.nextInt(15)));
+                        Difficulty difficulty = serverLevel.getDifficulty();
+                        entity.setDangerous(this.entity.random.nextInt(10 - difficulty.getId()) == 0);
+                        entity.setPos(vec3);
+                        level().addFreshEntity(entity);
+                        entity.afterSpawn();
+                    }
                 }
             }
         });
@@ -65,7 +67,7 @@ public class EntityImmortalSkeletonMage extends EntityAbsImmortalSkeleton {
 
     @Override
     public Animation getHurtAnimation() {
-        if (!this.level().isClientSide && this.getAnimation() == CAST_ANIMATION) this.level().broadcastEntityEvent(this, (byte) 13);
+        if (!this.level().isClientSide() && this.getAnimation() == CAST_ANIMATION) this.level().broadcastEntityEvent(this, (byte) 13);
         return NO_ANIMATION;
     }
 

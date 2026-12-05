@@ -9,6 +9,7 @@ import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.brewing.BrewingRecipe;
+import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 
 /**
  * 自定义药水酿造配方
@@ -19,8 +20,8 @@ public class ModBrewingRecipe extends BrewingRecipe {
     private final Holder<Potion> output;
 
     public ModBrewingRecipe(Holder<Potion> input, Item ingredient, Holder<Potion> output) {
-        super(Ingredient.of(PotionContents.createItemStack(Items.POTION, input)),
-                Ingredient.of(ingredient.getDefaultInstance()),
+        super(DataComponentIngredient.of(false, PotionContents.createItemStack(Items.POTION, input)),
+                Ingredient.of(ingredient),
                 PotionContents.createItemStack(Items.POTION, output));
         this.input = input;
         this.ingredient = ingredient;

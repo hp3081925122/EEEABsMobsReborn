@@ -2,27 +2,27 @@ package com.eeeab.eeeabsmobs.client.particle;
 
 import com.eeeab.eeeabsmobs.server.init.ParticleInit;
 import com.eeeab.eeeabsmobs.server.util.ModMathUtils;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.*;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.util.RandomSource;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
-@OnlyIn(Dist.CLIENT)
-public class ParticleRing extends TextureSheetParticle {
+public class ParticleRing extends SingleQuadParticle {
     public float red, green, blue, opacity;
     public boolean facesCamera;
     public float yRot, xRot;
@@ -37,8 +37,8 @@ public class ParticleRing extends TextureSheetParticle {
         GROW_THEN_SHRINK
     }
 
-    public ParticleRing(ClientLevel world, double x, double y, double z, double motionX, double motionY, double motionZ, float yRot, float xRot, int duration, float red, float green, float blue, float opacity, float scale, boolean facesCamera, EnumRingBehavior behavior) {
-        super(world, x, y, z);
+    public ParticleRing(ClientLevel world, double x, double y, double z, double motionX, double motionY, double motionZ, float yRot, float xRot, int duration, float red, float green, float blue, float opacity, float scale, boolean facesCamera, EnumRingBehavior behavior, TextureAtlasSprite sprite) {
+        super(world, x, y, z, sprite);
         super.alpha = 1;
         setSize(1, 1);
         this.scale = scale * 0.1f;
@@ -57,8 +57,8 @@ public class ParticleRing extends TextureSheetParticle {
     }
 
     @Override
-    public int getLightColor(float delta) {
-        return 240 | super.getLightColor(delta) & 0xFF0000;
+    protected int getLightCoords(float delta) {
+        return 240 | super.getLightCoords(delta) & 0xFF0000;
     }
 
     @Override
@@ -70,8 +70,7 @@ public class ParticleRing extends TextureSheetParticle {
     }
 
     @Override
-    //参考自: net.minecraft.client.particle.SingleQuadParticle.render
-    public void render(VertexConsumer vertexConsumer, Camera renderInfo, float partialTicks) {
+    public void extract(QuadParticleRenderState state, Camera renderInfo, float partialTicks) {
         float var = (age + partialTicks) / lifetime;
         var = Mth.clamp(var, 0.0F, 1.0F);
         if (behavior == EnumRingBehavior.GROW) {
@@ -84,27 +83,23 @@ public class ParticleRing extends TextureSheetParticle {
             quadSize = scale;
         }
         float fadeStart = 0.1F;
-        float alpha;
+        float currentAlpha;
         if (var <= fadeStart) {
-            alpha = opacity;
+            currentAlpha = opacity;
         } else {
             float t = (var - fadeStart) / (1 - fadeStart);
-            alpha = opacity * (1 - t);
+            currentAlpha = opacity * (1 - t);
         }
-        this.alpha = Math.max(0.01F, alpha);
+        this.alpha = Math.max(0.01F, currentAlpha);
         rCol = red;
         gCol = green;
         bCol = blue;
-        Vec3 vec3 = renderInfo.getPosition();
-        float f = (float) (Mth.lerp(partialTicks, this.xo, this.x) - vec3.x());
-        float f1 = (float) (Mth.lerp(partialTicks, this.yo, this.y) - vec3.y());
-        float f2 = (float) (Mth.lerp(partialTicks, this.zo, this.z) - vec3.z());
         Quaternionf quaternion = new Quaternionf();
         if (facesCamera) {
             if (this.roll == 0.0F) {
-                quaternion = renderInfo.rotation();
+                quaternion.set(renderInfo.rotation());
             } else {
-                quaternion = new Quaternionf(renderInfo.rotation());
+                quaternion.set(renderInfo.rotation());
                 float f3 = Mth.lerp(partialTicks, this.oRoll, this.roll);
                 quaternion.mul(Axis.ZP.rotation(f3));
             }
@@ -114,40 +109,16 @@ public class ParticleRing extends TextureSheetParticle {
             quaternion.mul(quatY);
             quaternion.mul(quatX);
         }
-        Vector3f[] avector3f = new Vector3f[]{
-                new Vector3f(-1.0F, -1.0F, 0.0F),
-                new Vector3f(-1.0F, 1.0F, 0.0F),
-                new Vector3f(1.0F, 1.0F, 0.0F),
-                new Vector3f(1.0F, -1.0F, 0.0F)
-        };
-        float f3 = this.getQuadSize(partialTicks);
-        for (int i = 0; i < 4; ++i) {
-            Vector3f vector3f = avector3f[i];
-            vector3f.rotate(quaternion);
-            vector3f.mul(f3);
-            vector3f.add(f, f1, f2);
-        }
-        float f6 = this.getU0();
-        float f7 = this.getU1();
-        float f4 = this.getV0();
-        float f5 = this.getV1();
-        int j = this.getLightColor(partialTicks);
-        vertexConsumer.addVertex(avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setUv(f7, f5).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
-        vertexConsumer.addVertex(avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setUv(f7, f4).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
-        vertexConsumer.addVertex(avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).setUv(f6, f4).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
-        vertexConsumer.addVertex(avector3f[3].x(), avector3f[3].y(), avector3f[3].z()).setUv(f6, f5).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
-        vertexConsumer.addVertex(avector3f[3].x(), avector3f[3].y(), avector3f[3].z()).setUv(f6, f5).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
-        vertexConsumer.addVertex(avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).setUv(f6, f4).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
-        vertexConsumer.addVertex(avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setUv(f7, f4).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
-        vertexConsumer.addVertex(avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setUv(f7, f5).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
+        // 正反双面提交，保留原版 360 度任意视角可见的环形效果
+        this.extractRotatedQuad(state, renderInfo, quaternion, partialTicks);
+        this.extractRotatedQuad(state, renderInfo, new Quaternionf(quaternion).rotateY(Mth.PI), partialTicks);
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static final class Factory implements ParticleProvider<RingData> {
         private final SpriteSet spriteSet;
 
@@ -156,8 +127,8 @@ public class ParticleRing extends TextureSheetParticle {
         }
 
         @Override
-        public Particle createParticle(RingData typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-            ParticleRing particle = new ParticleRing(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, typeIn.getyRot(), typeIn.getxRot(), typeIn.getDuration(), typeIn.getRed(), typeIn.getGreen(), typeIn.getBlue(), typeIn.getAlpha(), typeIn.getScale(), typeIn.getFacesCamera(), typeIn.getBehavior());
+        public Particle createParticle(RingData typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
+            ParticleRing particle = new ParticleRing(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, typeIn.getyRot(), typeIn.getxRot(), typeIn.getDuration(), typeIn.getRed(), typeIn.getGreen(), typeIn.getBlue(), typeIn.getAlpha(), typeIn.getScale(), typeIn.getFacesCamera(), typeIn.getBehavior(), spriteSet.first());
             particle.setSpriteFromAge(spriteSet);
             return particle;
         }

@@ -56,11 +56,10 @@ import com.eeeab.eeeabsmobs.server.util.ModMathUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.ByIdMap;
@@ -82,10 +81,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector4f;
@@ -97,7 +96,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.IntFunction;
 import com.eeeab.eeeabsmobs.EEEABMobs;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class EntityRealmWarden extends AbstractRelicron implements CrackinessEntity<EntityRealmWarden> {
     public static final Animation GROUND_POUND_ANIMATION = Animation.create(40).doesOverlap();
@@ -145,7 +144,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     private static final EntityDataAccessor<Integer> DATA_LEAP_HOLD = SynchedEntityData.defineId(EntityRealmWarden.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_SEC_PHASE = SynchedEntityData.defineId(EntityRealmWarden.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Optional<BlockPos>> DATA_REST_POS = SynchedEntityData.defineId(EntityRealmWarden.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
-    private static final ResourceLocation SEC_PHASE_ATTACK_ID = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "realm_warden_second_phase_attack");
+    private static final Identifier SEC_PHASE_ATTACK_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "realm_warden_second_phase_attack");
     private static final Vector4f[] COLORS = new Vector4f[]{new Vector4f(1F, 0.88F, 0.48F, 1F), new Vector4f(0.52F, 0.94F, 1F, 1F)};
     private static final float[][] BLOCK_OFFSETS = {{-0.5F, -0.5F}, {-0.5F, 0.5F}, {0.5F, 0.5F}, {0.5F, -0.5F}};
     private static final float[][] SHORT_BLOCK_OFFSETS = {{-0.5F, 0.5F}};
@@ -163,7 +162,6 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     private final AnimationState backstepLandingAnimationState = new OverlapAnimationState(BACKSTEP_LANDING_ANIMATION);
     private final AnimationState doubleFistSlamAnimationState = new OverlapAnimationState(DOUBLE_FIST_SLAM_ANIMATION);
     public final ControlledAnimation alphaControlled = new ControlledAnimation(5);
-    @OnlyIn(Dist.CLIENT)
     public Vec3[] modelParts;//0:left 1:right
     public ControlledAnimation glowControlled = new ControlledAnimation(20);
     private Vec3 lPrePos = Vec3.ZERO;
@@ -183,7 +181,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
         this.active = false;
         this.dropAfterDeathAnim = false;
         this.clearRedundantAnimationsOnDeath = true;
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             modelParts = new Vec3[]{new Vec3(0, 0, 0), new Vec3(0, 0, 0)};
         }
     }
@@ -228,9 +226,9 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource damageSource) {
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
         Animation animation = this.getAnimation();
-        return super.isInvulnerableTo(damageSource) || animation == LEAP_ANIMATION || animation == LEAP_LANDING_ANIMATION || animation == BACKSTEP_ANIMATION || animation == ACTIVATE_ANIMATION;
+        return super.isInvulnerableTo(level, damageSource) || animation == LEAP_ANIMATION || animation == LEAP_LANDING_ANIMATION || animation == BACKSTEP_ANIMATION || animation == ACTIVATE_ANIMATION;
     }
 
     @Override
@@ -263,7 +261,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
 
     @Override
     protected void onAnimationFinish(Animation animation) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             //非正常结束情况
             if (animation == LEAP_ANIMATION && this.getLeapStage() == LeapStage.DOWN) {
                 this.setLeapStage(LeapStage.LEAP);
@@ -303,19 +301,17 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        this.setSecondPhase(compound.getBoolean("isSecondPhase"));
-        if (compound.contains("restPos")) {
-            NbtUtils.readBlockPos(compound, "restPos").ifPresent(this::setRestPos);
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.setSecondPhase(input.getBooleanOr("isSecondPhase", false));
+        input.read("restPos", BlockPos.CODEC).ifPresent(this::setRestPos);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putBoolean("isSecondPhase", this.isSecondPhase());
-        this.getRestPos().ifPresent(pos -> compound.put("restPos", NbtUtils.writeBlockPos(pos)));
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("isSecondPhase", this.isSecondPhase());
+        this.getRestPos().ifPresent(pos -> output.store("restPos", BlockPos.CODEC, pos));
     }
 
     @Override
@@ -374,7 +370,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
             this.setDeltaMovement(0, this.getDeltaMovement().y, 0);
         }
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             LeapStage stage = this.getLeapStage();
             if (stage == LeapStage.HOLD) {
                 if (this.leapDownTarget == null || this.hoverTimer >= 25) {
@@ -450,8 +446,8 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         LivingEntity target = this.getTarget();
         if (this.isActive() && !shouldPlayLeapAnimation && target != null) {
             CrackinessType current = getCrackiness(this);
@@ -500,10 +496,8 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (this.level().isClientSide) {
-            return false;
-        } else if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             if (this.isSecondPhase()) {
                 if (ModEntityUtils.isProjectileSource(source) || !source.isDirect()) {
                     damage = Math.min(damage * 0.1F, getHealth() * 0.025F);
@@ -511,7 +505,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
             } else damage *= 0.8F;
             if (shouldPlayLeapAnimation) damage *= 0.2F;
         }
-        return super.hurt(source, damage);
+        return super.hurtServer(level, source, damage);
     }
 
     @Override
@@ -533,14 +527,14 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     @Override
-    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
+    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, EntitySpawnReason spawnType, @Nullable SpawnGroupData groupData) {
         this.isAprilFoolsDay = LocalDate.now().getMonth() == Month.APRIL && LocalDate.now().getDayOfMonth() == 1;
         this.setRestPos(this.blockPosition());
         return groupData;
     }
 
     @Override
-    protected void makePoofParticles() {
+    public void makePoofParticles() {
         for (int i = 0; i < 30; ++i) {
             double d0 = this.random.nextGaussian() * 0.02D;
             double d1 = this.random.nextGaussian() * 0.02D;
@@ -637,7 +631,6 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public BossMusic getBossMusic() {
         return BossMusicPlayer.REALM_WARDEN_MUSIC;
     }
@@ -663,7 +656,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
         if (this.entityData.get(DATA_SEC_PHASE) == secondPhase) return;
         this.entityData.set(DATA_SEC_PHASE, secondPhase);
         if (secondPhase) {
-            if (this.level().isClientSide) return;
+            if (this.level().isClientSide()) return;
             AttributeInstance attack = this.getAttribute(Attributes.ATTACK_DAMAGE);
             if (attack == null) return;
             if (attack.getModifier(SEC_PHASE_ATTACK_ID) != null) attack.removeModifier(SEC_PHASE_ATTACK_ID);
@@ -683,14 +676,14 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
         KeyframeManager<EntityRealmWarden> manager = new KeyframeManager<>();
         KeyframeManager.KeyframeManegerBuilder<EntityRealmWarden> builder = manager.builder();
         Keyframe<EntityRealmWarden> doPlayAttackSound = (entity, animation, tick) -> {
-            if (!entity.level().isClientSide) entity.playSound(SoundInit.REALM_WARDEN_ATTACK.get(), 1.5F, 1F);
+            if (!entity.level().isClientSide()) entity.playSound(SoundInit.REALM_WARDEN_ATTACK.get(), 1.5F, 1F);
         };
         Keyframe<EntityRealmWarden> doPlayShortHumSound = (entity, animation, tick) -> {
-            if (!entity.level().isClientSide) entity.playSound(SoundInit.REALM_WARDEN_SHORTHUM.get(), 1.2F, 1F + (entity.random.nextFloat() - 0.5F) * 0.1F);
+            if (!entity.level().isClientSide()) entity.playSound(SoundInit.REALM_WARDEN_SHORTHUM.get(), 1.2F, 1F + (entity.random.nextFloat() - 0.5F) * 0.1F);
         };
         builder.forAnimation(ACTIVATE_ANIMATION).everyTick((entity, animation, tick) -> {
             if (!entity.isActive()) entity.setActive(true);
-            boolean inServer = !entity.level().isClientSide;
+            boolean inServer = !entity.level().isClientSide();
             if (inServer && tick == 1 && entity.getActiveSound() != null) entity.playSound(entity.getActiveSound(), 2F, 0.8F);
             if (inServer && tick == 20 && (entity.getTarget() != null && !(entity.getTarget() instanceof AbstractRelicron))) {
                 entity.playSound(SoundInit.REALM_WARDEN_VOICE1.get(), 3F, 1F);
@@ -724,7 +717,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
             }
         });
         builder.forAnimation(DIE_ANIMATION).everyNTick(1, 55, 2, (entity, animation, tick) -> {
-            if (!entity.level().isClientSide) return;
+            if (!entity.level().isClientSide()) return;
             double y = entity.getY() + entity.random.nextFloat() * (tick > 15 ? entity.getBbHeight() * 0.7 : entity.getBbHeight());
             entity.level().addParticle(ParticleInit.GUARDIAN_SPARK.get(), entity.getRandomX(0.8), y, entity.getRandomZ(0.8), 0, 0, 0);
         });
@@ -747,7 +740,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
             ModEntityUtils.forceKnockBack(entity, hitEntity, 0.75F, false);
         });
         Keyframe<EntityRealmWarden> doPlayWhooshSound = (entity, animation, tick) -> {
-            if (!entity.level().isClientSide) entity.playSound(SoundInit.REALM_WARDEN_WHOOSH.get(), 1.4F, 0.7F);
+            if (!entity.level().isClientSide()) entity.playSound(SoundInit.REALM_WARDEN_WHOOSH.get(), 1.4F, 0.7F);
         };
         builder.forAnimation(HEAVY_SWING_ANIMATION)
                 .atTick(17, doPlayWhooshSound)
@@ -761,22 +754,22 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
                 }))
                 .inRange(19, 22, (entity, animation, tick) -> {
                     entity.doTrailEffect(animation, tick == 19, tick > 19, true, null);
-                    if (entity.level().isClientSide) return;
+                    if (entity.level().isClientSide()) return;
                     if (tick == 20) EntityCameraShake.cameraShake(entity.level(), entity.position(), 20, 0.125F, 0, 10);
                 }).inRange(31, 45, (entity, animation, tick) -> {
                     entity.doTrailEffect(animation, tick == 31, tick > 31, false, new Vec3(0, -1.2, 0));
-                    if (entity.level().isClientSide) return;
+                    if (entity.level().isClientSide()) return;
                     if (tick == 34 || tick == 44) EntityCameraShake.cameraShake(entity.level(), entity.position(), 20, 0.15F, 0, 10);
                     if (tick == 32 || tick == 39) entity.playSound(SoundInit.REALM_WARDEN_WHOOSH.get(), 1.4F, tick == 39 ? 0.7F : 0.9F);
                 });
         builder.forAnimation(DERIVED_HEAVY_SWING_ANIMATION)
                 .atTick(1, (entity, animation, tick) -> {
-                    if (!entity.level().isClientSide) entity.playSound(SoundInit.REALM_WARDEN_HUM.get(), 1.4F, 1.1F + (entity.random.nextFloat() - 0.5F) * 0.1F);
+                    if (!entity.level().isClientSide()) entity.playSound(SoundInit.REALM_WARDEN_HUM.get(), 1.4F, 1.1F + (entity.random.nextFloat() - 0.5F) * 0.1F);
                 }).atTick(17, doPlayWhooshSound)
                 .atTick(19, heavySwingKF1)
                 .atTick(35, heavySwingKF2)
                 .atTick(67, (entity, animation, tick) -> {
-                    if (!entity.level().isClientSide) if (!entity.level().isClientSide) entity.playSound(SoundInit.REALM_WARDEN_BLAST.get(), 1.5F, 1.5F);
+                    if (!entity.level().isClientSide()) if (!entity.level().isClientSide()) entity.playSound(SoundInit.REALM_WARDEN_BLAST.get(), 1.5F, 1.5F);
                 })
                 .atTick(70, (entity, animation, tick) -> {
                     Vec3 pos = entity.getPosOffset(false, 2.8F, 0F, 0F);
@@ -791,7 +784,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
                 })
                 .inRange(31, 41, (entity, animation, tick) -> {
                     entity.doTrailEffect(animation, tick == 31, tick > 31, false, new Vec3(0, -1.5, 0));
-                    if (entity.level().isClientSide) return;
+                    if (entity.level().isClientSide()) return;
                     if (tick == 37) entity.playSound(SoundInit.REALM_WARDEN_WHOOSH.get(), 1.4F, 0.9F);
                     if (tick == 39) EntityCameraShake.cameraShake(entity.level(), entity.position(), 20, 0.15F, 0, 10);
                 });
@@ -810,7 +803,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
                 .inRange(13, 21, (entity, animation, tick) -> {
                     entity.doTrailEffect(animation, tick == 19, tick > 19, null, new Vec3(0, -0.5, 0));
                     entity.doTrailEffect(animation, tick == 13, tick > 13 && tick < 19, true, null);
-                    if (entity.level().isClientSide) return;
+                    if (entity.level().isClientSide()) return;
                     if (tick == 18) {
                         if (entity.isAprilFoolsDay) {
                             entity.playSound(SoundInit.MAN.get(), 2.5F, entity.getVoicePitch());
@@ -822,10 +815,10 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
                     });
                 });
         builder.forAnimation(SWEEP_ANIMATION).atTick(1, (entity, animation, tick) -> {
-            if (!entity.level().isClientSide) entity.playSound(SoundInit.REALM_WARDEN_HUM.get(), 1.4F, 1.1F + (entity.random.nextFloat() - 0.5F) * 0.1F);
+            if (!entity.level().isClientSide()) entity.playSound(SoundInit.REALM_WARDEN_HUM.get(), 1.4F, 1.1F + (entity.random.nextFloat() - 0.5F) * 0.1F);
         }).inRange(19, 29, (entity, animation, tick) -> {
             entity.doTrailEffect(animation, tick == 19, tick > 19, null, null);
-            if (entity.level().isClientSide) return;
+            if (entity.level().isClientSide()) return;
             boolean flag = tick == 24;
             if (tick == 21 || flag) {
                 entity.rangeAttack(3.5, entity.getBbHeight(), 3.5, 3.5, 180F, 160F, hitEntity -> {
@@ -835,7 +828,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
             }
             if (tick == 19 || tick == 23) entity.playSound(SoundInit.REALM_WARDEN_WHOOSH.get(), 1.4F, tick == 23 ? 0.7F : 0.9F);
         }).atTick(46, (entity, animation, tick) -> {
-            if (!entity.level().isClientSide) entity.playSound(SoundInit.REALM_WARDEN_BLAST.get(), 1.2F, 1.5F);
+            if (!entity.level().isClientSide()) entity.playSound(SoundInit.REALM_WARDEN_BLAST.get(), 1.2F, 1.5F);
         }).atTick(49, doPlayAttackSound).atTick(50, (entity, animation, tick) -> {
             Vec3 pos = entity.getPosOffset(true, 3.2F, 1.75F, 0F);
             entity.doGroundPoundEffect(pos, 1F, 1.2F, false, new double[]{85, 75, 45});
@@ -846,18 +839,18 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
         });
         builder.forAnimation(BACKSTEP_ANIMATION).atTick(1, doPlayShortHumSound)
                 .atTick(4, (entity, animation, tick) -> {
-                    if (entity.level().isClientSide) {
+                    if (entity.level().isClientSide()) {
                         if (entity.modelParts == null || entity.modelParts.length < 2) return;
                         entity.doBackstepEffect(new Vec3(entity.modelParts[0].x, entity.getY() + 0.1, entity.modelParts[0].z));
                         entity.doBackstepEffect(new Vec3(entity.modelParts[1].x, entity.getY() + 0.1, entity.modelParts[1].z));
                     } else EntityCameraShake.cameraShake(entity.level(), entity.position(), 24, 0.15F, 3, 7);
                 });
         builder.forAnimation(BACKSTEP_LANDING_ANIMATION).atTick(1, (entity, animation, tick) -> {
-                    if (!entity.level().isClientSide) entity.playSound(SoundInit.REALM_WARDEN_HUM.get(), 1.4F, 1.1F + (entity.random.nextFloat() - 0.5F) * 0.1F);
+                    if (!entity.level().isClientSide()) entity.playSound(SoundInit.REALM_WARDEN_HUM.get(), 1.4F, 1.1F + (entity.random.nextFloat() - 0.5F) * 0.1F);
                 })
                 .atTick(4, (entity, animation, tick) -> entity.doGroundPoundEffect(entity.position(), 1F, 1.2F, true, null))
                 .inRange(5, 7, (entity, animation, tick) -> {
-                    if (entity.level().isClientSide) {
+                    if (entity.level().isClientSide()) {
                         if (entity.modelParts == null || entity.modelParts.length < 2) return;
                         entity.doBackstepLandingEffect(entity.modelParts[0]);
                         entity.doBackstepLandingEffect(entity.modelParts[1]);
@@ -866,7 +859,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
         builder.forAnimation(LEAP_ANIMATION).inRange(1, 19, (entity, animation, tick) -> {
             boolean leap = tick == 17;
             entity.doLeapEffect(tick, leap, tick == 5);
-            if (leap && !entity.level().isClientSide) {
+            if (leap && !entity.level().isClientSide()) {
                 entity.playSound(SoundInit.REALM_WARDEN_LEAP.get(), 1.5F * entity.getSoundVolumeScale(), 1F);
                 entity.leapDownTarget = entity.getTarget();
                 entity.cachedLandingPosY = entity.getY();
@@ -876,13 +869,13 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
                 entity.setLeapStage(LeapStage.LEAP);
                 entity.push(0, 3, 0);
             }
-            if (!entity.level().isClientSide && tick % 10 == 1) entity.playSound(SoundInit.REALM_WARDEN_AIRFLOW.get(), 2F * entity.getSoundVolumeScale(), 1.5F);
+            if (!entity.level().isClientSide() && tick % 10 == 1) entity.playSound(SoundInit.REALM_WARDEN_AIRFLOW.get(), 2F * entity.getSoundVolumeScale(), 1.5F);
         }).atTick(21, (entity, animation, tick) -> entity.setLeapStage(LeapStage.HOLD));
         builder.forAnimation(LEAP_LANDING_ANIMATION).atTick(3, (entity, animation, tick) -> {
-                    if (!entity.level().isClientSide) entity.playSound(SoundInit.REALM_WARDEN_LANDING.get());
+                    if (!entity.level().isClientSide()) entity.playSound(SoundInit.REALM_WARDEN_LANDING.get());
                 }).atTick(5, (entity, animation, tick) -> {
                     entity.doLeapLandingEffect(60, 1, 1.4F, new double[]{45, 25});
-                    if (entity.level().isClientSide) return;
+                    if (entity.level().isClientSide()) return;
                     double size = entity.isAlwaysActive() ? 8 : 10;
                     entity.rangeAttack(size, size, size, size, hitEntity -> {
                         entity.doHurtTarget(hitEntity, 1F, 0, true);
@@ -899,14 +892,14 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
                         diff = diff.normalize().scale(0.065);
                         inRangeEntity.setDeltaMovement(inRangeEntity.getDeltaMovement().subtract(diff));
                     }
-                    if (entity.level().isClientSide) return;
+                    if (entity.level().isClientSide()) return;
                     if (tick == 16) entity.playSound(SoundInit.REALM_WARDEN_HUM.get(), 1.4F, 0.8F + (entity.random.nextFloat() - 0.5F) * 0.1F);
                     if (tick == 37) entity.playSound(SoundInit.REALM_WARDEN_BLAST.get(), 1.5F, 1.75F);
                 }).atTick(40, (entity, animation, tick) -> {
                     entity.doLeapLandingEffect(120, 1.4F, 1.2F, new double[]{55, 25});
                     ShockWaveUtils.doRingShockWave(entity, entity.getPosOffset(false, 0F, entity.getBbWidth(), 0), 2, 0.05F, false, 10);
                     ShockWaveUtils.doRingShockWave(entity, entity.getPosOffset(true, 0F, entity.getBbWidth(), 0), 2, 0.05F, false, 10);
-                    if (entity.level().isClientSide) return;
+                    if (entity.level().isClientSide()) return;
                     entity.playSound(SoundInit.REALM_WARDEN_ATTACK.get(), 1.5F, 1F);
                     if (entity.isSecondPhase()) entity.playSound(SoundInit.REALM_WARDEN_SHOCK.get(), 1.5F, 1.2F + (entity.random.nextFloat() - 0.5F) * 0.1F);
                     EntityCameraShake.cameraShake(entity.level(), entity.position(), 24, 0.2F, 6, 5);
@@ -919,7 +912,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
                     }
                 }).inRange(40, 43, (entity, animation, tick) -> entity.doLandingExplosionEffect(tick));
         builder.forAnimation(JUMP_SMASH_START_ANIMATION).everyTick((entity, animation, tick) -> {
-            if (entity.level().isClientSide) {
+            if (entity.level().isClientSide()) {
                 float yaw = entity.yBodyRot;
                 double rad;
                 if (tick >= 18) rad = Math.toRadians(yaw + 150);
@@ -939,13 +932,13 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
                     entity.level().addParticle(dustData, pos.x, pos.y, pos.z, vx, vy, vz);
                 }
             } else {
-                if (!entity.level().isClientSide && tick % 25 == 1) entity.playSound(SoundInit.REALM_WARDEN_AIRFLOW.get(), 2F, 1.75F);
+                if (!entity.level().isClientSide() && tick % 25 == 1) entity.playSound(SoundInit.REALM_WARDEN_AIRFLOW.get(), 2F, 1.75F);
                 if (tick == 1) entity.playSound(SoundInit.REALM_WARDEN_HUM.get(), 1.4F, 0.9F + (entity.random.nextFloat() - 0.5F) * 0.1F);
             }
         });
         jumpSmashKeyframe(builder, JUMP_SMASH_ANIMATION, doPlayAttackSound);
         jumpSmashKeyframe(builder, DERIVED_JUMP_SMASH_ANIMATION, doPlayAttackSound).atTick(8, (entity, animation, tick) -> {
-            if (!entity.level().isClientSide) return;
+            if (!entity.level().isClientSide()) return;
             Vec3 pos = entity.getPosOffset(false, 2.4F, 0F, 0F);
             ModParticleUtils.blockParticlesAround(entity.level(), pos.x, pos.y, pos.z, 15, 0.5, 1, 0.35,
                     0.5, 0.4, 0.75, -0.2, 0.1, (pos2, state) -> AdvancedBlockParticle.createBlockParticleData(state, null, pos.x, pos.y, pos.z, (entity.random.nextFloat() * 0.5F + 0.5F) * 1.5,
@@ -963,7 +956,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
                 inRangeEntity.setDeltaMovement(inRangeEntity.getDeltaMovement().subtract(diff));
                 if (inRangeEntity.getY() < entity.getY() + 1) inRangeEntity.setDeltaMovement(inRangeEntity.getDeltaMovement().add(0, 0.075, 0));
             }
-            if (!entity.level().isClientSide) return;
+            if (!entity.level().isClientSide()) return;
             if (tick == 17) {
                 Vec3 pos = entity.getPosOffset(false, 2.4F, 0F, 0F);
                 Vector4f color = entity.getColorByPhase();
@@ -973,7 +966,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
         }).atTick(25, (entity, animation, tick) -> {
             Vec3 pos = entity.getPosOffset(false, 2.4F, 0F, 0F);
             entity.doGroundPoundEffect(pos, 1.5F, 1.5F, 1F, true, true, null, entity.isSecondPhase() ? new double[]{0.49F, 0.9F, 1F, 0.92F} : null);
-            if (entity.level().isClientSide) {
+            if (entity.level().isClientSide()) {
                 Vector4f color = entity.getColorByPhase();
                 AdvancedParticleBase.spawnParticle(entity.level(), ParticleInit.ADV_RING3.get(), pos.x, pos.y + 0.375F, pos.z, 0, 0, 0, true, 0, 0, 0,
                         0, 0, color.x, color.y, color.z, 0, 1, 7, true, false, false, new ParticleComponent[]{
@@ -994,7 +987,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
                 .inRange(14, 21, (entity, animation, tick) -> {
                     entity.doTrailEffect(animation, tick == 14, tick < 21, false, new Vec3(0, -0.75, 0));
                     entity.doTrailEffect(animation, tick == 15, tick > 15, true, new Vec3(0, -0.5, 0));
-                    if (entity.level().isClientSide) return;
+                    if (entity.level().isClientSide()) return;
                     if (tick == 16) entity.playSound(SoundInit.REALM_WARDEN_WHOOSH.get(), 1.4F, 0.9F);
                     if (tick == 18) {
                         entity.playSound(SoundInit.REALM_WARDEN_ATTACK.get(), 1.2F, 1F);
@@ -1006,10 +999,10 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
                     }
                 });
         builder.forAnimation(DOUBLE_FIST_SLAM_ANIMATION).atTick(12, (entity, animation, tick) -> {
-            if (!entity.level().isClientSide) entity.playSound(SoundInit.REALM_WARDEN_BLAST.get(), 1.2F, 1.5F);
+            if (!entity.level().isClientSide()) entity.playSound(SoundInit.REALM_WARDEN_BLAST.get(), 1.2F, 1.5F);
         }).atTick(14, doPlayAttackSound).atTick(16, (entity, animation, tick) -> {
             entity.doFistSlamEffect();
-            if (entity.level().isClientSide) return;
+            if (entity.level().isClientSide()) return;
             entity.rangeAttack(3.75, entity.getBbHeight(), 3.75, 3.75, 45F, 45F, hitEntity -> {
                 if (entity.doHurtTarget(ModDamageSource.bypassShield(entity, entity), hitEntity, 1, 1, 100)) {
                     entity.stun(null, hitEntity, 30, false);
@@ -1020,9 +1013,9 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
             if (entity.isSecondPhase()) entity.playSound(SoundInit.REALM_WARDEN_SHOCK.get(), 1F, 1.2F + (entity.random.nextFloat() - 0.5F) * 0.1F);
         });
         builder.forAnimation(HEAVY_SMASH_ANIMATION).atTick(1, (entity, animation, tick) -> {
-            if (!entity.level().isClientSide) entity.playSound(SoundInit.REALM_WARDEN_HUM.get(), 1.4F, 0.9F + (entity.random.nextFloat() - 0.5F) * 0.1F);
+            if (!entity.level().isClientSide()) entity.playSound(SoundInit.REALM_WARDEN_HUM.get(), 1.4F, 0.9F + (entity.random.nextFloat() - 0.5F) * 0.1F);
         }).atTick(24, (entity, animation, tick) -> {
-            if (!entity.level().isClientSide) entity.playSound(SoundInit.REALM_WARDEN_BLAST.get(), 1.5F, 1.5F);
+            if (!entity.level().isClientSide()) entity.playSound(SoundInit.REALM_WARDEN_BLAST.get(), 1.5F, 1.5F);
         }).atTick(27, (entity, animation, tick) -> {
             Vec3 pos = entity.getPosOffset(false, 2.8F, 0F, 0F);
             entity.doGroundPoundEffect(pos, 1.4F, 1.5F, true, null);
@@ -1233,7 +1226,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     private void spawnAnnihilatorMissiles() {
-        if (this.level().isClientSide) return;
+        if (this.level().isClientSide()) return;
         Vec3 look = this.getLookAngle();
         Vec3 up = new Vec3(0, 1, 0);
         Vec3 right = look.cross(up).normalize();
@@ -1303,7 +1296,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     private void doLandingExplosionEffect(int tick) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             if (this.isSecondPhase()) {
                 Vec3 leftStart = this.getPosOffset(false, 0F, this.getBbWidth(), 0.5F);
                 Vec3 rightStart = this.getPosOffset(true, 0F, this.getBbWidth(), 0.5F);
@@ -1366,7 +1359,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     private void doFistSlamEffect() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             Vec3 pos = this.getPosOffset(false, 2.1F, 0F, this.getBbHeight() * 0.5F);
             Vector4f color = this.getColorByPhase();
             this.doFlashingEffect(pos, 45F, color.x, color.y, color.z);
@@ -1405,7 +1398,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
 
     private void doGroundPoundEffect(Vec3 pos, float scale, float volume, float yBlockPtcScale, boolean dust, boolean ring, double @Nullable [] angles, double @Nullable [] colors) {
         boolean secondPhase = this.isSecondPhase();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             if (angles == null) angles = new double[]{40, 30, 20};
             if (colors == null) colors = new double[]{COLORS[0].x, COLORS[0].y, COLORS[0].z, COLORS[0].w};
             int[] particles = {6, 8, 5};
@@ -1440,7 +1433,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     private void doTrailEffect(Animation animation, boolean startFlag, boolean holdFlag, @Nullable Boolean left, @Nullable Vec3 offset) {
-        if (this.level().isClientSide && this.modelParts != null && this.modelParts.length > 0) {
+        if (this.level().isClientSide() && this.modelParts != null && this.modelParts.length > 0) {
             if (startFlag) {
                 lPrePos = this.modelParts[0];
                 rPrePos = this.modelParts[1];
@@ -1513,14 +1506,14 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     private void doLeapEffect(int tick, boolean leap, boolean cameraShake) {
         if (leap) {
             this.doGroundPoundEffect(this.position(), 1F, 1.2F * getSoundVolumeScale(), 2.5F, false, false, new double[]{45, 35, 25}, null);
-            if (this.level().isClientSide) {
+            if (this.level().isClientSide()) {
                 ParticleRing.RingData particle = new ParticleRing.RingData(0F, (float) (Math.PI / 2F), 10, 1F, 1F, 1F, 1F, 60F, false, ParticleRing.EnumRingBehavior.GROW);
                 this.level().addParticle(particle, getX(), this.getY() + 0.1, this.getZ(), 0, 0, 0);
             }
             return;
         }
         if (cameraShake) EntityCameraShake.cameraShake(this.level(), this.position(), 16, 0.1F, 10, 10);
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             if (tick % 2 == 1) {
                 int duration = Mth.randomBetweenInclusive(this.random, 10, 15);
                 ParticleOptions dustData = new ParticleDust.DustData(ParticleInit.DUST.get(), 0.9F, 0.9F, 0.9F, 25F, duration, ParticleDust.EnumDustBehavior.SHRINK, 0.9F, true);
@@ -1547,7 +1540,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     private static void spawnRotatingDustEffect(ParticleOptions particle, Level level, Vec3 centerPos, double radius, int count, double radialSpeed, double tangentialSpeed, double verticalSpread) {
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         for (int i = 0; i < count; i++) {
             double angle = 2 * Math.PI * random.nextDouble();
             double x = centerPos.x + radius * Math.cos(angle);
@@ -1563,7 +1556,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     private void doLeapLandingEffect(float scale, float dustSpeed, float effectScale, double[] angles) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             Vec3 pos = this.position();
             Vector4f color = this.getColorByPhase();
             ParticleRing.RingData particle = new ParticleRing.RingData(ParticleInit.BIG_RING.get(), 0F, (float) (Math.PI / 2F), 11, color.x, color.y, color.z, 1F, 70F, false, ParticleRing.EnumRingBehavior.GROW);
@@ -1582,7 +1575,7 @@ public class EntityRealmWarden extends AbstractRelicron implements CrackinessEnt
     }
 
     private void doLightBlotEffect(Vec3 start, Vec3 end, int lifespan, float size, float parallelNoise, float spreadFactor, LightningBolt.FadeFunction function) {
-        if (!this.level().isClientSide) return;
+        if (!this.level().isClientSide()) return;
         LightningBolt.LightningBoltBuilder builder = new LightningBolt.LightningBoltBuilder().count(1).color(BOLT_COLORS[this.random.nextInt(2)]).lifespan(lifespan).fadeFunction(function)
                 .size(size).parallelNoise(parallelNoise).spreadFactor(spreadFactor);
         LightningBolt bolt = builder.build(start, end, this.random);

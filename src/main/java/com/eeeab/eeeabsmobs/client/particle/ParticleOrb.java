@@ -2,26 +2,28 @@ package com.eeeab.eeeabsmobs.client.particle;
 
 import com.eeeab.eeeabsmobs.client.render.ModRenderType;
 import com.eeeab.eeeabsmobs.server.init.ParticleInit;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.*;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.util.RandomSource;
 
-@OnlyIn(Dist.CLIENT)
-public class ParticleOrb extends TextureSheetParticle {
+public class ParticleOrb extends SingleQuadParticle {
     private final double duration;
 
-    public ParticleOrb(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, double scale, int duration) {
-        super(world, x, y, z);
+    public ParticleOrb(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, double scale, int duration, TextureAtlasSprite sprite) {
+        super(world, x, y, z, sprite);
         quadSize = (float) scale * 0.1f;
         lifetime = duration;
         xd = vx;
@@ -31,13 +33,13 @@ public class ParticleOrb extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ModRenderType.PARTICLE_SHEET_TRANSLUCENT_NO_DEPTH;
+    protected SingleQuadParticle.Layer getLayer() {
+        return ModRenderType.PARTICLE_LAYER_TRANSLUCENT_NO_DEPTH;
     }
 
     @Override
-    public int getLightColor(float delta) {
-        return 240 | super.getLightColor(delta) & 0xFF0000;
+    protected int getLightCoords(float delta) {
+        return 240 | super.getLightCoords(delta) & 0xFF0000;
     }
 
     @Override
@@ -54,12 +56,11 @@ public class ParticleOrb extends TextureSheetParticle {
     }
 
     @Override
-    public void render(VertexConsumer buffer, Camera renderInfo, float partialTicks) {
+    public void extract(QuadParticleRenderState state, Camera renderInfo, float partialTicks) {
         alpha = Math.max(1 - ((float) age + partialTicks) / (float) duration, 0.001f);
-        super.render(buffer, renderInfo, partialTicks);
+        super.extract(state, renderInfo, partialTicks);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static final class Factory implements ParticleProvider<OrbData> {
         private final SpriteSet spriteSet;
 
@@ -68,8 +69,8 @@ public class ParticleOrb extends TextureSheetParticle {
         }
 
         @Override
-        public Particle createParticle(OrbData typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-            ParticleOrb particle = new ParticleOrb(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, typeIn.getScale(), typeIn.getDuration());
+        public Particle createParticle(OrbData typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
+            ParticleOrb particle = new ParticleOrb(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, typeIn.getScale(), typeIn.getDuration(), spriteSet.first());
             particle.setSpriteFromAge(spriteSet);
             particle.setColor(typeIn.getR(), typeIn.getG(), typeIn.getB());
             return particle;

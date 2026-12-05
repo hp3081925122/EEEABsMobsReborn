@@ -1,26 +1,25 @@
 package com.eeeab.eeeabsmobs.client.render.entity.effect;
 
+import com.eeeab.animate.client.render.EEEABEntityRenderState;
 import com.eeeab.eeeabsmobs.EEEABMobs;
-import com.eeeab.eeeabsmobs.client.render.ModRenderType;
 import com.eeeab.eeeabsmobs.client.render.FlatTextureRenderer;
+import com.eeeab.eeeabsmobs.client.render.ModRenderType;
 import com.eeeab.eeeabsmobs.server.entity.effect.EntityCrimsonRay;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
-@OnlyIn(Dist.CLIENT)
 public class RenderCrimsonRay extends RenderAbsBeam<EntityCrimsonRay> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/crimson_ray.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/crimson_ray.png");
     private static final float TEXTURE_WIDTH = 256;
     private static final float TEXTURE_HEIGHT = 32;
     private static final float START_RADIUS = 1.2f;
@@ -31,7 +30,7 @@ public class RenderCrimsonRay extends RenderAbsBeam<EntityCrimsonRay> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityCrimsonRay entity) {
+    public Identifier getTextureLocation(EntityCrimsonRay entity) {
         return TEXTURE;
     }
 
@@ -60,7 +59,7 @@ public class RenderCrimsonRay extends RenderAbsBeam<EntityCrimsonRay> {
     }
 
     @Override
-    protected void renderStart(EntityCrimsonRay ray, int frame, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn) {
+    protected void renderStart(EntityCrimsonRay ray, int frame, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn, Quaternionf camOrientation) {
         matrixStackIn.pushPose();
         float speed = (ray.tickCount + delta) * 3F;
         matrixStackIn.mulPose(Axis.YP.rotationDegrees(90.0F - ray.getYRot() + speed));
@@ -70,15 +69,14 @@ public class RenderCrimsonRay extends RenderAbsBeam<EntityCrimsonRay> {
     }
 
     @Override
-    protected void renderEnd(EntityCrimsonRay ray, int frame, Direction side, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn) {
+    protected void renderEnd(EntityCrimsonRay ray, int frame, Direction side, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn, Quaternionf camOrientation) {
         matrixStackIn.pushPose();
-        Quaternionf quat = this.entityRenderDispatcher.cameraOrientation();
-        matrixStackIn.mulPose(quat);
+        matrixStackIn.mulPose(camOrientation);
         matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F));
         matrixStackIn.translate(0, 0.1F, 0);
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, true);
         matrixStackIn.popPose();
-        //判断有没有接触方块
+        // 判断有没有接触方块
         if (side == null) {
             return;
         }
@@ -91,8 +89,8 @@ public class RenderCrimsonRay extends RenderAbsBeam<EntityCrimsonRay> {
         matrixStackIn.popPose();
     }
 
-    public static class RenderPreAttack extends FlatTextureRenderer<EntityCrimsonRay.PreAttack> {
-        private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/crimson_ray_pre.png");
+    public static class RenderPreAttack extends FlatTextureRenderer<EntityCrimsonRay.PreAttack, EEEABEntityRenderState<EntityCrimsonRay.PreAttack>> {
+        private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/crimson_ray_pre.png");
         private static final float TEXTURE_WIDTH = 256;
         private static final float TEXTURE_HEIGHT = 32;
         private static final float SIZE = 1.2F;
@@ -102,22 +100,36 @@ public class RenderCrimsonRay extends RenderAbsBeam<EntityCrimsonRay> {
         }
 
         @Override
-        public ResourceLocation getTextureLocation(EntityCrimsonRay.PreAttack entity) {
-            return TEXTURE;
+        protected boolean affectedByCulling(EntityCrimsonRay.PreAttack entity) {
+            return false;
         }
 
         @Override
-        public void render(EntityCrimsonRay.PreAttack entity, float entityYaw, float delta, PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn) {
-            VertexConsumer consumer = bufferIn.getBuffer(ModRenderType.getGlowingEffect(TEXTURE));
+        public EEEABEntityRenderState<EntityCrimsonRay.PreAttack> createRenderState() {
+            return new EEEABEntityRenderState<>();
+        }
+
+        @Override
+        public void extractRenderState(EntityCrimsonRay.PreAttack entity, EEEABEntityRenderState<EntityCrimsonRay.PreAttack> state, float partialTick) {
+            super.extractRenderState(entity, state, partialTick);
+            state.entity = entity;
+        }
+
+        @Override
+        public void submit(EEEABEntityRenderState<EntityCrimsonRay.PreAttack> state, PoseStack matrixStackIn, SubmitNodeCollector collector, CameraRenderState camera) {
+            EntityCrimsonRay.PreAttack entity = state.entity;
+            if (entity == null) return;
+            float minU = 32F / TEXTURE_WIDTH * entity.getPhase();
+            float minV = 0;
+            float maxU = minU + 32F / TEXTURE_WIDTH;
+            float maxV = minV + 32F / TEXTURE_HEIGHT;
+            int packedLight = state.lightCoords;
             matrixStackIn.pushPose();
             matrixStackIn.mulPose(Axis.YP.rotationDegrees(90.0F - entity.getYRot()));
             matrixStackIn.translate(0.0, 0.001F, 0.0);
             matrixStackIn.scale(-SIZE, -SIZE, -SIZE);
-            float minU = 0 + 32F / TEXTURE_WIDTH * entity.getPhase();
-            float minV = 0;
-            float maxU = minU + 32F / TEXTURE_WIDTH;
-            float maxV = minV + 32F / TEXTURE_HEIGHT;
-            renderFlatQuad(matrixStackIn, consumer, packedLightIn, 1F, minU, minV, maxU, maxV, SIZE, Quad.XZ);
+            collector.submitCustomGeometry(matrixStackIn, ModRenderType.getGlowingEffect(TEXTURE),
+                    (pose, consumer) -> renderFlatQuad(pose, consumer, packedLight, 1F, minU, minV, maxU, maxV, SIZE, Quad.XZ));
             matrixStackIn.popPose();
         }
     }

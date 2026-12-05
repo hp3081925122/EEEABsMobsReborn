@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -51,20 +51,21 @@ public class SoulSummonNecklaceAbility extends Ability<Player> {
     }
 
     private void doSSNCapability(Player player, Entity target, Item item, float damage) {
-        if (!player.getCooldowns().isOnCooldown(item)) {
+        ItemStack stack = item.getDefaultInstance();
+        if (!player.getCooldowns().isOnCooldown(stack)) {
             this.cumulativeDamage += damage;
             if (this.cumulativeDamage >= ModConfigHandler.COMMON.items.summoningSoulNecklaceConfig1.get().floatValue()) {
-                player.getCooldowns().addCooldown(item, (int) (ModConfigHandler.COMMON.items.summoningSoulNecklaceConfig2.get() * 20));
-                if (!player.level().isClientSide) {
+                player.getCooldowns().addCooldown(stack, (int) (ModConfigHandler.COMMON.items.summoningSoulNecklaceConfig2.get() * 20));
+                if (player.level() instanceof ServerLevel serverLevel) {
                     Vec3 vec3 = player.position();
-                    EntityCorpseToPlayer entity = EntityInit.CORPSE_TO_PLAYER.get().create(player.level());
+                    EntityCorpseToPlayer entity = EntityInit.CORPSE_TO_PLAYER.get().create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
                     if (entity != null) {
-                        entity.finalizeSpawn((ServerLevel) player.level(), player.level().getCurrentDifficultyAt(BlockPos.containing(vec3.x, vec3.y, vec3.z)), MobSpawnType.MOB_SUMMONED, null);
-                        entity.moveTo(vec3);
+                        entity.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(BlockPos.containing(vec3.x, vec3.y, vec3.z)), EntitySpawnReason.MOB_SUMMONED, null);
+                        entity.snapTo(vec3);
                         entity.setOwner(player);
                         if (player != target && target instanceof LivingEntity livingEntity)
                             entity.setTarget(livingEntity);
-                        player.level().addFreshEntity(entity);
+                        serverLevel.addFreshEntity(entity);
                         entity.afterSpawn();
                     }
                 }
@@ -90,7 +91,7 @@ public class SoulSummonNecklaceAbility extends Ability<Player> {
     public void readNBT(Tag nbt) {
         super.readNBT(nbt);
         CompoundTag compoundTag = (CompoundTag) nbt;
-        this.cumulativeDamage = compoundTag.getFloat("cumulativeDamage");
-        this.coolingTime = compoundTag.getInt("coolingTime");
+        this.cumulativeDamage = compoundTag.getFloatOr("cumulativeDamage", 0.0F);
+        this.coolingTime = compoundTag.getIntOr("coolingTime", 0);
     }
 }

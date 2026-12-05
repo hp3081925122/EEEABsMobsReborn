@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.client.render.entity;
 
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.client.model.entity.ModelGulingSentinel;
 import com.eeeab.eeeabsmobs.client.model.util.ModModelLayer;
@@ -9,21 +10,17 @@ import com.eeeab.eeeabsmobs.server.entity.mob.CrackinessEntity;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityGulingSentinel;
 import com.google.common.collect.ImmutableMap;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
 
 import java.util.Map;
 
-@OnlyIn(Dist.CLIENT)
-public class RenderGulingSentinel extends MobRenderer<EntityGulingSentinel, ModelGulingSentinel> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/guling/guling_sentinel.png");
-    private static final ResourceLocation GLOW_LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/guling/guling_sentinel_eyes.png");
-    private static final Map<CrackinessEntity.CrackinessType, ResourceLocation> RESOURCE_LOCATION_MAP = ImmutableMap.of(
-            CrackinessEntity.CrackinessType.HIGH, ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/guling/guling_sentinel_high.png"),
-            CrackinessEntity.CrackinessType.MEDIUM, ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/guling/guling_sentinel_medium.png"),
-            CrackinessEntity.CrackinessType.LOW, ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/guling/guling_sentinel_low.png")
+public class RenderGulingSentinel extends ModMobRenderer<EntityGulingSentinel, ModelGulingSentinel> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/guling/guling_sentinel.png");
+    private static final Identifier GLOW_LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/guling/guling_sentinel_eyes.png");
+    private static final Map<CrackinessEntity.CrackinessType, Identifier> RESOURCE_LOCATION_MAP = ImmutableMap.of(
+            CrackinessEntity.CrackinessType.HIGH, Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/guling/guling_sentinel_high.png"),
+            CrackinessEntity.CrackinessType.MEDIUM, Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/guling/guling_sentinel_medium.png"),
+            CrackinessEntity.CrackinessType.LOW, Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/guling/guling_sentinel_low.png")
     );
 
     public RenderGulingSentinel(EntityRendererProvider.Context context) {
@@ -33,13 +30,12 @@ public class RenderGulingSentinel extends MobRenderer<EntityGulingSentinel, Mode
     }
 
     @Override
-    protected float getFlipDegrees(EntityGulingSentinel entity) {
-        // 禁用死亡倒地翻转
+    protected float getFlipDegrees() {
         return 0;
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityGulingSentinel entity) {
+    public Identifier getTextureLocation(EEEABLivingRenderState<EntityGulingSentinel> state) {
         return TEXTURE;
     }
 }

@@ -9,22 +9,24 @@ import com.mojang.blaze3d.platform.Window;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 public class TipNotificationHandler {
     private static ModConfigHandler.TipNotification.DisplayMode currentMode = ModConfigHandler.TipNotification.DisplayMode.FADE_IN_OUT;
     private static ControlledAnimation alphaAControlled;
-    private static ResourceLocation icons;
+    private static Identifier icons;
     private static Component current;
     private static boolean isShowing = false;
     private static int level = 0;
     private static int targetY = 30;
 
     public static void init() {
-        icons = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/msg_levels.png");
+        icons = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/msg_levels.png");
         alphaAControlled = new ControlledAnimation(ModConfigHandler.CLIENT.tipNotification.displayDuration.get());
     }
 
@@ -42,7 +44,7 @@ public class TipNotificationHandler {
         alphaAControlled.increaseTimer();
     }
 
-    public static void renderOverlay(GuiGraphics guiGraphics, float partialTick) {
+    public static void renderOverlay(GuiGraphicsExtractor guiGraphics, float partialTick) {
         if (!ModConfigHandler.CLIENT.tipNotification.enabled.get()) return;
         if (current == null || !isShowing) return;
 
@@ -51,9 +53,7 @@ public class TipNotificationHandler {
         Window window = minecraft.getWindow();
 
         float alpha = getAlphaByMode(partialTick);
-        //if (alpha <= 0.001f) return;
-
-        //参数
+        // 参数
         int maxTextWidth = ModConfigHandler.CLIENT.tipNotification.textMaxWidth.get();
         int lineSpacing = ModConfigHandler.CLIENT.tipNotification.lineSpacing.get();
         float backgroundOpacity = ModConfigHandler.CLIENT.tipNotification.backgroundOpacity.get().floatValue();
@@ -70,26 +70,24 @@ public class TipNotificationHandler {
         int x = (screenWidth - totalWidth) / 2;
         int y = targetY;
 
-        //绘制背景
+        // 绘制背景
         int bgAlpha = (int) (backgroundOpacity * alpha * 255);
         if (bgAlpha > 0) {
             guiGraphics.fill(x, y, x + totalWidth, y + totalHeight, (bgAlpha << 24));
         }
 
-        //计算整体在背景框内的居中位置
+        // 计算整体在背景框内的居中位置
         int groupX = x + padding;
         int groupY = y + padding;
 
-        //绘制图标
+        // 绘制图标
         if (alpha > 0 && icons != null) {
             int iconX = groupX;
             int iconY = groupY + (contentHeight - iconSize) / 2;
-            guiGraphics.setColor(1F, 1F, 1F, alpha);
-            guiGraphics.blit(icons, iconX, iconY, 0, level * iconSize, iconSize, iconSize, 16, 48);
-            guiGraphics.setColor(1F, 1F, 1F, 1F);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, icons, iconX, iconY, 0.0F, (float) (level * iconSize), iconSize, iconSize, 16, 48, ARGB.colorFromFloat(alpha, 1F, 1F, 1F));
         }
 
-        //绘制多行文本
+        // 绘制多行文本
         if (alpha > 0 && bgAlpha > 0) {
             int textX = groupX + iconSize + iconSpacing;
             int textY = groupY + (contentHeight - textBlockHeight) / 2;
@@ -99,7 +97,7 @@ public class TipNotificationHandler {
         }
     }
 
-    public static void init(ResourceLocation location, int level) {
+    public static void init(Identifier location, int level) {
         if (!ModConfigHandler.CLIENT.tipNotification.enabled.get()) return;
         TipNotificationHandler.level = Mth.clamp(level, 0, 2);
         current = TranslateUtils.simpleText(location.getNamespace(), "popup.", location.getPath(), getTextStyle(), TranslateUtils.TIP_SUFFIX);

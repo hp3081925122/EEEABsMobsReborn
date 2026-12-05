@@ -8,15 +8,13 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.DamageTypeTagsProvider;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 
 //自定义伤害
 public class ModDamageTypeProvider extends DamageTypeTagsProvider {
-    public ModDamageTypeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> future, @Nullable ExistingFileHelper existingFileHelper) {
-        super(output, future, EEEABMobs.MOD_ID, existingFileHelper);
+    public ModDamageTypeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> future) {
+        super(output, future, EEEABMobs.MOD_ID);
     }
 
     @Override

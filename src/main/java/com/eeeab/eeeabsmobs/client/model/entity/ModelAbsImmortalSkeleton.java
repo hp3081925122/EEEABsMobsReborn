@@ -1,6 +1,7 @@
 package com.eeeab.eeeabsmobs.client.model.entity;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModLivingModel;
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.eeeab.animate.server.animation.Animation;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationCommon;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationImmortalSkeleton;
@@ -13,12 +14,9 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.world.item.CrossbowItem;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelAbsImmortalSkeleton extends ModHierarchicalModel<EntityAbsImmortalSkeleton> implements ArmedModel {
-    private final ModelPart root;
+public class ModelAbsImmortalSkeleton extends ModLivingModel<EntityAbsImmortalSkeleton> implements ArmedModel<EEEABLivingRenderState<EntityAbsImmortalSkeleton>> {
     private final ModelPart head;
     private final ModelPart upper;
     private final ModelPart rightArm;
@@ -27,7 +25,7 @@ public class ModelAbsImmortalSkeleton extends ModHierarchicalModel<EntityAbsImmo
     private final ModelPart leftLeg;
 
     public ModelAbsImmortalSkeleton(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
         this.upper = this.root.getChild("upper");
         this.head = this.upper.getChild("head");
         this.leftArm = this.upper.getChild("leftArm");
@@ -65,11 +63,6 @@ public class ModelAbsImmortalSkeleton extends ModHierarchicalModel<EntityAbsImmo
     }
 
     @Override
-    public ModelPart root() {
-        return this.root;
-    }
-
-    @Override
     public void setupAnim(EntityAbsImmortalSkeleton entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         lookAtTarget(netHeadYaw, headPitch, 1.0F, this.head);
@@ -89,7 +82,8 @@ public class ModelAbsImmortalSkeleton extends ModHierarchicalModel<EntityAbsImmo
             setStaticRotationAngle(rightArm, -85F, -10F, -10F);
             setStaticRotationAngle(leftArm, -75F, 25F, 10F);
         } else if (EntityAbsImmortalSkeleton.CROSSBOW_CHANGE_ANIMATION == animation) {
-            AnimationUtils.animateCrossbowCharge(this.rightArm, this.leftArm, entity, true);
+            float chargeDuration = CrossbowItem.getChargeDuration(entity.getUseItem(), entity);
+            AnimationUtils.animateCrossbowCharge(this.rightArm, this.leftArm, chargeDuration, entity.getTicksUsingItem(), true);
         } else if (EntityAbsImmortalSkeleton.CROSSBOW_HOLD_ANIMATION == animation) {
             AnimationUtils.animateCrossbowHold(this.rightArm, this.leftArm, this.head, true);
         }
@@ -127,7 +121,7 @@ public class ModelAbsImmortalSkeleton extends ModHierarchicalModel<EntityAbsImmo
 }
 
     @Override
-    public void translateToHand(HumanoidArm humanoidArm, PoseStack poseStack) {
+    public void translateToHand(EEEABLivingRenderState<EntityAbsImmortalSkeleton> state, HumanoidArm humanoidArm, PoseStack poseStack) {
         ModelPart model$part = humanoidArm == HumanoidArm.LEFT ? this.leftArm : this.rightArm;
         this.root.translateAndRotate(poseStack);
         this.upper.translateAndRotate(poseStack);

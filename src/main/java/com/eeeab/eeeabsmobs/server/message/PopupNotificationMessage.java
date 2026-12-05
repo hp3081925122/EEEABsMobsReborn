@@ -4,18 +4,18 @@ import com.eeeab.eeeabsmobs.EEEABMobs;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record PopupNotificationMessage(ResourceLocation id, int level) implements CustomPacketPayload {
-    public static final Type<PopupNotificationMessage> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "popup_notification"));
+public record PopupNotificationMessage(Identifier id, int level) implements CustomPacketPayload {
+    public static final Type<PopupNotificationMessage> TYPE = new Type<>(Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "popup_notification"));
     public static final StreamCodec<FriendlyByteBuf, PopupNotificationMessage> STREAM_CODEC = StreamCodec.of(
             (buf, msg) -> {
-                buf.writeResourceLocation(msg.id);
+                buf.writeIdentifier(msg.id);
                 buf.writeInt(msg.level);
             },
-            buf -> new PopupNotificationMessage(buf.readResourceLocation(), buf.readInt())
+            buf -> new PopupNotificationMessage(buf.readIdentifier(), buf.readInt())
     );
 
     @Override

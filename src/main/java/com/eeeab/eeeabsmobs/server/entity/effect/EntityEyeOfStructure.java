@@ -7,18 +7,22 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 //参考自: net.minecraft.world.entity.EyeOfEnder
@@ -47,7 +51,7 @@ public class EntityEyeOfStructure extends Entity implements ItemSupplier, IEntit
 
     @Override
     public boolean isCurrentlyGlowing() {
-        return this.level().isClientSide && !this.level().getBlockState(this.blockPosition().above()).isAir() || super.isCurrentlyGlowing();
+        return this.level().isClientSide() && !this.level().getBlockState(this.blockPosition().above()).isAir() || super.isCurrentlyGlowing();
     }
 
     private ItemStack getItemRaw() {
@@ -95,12 +99,12 @@ public class EntityEyeOfStructure extends Entity implements ItemSupplier, IEntit
     }
 
     @Override
-    public void lerpMotion(double px, double py, double pz) {
-        this.setDeltaMovement(px, py, pz);
+    public void lerpMotion(Vec3 movement) {
+        this.setDeltaMovement(movement);
         if (this.xRotO == 0.0F && this.yRotO == 0.0F) {
-            double d0 = Math.sqrt(px * px + pz * pz);
-            this.setYRot((float) (Mth.atan2(px, pz) * (double) (180F / (float) Math.PI)));
-            this.setXRot((float) (Mth.atan2(py, d0) * (double) (180F / (float) Math.PI)));
+            double d0 = movement.horizontalDistance();
+            this.setYRot((float) (Mth.atan2(movement.x, movement.z) * (double) (180F / (float) Math.PI)));
+            this.setXRot((float) (Mth.atan2(movement.y, d0) * (double) (180F / (float) Math.PI)));
             this.yRotO = this.getYRot();
             this.xRotO = this.getXRot();
         }
@@ -120,7 +124,7 @@ public class EntityEyeOfStructure extends Entity implements ItemSupplier, IEntit
         double d3 = vec3.horizontalDistance();
         this.setXRot(lerpRotation(this.xRotO, (float) (Mth.atan2(vec3.y, d3) * (double) (180F / (float) Math.PI))));
         this.setYRot(lerpRotation(this.yRotO, (float) (Mth.atan2(vec3.x, vec3.z) * (double) (180F / (float) Math.PI))));
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             double d4 = this.tx - d0;
             double d5 = this.tz - d2;
             float f = (float) Math.sqrt(d4 * d4 + d5 * d5);
@@ -150,10 +154,10 @@ public class EntityEyeOfStructure extends Entity implements ItemSupplier, IEntit
             this.level().addParticle(particle, d0 - vec3.x * 0.25D + this.random.nextDouble() * 0.6D - 0.3D, d1 - vec3.y * speed, d2 - vec3.z * 0.25D + this.random.nextDouble() * 0.6D - 0.3D, vec3.x, vec3.y, vec3.z);
         }
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.setPos(d0, d1, d2);
             ++this.life;
-            if (this.life > 80 && !this.level().isClientSide) {
+            if (this.life > 80 && !this.level().isClientSide()) {
                 this.playSound(SoundEvents.ENDER_EYE_DEATH, 1.0F, 1.0F);
                 this.level().broadcastEntityEvent(this, (byte) 5);
                 this.discard();
@@ -166,29 +170,30 @@ public class EntityEyeOfStructure extends Entity implements ItemSupplier, IEntit
 
     @Override
     public void handleEntityEvent(byte id) {
-        if (id == 5) {
-            ModParticleUtils.roundParticleOutburst(level(), 30, new ParticleOptions[]{new ItemParticleOption(ParticleTypes.ITEM, getItem())}, getX(), getY(), getZ(), 1);
+        if (id == 5 && !getItem().isEmpty()) {
+            ModParticleUtils.roundParticleOutburst(level(), 30, new ParticleOptions[]{new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(getItem()))}, getX(), getY(), getZ(), 1);
         }
         super.handleEntityEvent(id);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compoundTag) {
-        ItemStack itemstack = this.getItemRaw();
-        if (!itemstack.isEmpty()) {
-            compoundTag.put("Item", itemstack.save(this.registryAccess()));
-        }
-        compoundTag.putBoolean("CanConsumeItem", this.canConsumeItem);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
-        if (compoundTag.contains("Item", 10)) {
-            this.setItem(ItemStack.parse(this.registryAccess(), compoundTag.getCompound("Item")).orElse(ItemStack.EMPTY));
-        } else {
-            this.setItem(ItemStack.EMPTY);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        ItemStack itemstack = this.getItemRaw();
+        if (!itemstack.isEmpty()) {
+            output.store("Item", ItemStack.CODEC, itemstack);
         }
-        this.canConsumeItem = compoundTag.getBoolean("CanConsumeItem");
+        output.putBoolean("CanConsumeItem", this.canConsumeItem);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.setItem(input.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+        this.canConsumeItem = input.getBooleanOr("CanConsumeItem", false);
     }
 
     @Override

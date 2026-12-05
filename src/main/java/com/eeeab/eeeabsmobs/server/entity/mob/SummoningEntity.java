@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.server.entity.mob;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.Brain;
@@ -35,7 +36,8 @@ public interface SummoningEntity<T extends LivingEntity> {
     }
 
     default void shiftHatred(T entity, double radius) {
-        entity.level().getNearbyEntities(Mob.class, DEFAULT, entity, entity.getBoundingBox().inflate(radius))
+        if (!(entity.level() instanceof ServerLevel serverLevel)) return;
+        serverLevel.getNearbyEntities(Mob.class, DEFAULT, entity, entity.getBoundingBox().inflate(radius))
                 .stream().filter(mob -> mob != entity && mob != getOwner() && mob.isAlive() && mob.getTarget() == entity && !entity.isAlliedTo(mob))
                 .forEach(mob -> {
                     if (mob instanceof SummoningEntity<?> summoning) {

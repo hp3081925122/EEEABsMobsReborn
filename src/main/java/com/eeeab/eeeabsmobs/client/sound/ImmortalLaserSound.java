@@ -5,10 +5,7 @@ import com.eeeab.eeeabsmobs.server.init.SoundInit;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
 public class ImmortalLaserSound extends AbstractTickableSoundInstance {
     private final EntityImmortalLaser laser;
 

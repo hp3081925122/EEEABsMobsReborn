@@ -3,31 +3,36 @@ package com.eeeab.eeeabsmobs.client.particle.lib;
 import com.eeeab.eeeabsmobs.client.particle.lib.component.ParticleComponent;
 import com.eeeab.eeeabsmobs.client.particle.lib.component.RibbonComponent;
 import com.eeeab.eeeabsmobs.client.particle.lib.data.RibbonParticleData;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-//参考自: https://github.com/BobMowzie/MowziesMobs/blob/master/src/main/java/com/bobmowzie/mowziesmobs/client/particle/ParticleRibbon.java
-@OnlyIn(Dist.CLIENT)
+import java.util.List;
+
+// 参考自: https://github.com/BobMowzie/MowziesMobs/blob/master/src/main/java/com/bobmowzie/mowziesmobs/client/particle/ParticleRibbon.java
 public class ParticleRibbon extends AdvancedParticleBase {
     public Vec3[] positions;
     public Vec3[] prevPositions;
 
     public float texPanOffset;
 
-    protected ParticleRibbon(ClientLevel worldIn, double xCoordIn, double yCoordIn, double zCoordIn, double motionX, double motionY, double motionZ, ParticleRotation rotation, double scale, double r, double g, double b, double a, double drag, double duration, boolean emissive, int length, ParticleComponent[] components, SpriteSet spriteSet) {
-        super(worldIn, xCoordIn, yCoordIn, zCoordIn, motionX, motionY, motionZ, rotation, scale, r, g, b, a, drag, duration, emissive, false, components, spriteSet);
+    protected ParticleRibbon(ClientLevel worldIn, double xCoordIn, double yCoordIn, double zCoordIn,
+                             double motionX, double motionY, double motionZ, ParticleRotation rotation,
+                             double scale, double r, double g, double b, double a, double drag, double duration,
+                             boolean emissive, int length, ParticleComponent[] components,
+                             SpriteSet spriteSet, TextureAtlasSprite initialSprite) {
+        super(worldIn, xCoordIn, yCoordIn, zCoordIn, motionX, motionY, motionZ, rotation, scale, r, g, b, a, drag, duration, emissive, false, components, spriteSet, initialSprite);
         positions = new Vec3[length];
         prevPositions = new Vec3[length];
         if (positions.length >= 1) positions[0] = new Vec3(getPosX(), getPosY(), getPosZ());
@@ -35,14 +40,21 @@ public class ParticleRibbon extends AdvancedParticleBase {
     }
 
     @Override
+    public ParticleRenderType getGroup() {
+        return ParticleRibbonGroup.RIBBON_RENDER_TYPE;
+    }
+
+    @Override
     protected void updatePosition() {
         super.updatePosition();
     }
 
-    @Override
-    public void render(VertexConsumer buffer, Camera renderInfo, float partialTicks) {
+    /**
+     * 提取当前条带粒子各分段四边形，供 ParticleRibbonGroup 统一提交渲染
+     */
+    public void extractRibbonQuads(List<ParticleRibbonGroup.RibbonQuad> quads, Camera renderInfo, float partialTicks) {
         alpha = prevAlpha + (alpha - prevAlpha) * partialTicks;
-        if (alpha < 0.01) alpha = 0.01f;
+        if (alpha < 0.01F) alpha = 0.01F;
         rCol = prevRed + (red - prevRed) * partialTicks;
         gCol = prevGreen + (green - prevGreen) * partialTicks;
         bCol = prevBlue + (blue - prevBlue) * partialTicks;
@@ -52,7 +64,7 @@ public class ParticleRibbon extends AdvancedParticleBase {
             component.preRender(this, renderInfo, partialTicks);
         }
 
-        int j = this.getLightColor(partialTicks);
+        int j = this.getLightCoords(partialTicks);
 
         float r = rCol;
         float g = gCol;
@@ -66,8 +78,7 @@ public class ParticleRibbon extends AdvancedParticleBase {
         float prevScale = scale;
 
         for (ParticleComponent component : components) {
-            if (component instanceof RibbonComponent.PropertyOverLength) {
-                RibbonComponent.PropertyOverLength pOverLength = (RibbonComponent.PropertyOverLength) component;
+            if (component instanceof RibbonComponent.PropertyOverLength pOverLength) {
                 float value = pOverLength.evaluate(0);
                 if (pOverLength.getProperty() == RibbonComponent.PropertyOverLength.EnumRibbonProperty.SCALE) {
                     prevScale *= value;
@@ -84,19 +95,22 @@ public class ParticleRibbon extends AdvancedParticleBase {
         }
 
         Vec3 offsetDir = new Vec3(0, 0, 0);
+        Vec3 camPos = renderInfo.position();
+        Vec3 viewVec = new Vec3(renderInfo.forwardVector());
+
         for (int index = 0; index < positions.length - 1; index++) {
             if (positions[index] == null || positions[index + 1] == null) continue;
+            if (prevPositions[index] == null || prevPositions[index + 1] == null) continue;
 
             r = rCol;
             g = gCol;
             b = bCol;
+            a = alpha;
             scale = particleScale;
             float t = ((float) index + 1) / ((float) positions.length - 1);
-            float tPrev = ((float) index) / ((float) positions.length - 1);
 
             for (ParticleComponent component : components) {
-                if (component instanceof RibbonComponent.PropertyOverLength) {
-                    RibbonComponent.PropertyOverLength pOverLength = (RibbonComponent.PropertyOverLength) component;
+                if (component instanceof RibbonComponent.PropertyOverLength pOverLength) {
                     float value = pOverLength.evaluate(t);
                     if (pOverLength.getProperty() == RibbonComponent.PropertyOverLength.EnumRibbonProperty.SCALE) {
                         scale *= value;
@@ -112,14 +126,12 @@ public class ParticleRibbon extends AdvancedParticleBase {
                 }
             }
 
-            Vec3 Vector3d = renderInfo.getPosition();
-            Vec3 p1 = prevPositions[index].add(positions[index].subtract(prevPositions[index]).scale(partialTicks)).subtract(Vector3d);
-            Vec3 p2 = prevPositions[index + 1].add(positions[index + 1].subtract(prevPositions[index + 1]).scale(partialTicks)).subtract(Vector3d);
+            Vec3 p1 = prevPositions[index].add(positions[index].subtract(prevPositions[index]).scale(partialTicks)).subtract(camPos);
+            Vec3 p2 = prevPositions[index + 1].add(positions[index + 1].subtract(prevPositions[index + 1]).scale(partialTicks)).subtract(camPos);
 
             if (index == 0) {
                 Vec3 moveDir = p2.subtract(p1).normalize();
                 if (rotation instanceof ParticleRotation.FaceCamera) {
-                    Vec3 viewVec = new Vec3(renderInfo.getLookVector());
                     offsetDir = moveDir.cross(viewVec).normalize();
                 } else {
                     offsetDir = moveDir.cross(new Vec3(0, 1, 0)).normalize();
@@ -130,7 +142,6 @@ public class ParticleRibbon extends AdvancedParticleBase {
             Vec3[] aVector3d2 = new Vec3[]{offsetDir.scale(-1), offsetDir, null, null};
             Vec3 moveDir = p2.subtract(p1).normalize();
             if (rotation instanceof ParticleRotation.FaceCamera) {
-                Vec3 viewVec = new Vec3(renderInfo.getLookVector());
                 offsetDir = moveDir.cross(viewVec).normalize();
             } else {
                 offsetDir = moveDir.cross(new Vec3(0, 1, 0)).normalize();
@@ -140,37 +151,39 @@ public class ParticleRibbon extends AdvancedParticleBase {
             aVector3d2[3] = offsetDir.scale(-1);
 
             Vector4f[] vertices2 = new Vector4f[]{
-                    new Vector4f((float) aVector3d2[0].x, (float) aVector3d2[0].y, (float) aVector3d2[0].z, 1f),
-                    new Vector4f((float) aVector3d2[1].x, (float) aVector3d2[1].y, (float) aVector3d2[1].z, 1f),
-                    new Vector4f((float) aVector3d2[2].x, (float) aVector3d2[2].y, (float) aVector3d2[2].z, 1f),
-                    new Vector4f((float) aVector3d2[3].x, (float) aVector3d2[3].y, (float) aVector3d2[3].z, 1f)
+                    new Vector4f((float) aVector3d2[0].x, (float) aVector3d2[0].y, (float) aVector3d2[0].z, 1F),
+                    new Vector4f((float) aVector3d2[1].x, (float) aVector3d2[1].y, (float) aVector3d2[1].z, 1F),
+                    new Vector4f((float) aVector3d2[2].x, (float) aVector3d2[2].y, (float) aVector3d2[2].z, 1F),
+                    new Vector4f((float) aVector3d2[3].x, (float) aVector3d2[3].y, (float) aVector3d2[3].z, 1F)
             };
-            Matrix4f boxTranslate = (new Matrix4f()).translate((float) p1.x, (float) p1.y, (float) p1.z);
+            Matrix4f boxTranslate = new Matrix4f().translate((float) p1.x, (float) p1.y, (float) p1.z);
             vertices2[0].mul(boxTranslate);
             vertices2[1].mul(boxTranslate);
-            boxTranslate = (new Matrix4f()).translate((float) p2.x, (float) p2.y, (float) p2.z);
+            boxTranslate = new Matrix4f().translate((float) p2.x, (float) p2.y, (float) p2.z);
             vertices2[2].mul(boxTranslate);
             vertices2[3].mul(boxTranslate);
 
             float halfU = (getU1() - getU0()) / 2 + getU0();
-            float f = this.getU0() + texPanOffset;
-            float f1 = halfU + texPanOffset;
-            float f2 = this.getV0();
-            float f3 = this.getV1();
+            float u0 = this.getU0() + texPanOffset;
+            float u1 = halfU + texPanOffset;
+            float v0 = this.getV0();
+            float v1 = this.getV1();
 
-            buffer.addVertex(vertices2[0].x(), vertices2[0].y(), vertices2[0].z()).setUv(f1, f3).setColor(prevR, prevG, prevB, prevA).setLight(j);
-            buffer.addVertex(vertices2[1].x(), vertices2[1].y(), vertices2[1].z()).setUv(f1, f2).setColor(prevR, prevG, prevB, prevA).setLight(j);
-            buffer.addVertex(vertices2[2].x(), vertices2[2].y(), vertices2[2].z()).setUv(f, f2).setColor(r, g, b, a).setLight(j);
-            buffer.addVertex(vertices2[3].x(), vertices2[3].y(), vertices2[3].z()).setUv(f, f3).setColor(r, g, b, a).setLight(j);
+            quads.add(new ParticleRibbonGroup.RibbonQuad(
+                    vertices2[0].x(), vertices2[0].y(), vertices2[0].z(),
+                    vertices2[1].x(), vertices2[1].y(), vertices2[1].z(),
+                    vertices2[2].x(), vertices2[2].y(), vertices2[2].z(),
+                    vertices2[3].x(), vertices2[3].y(), vertices2[3].z(),
+                    u0, u1, v0, v1,
+                    prevR, prevG, prevB, prevA,
+                    r, g, b, a,
+                    j
+            ));
 
             prevR = r;
             prevG = g;
             prevB = b;
             prevA = a;
-        }
-
-        for (ParticleComponent component : components) {
-            component.postRender(this, buffer, renderInfo, partialTicks, j);
         }
     }
 
@@ -211,7 +224,6 @@ public class ParticleRibbon extends AdvancedParticleBase {
         return getV1();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static final class Factory implements ParticleProvider<RibbonParticleData> {
         private final SpriteSet spriteSet;
 
@@ -220,14 +232,19 @@ public class ParticleRibbon extends AdvancedParticleBase {
         }
 
         @Override
-        public Particle createParticle(RibbonParticleData typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-            ParticleRibbon particle;
-            if (typeIn.isAnimation()) {
-                particle = new ParticleRibbon(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, typeIn.getRotation(), typeIn.getScale(), typeIn.getRed(), typeIn.getGreen(), typeIn.getBlue(), typeIn.getAlpha(), typeIn.getAirDiffusionSpeed(), typeIn.getDuration(), typeIn.isEmissive(), typeIn.getLength(), typeIn.getComponents(), spriteSet);
+        public Particle createParticle(RibbonParticleData typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
+            boolean isAnimation = typeIn.isAnimation();
+            TextureAtlasSprite initialSprite = isAnimation ? spriteSet.first() : spriteSet.get(random);
+            ParticleRibbon particle = new ParticleRibbon(
+                    worldIn, x, y, z, xSpeed, ySpeed, zSpeed,
+                    typeIn.getRotation(), typeIn.getScale(),
+                    typeIn.getRed(), typeIn.getGreen(), typeIn.getBlue(), typeIn.getAlpha(),
+                    typeIn.getAirDiffusionSpeed(), typeIn.getDuration(),
+                    typeIn.isEmissive(), typeIn.getLength(), typeIn.getComponents(),
+                    isAnimation ? spriteSet : null, initialSprite
+            );
+            if (isAnimation) {
                 particle.setSpriteFromAge(spriteSet);
-            } else {
-                particle = new ParticleRibbon(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, typeIn.getRotation(), typeIn.getScale(), typeIn.getRed(), typeIn.getGreen(), typeIn.getBlue(), typeIn.getAlpha(), typeIn.getAirDiffusionSpeed(), typeIn.getDuration(), typeIn.isEmissive(), typeIn.getLength(), typeIn.getComponents(), null);
-                particle.pickSprite(spriteSet);
             }
             return particle;
         }
@@ -238,7 +255,7 @@ public class ParticleRibbon extends AdvancedParticleBase {
     }
 
     public static void spawnRibbon(Level world, ParticleType<? extends RibbonParticleData> particle, int length, double x, double y, double z, double motionX, double motionY, double motionZ, boolean faceCamera, double yaw, double pitch, double roll, double scale, double r, double g, double b, double a, double drag, double duration, boolean emissive, ParticleComponent[] components, boolean isAnimation) {
-        ParticleRotation rotation = faceCamera ? new ParticleRotation.FaceCamera((float) 0) : new ParticleRotation.EulerAngles((float) yaw, (float) pitch, (float) roll);
+        ParticleRotation rotation = faceCamera ? new ParticleRotation.FaceCamera(0) : new ParticleRotation.EulerAngles((float) yaw, (float) pitch, (float) roll);
         world.addParticle(new RibbonParticleData(particle, rotation, scale, r, g, b, a, drag, duration, emissive, length, components, isAnimation), x, y, z, motionX, motionY, motionZ);
     }
 }

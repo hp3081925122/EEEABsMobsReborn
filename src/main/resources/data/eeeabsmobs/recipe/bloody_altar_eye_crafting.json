@@ -6,24 +6,12 @@
     "#G#"
   ],
   "key": {
-    "#": {
-      "item": "minecraft:blackstone"
-    },
-    "I": {
-      "item": "minecraft:ender_eye"
-    },
-    "B": {
-      "item": "minecraft:bone"
-    },
-    "R": {
-      "item": "minecraft:rotten_flesh"
-    },
-    "S": {
-      "item": "minecraft:spider_eye"
-    },
-    "G": {
-      "item": "minecraft:gunpowder"
-    }
+    "#": "minecraft:blackstone",
+    "I": "minecraft:ender_eye",
+    "B": "minecraft:bone",
+    "R": "minecraft:rotten_flesh",
+    "S": "minecraft:spider_eye",
+    "G": "minecraft:gunpowder"
   },
   "result": {
     "count": 1,

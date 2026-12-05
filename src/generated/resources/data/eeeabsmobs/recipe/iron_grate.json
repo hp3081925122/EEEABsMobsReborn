@@ -2,16 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "minecraft:iron_bars"
-    }
+    "#": "minecraft:iron_bars"
   },
   "pattern": [
     "###",
     "###"
   ],
   "result": {
-    "count": 1,
     "id": "eeeabsmobs:iron_grate"
   }
 }

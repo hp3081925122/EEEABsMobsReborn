@@ -2,17 +2,13 @@ package com.eeeab.animate.client.animation;
 
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
-@OnlyIn(Dist.CLIENT)
 public record AnimationChannel(AnimationChannel.Target target, Keyframe... keyframes) {
    public interface Interpolation {
       Vector3f apply(Vector3f pAnimationVecCache, float pKeyframeDelta, Keyframe[] pKeyframes, int pCurrentKeyframeIdx, int pNextKeyframeIdx, float pScale);
    }
 
-   @OnlyIn(Dist.CLIENT)
    public static class Interpolations {
       public static final AnimationChannel.Interpolation LINEAR = (p_253292_, p_253293_, p_253294_, p_253295_, p_253296_, p_253297_) -> {
          Vector3f vector3f = p_253294_[p_253295_].target();
@@ -29,12 +25,10 @@ public record AnimationChannel(AnimationChannel.Target target, Keyframe... keyfr
       };
    }
 
-   @OnlyIn(Dist.CLIENT)
    public interface Target {
       void apply(ModelPart pModelPart, Vector3f pAnimationVector);
    }
 
-   @OnlyIn(Dist.CLIENT)
    public static class Targets {
       public static final AnimationChannel.Target POSITION = ModelPart::offsetPos;
       public static final AnimationChannel.Target ROTATION = ModelPart::offsetRotation;

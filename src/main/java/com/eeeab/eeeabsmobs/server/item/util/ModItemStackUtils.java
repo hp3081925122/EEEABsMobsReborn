@@ -36,7 +36,7 @@ public class ModItemStackUtils {
             putNBT(itemStack, keyName, new CompoundTag());
             return new CompoundTag();
         }
-        return root.getCompound(keyName);
+        return root.getCompoundOrEmpty(keyName);
     }
 
     /**

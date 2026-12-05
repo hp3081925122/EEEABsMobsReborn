@@ -9,12 +9,12 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class PotionInit {
-    private static final DeferredRegister<Potion> POTION = DeferredRegister.create(Registries.POTION, EEEABMobs.MOD_ID);
+    public static final DeferredRegister<Potion> POTIONS = DeferredRegister.create(Registries.POTION, EEEABMobs.MOD_ID);
 
-    public static final DeferredHolder<Potion, Potion> FRENZY_POTION = POTION.register("frenzy_potion",
-            () -> new Potion(new MobEffectInstance(EffectInit.FRENZY_EFFECT, 1800, 4)));
+    public static final DeferredHolder<Potion, Potion> FRENZY_POTION = POTIONS.register("frenzy_potion",
+            () -> new Potion("frenzy_potion", new MobEffectInstance(EffectInit.FRENZY_EFFECT, 1800, 4)));
 
     public static void register(IEventBus bus) {
-        POTION.register(bus);
+        POTIONS.register(bus);
     }
 }

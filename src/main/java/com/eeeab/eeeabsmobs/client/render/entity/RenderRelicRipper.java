@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.client.render.entity;
 
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.eeeab.animate.client.util.ModelPartUtils;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.client.model.entity.ModelRelicRipper;
@@ -7,17 +8,14 @@ import com.eeeab.eeeabsmobs.client.model.util.ModModelLayer;
 import com.eeeab.eeeabsmobs.client.render.layer.LayerGlow;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityRelicRipper;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.resources.Identifier;
 
-@OnlyIn(Dist.CLIENT)
-public class RenderRelicRipper extends MobRenderer<EntityRelicRipper, ModelRelicRipper> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_ripper.png");
-    private static final ResourceLocation GLOW_LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_ripper_glow.png");
+public class RenderRelicRipper extends ModMobRenderer<EntityRelicRipper, ModelRelicRipper> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_ripper.png");
+    private static final Identifier GLOW_LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_ripper_glow.png");
     private static final String[] SAW = new String[]{"upper", "rightArm", "rightArmJoint", "rightHand", "sawJoint", "saw"};
 
     public RenderRelicRipper(EntityRendererProvider.Context context) {
@@ -27,24 +25,26 @@ public class RenderRelicRipper extends MobRenderer<EntityRelicRipper, ModelRelic
     }
 
     @Override
-    protected void scale(EntityRelicRipper entity, PoseStack matrixStack, float partialTickTime) {
+    protected void scale(EEEABLivingRenderState<EntityRelicRipper> state, PoseStack matrixStack) {
         matrixStack.scale(0.95F, 0.95F, 0.95F);
     }
 
     @Override
-    protected float getFlipDegrees(EntityRelicRipper entity) {
-        return 0;//获取死亡翻转角度
+    protected float getFlipDegrees() {
+        return 0;
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityRelicRipper corpse) {
+    public Identifier getTextureLocation(EEEABLivingRenderState<EntityRelicRipper> state) {
         return TEXTURE;
     }
 
     @Override
-    public void render(EntityRelicRipper entity, float entityYaw, float partialTicks, PoseStack matrixStack, MultiBufferSource buffer, int packedLight) {
-        super.render(entity, entityYaw, partialTicks, matrixStack, buffer, packedLight);
-        if (!entity.isNoAnimation()) {
+    public void submit(EEEABLivingRenderState<EntityRelicRipper> state, PoseStack matrixStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        super.submit(state, matrixStack, collector, camera);
+        EntityRelicRipper entity = state.entity;
+        if (entity != null && !entity.isNoAnimation()) {
+            this.model.setupAnim(state);
             entity.saw = ModelPartUtils.getWorldPosition(entity, entity.yBodyRot, this.model.root(), SAW);
         }
     }

@@ -1,21 +1,19 @@
 package com.eeeab.eeeabsmobs.client.model.entity.effect;
 
+import com.eeeab.animate.client.model.ModEntityModel;
 import com.eeeab.eeeabsmobs.server.entity.effect.projectile.EntityBloodBall;
-import com.eeeab.animate.client.model.ModHierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelBloodBall extends ModHierarchicalModel<EntityBloodBall> {
+public class ModelBloodBall extends ModEntityModel<EntityBloodBall> {
     public final ModelPart ball_1;
     public final ModelPart ball_2;
     public final ModelPart ball_3;
 
     public ModelBloodBall(ModelPart root) {
-        this.ball_1 = root.getChild("ball_1");
+        super(root.getChild("ball_1"));
+        this.ball_1 = this.root;
         this.ball_2 = root.getChild("ball_2");
         this.ball_3 = root.getChild("ball_3");
     }
@@ -30,10 +28,6 @@ public class ModelBloodBall extends ModHierarchicalModel<EntityBloodBall> {
     }
 
     @Override
-    public ModelPart root() {
-        return this.ball_1;
-    }
-
     public void setupAnim(EntityBloodBall bloodBall, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.ball_1.yRot = toRadians(netHeadYaw);
         this.ball_1.xRot = toRadians(headPitch);

@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-05T11:42:12.8437376	Registries
+// 26.1.2	2026-12-05T16:10:35.5876886	Registries
 e7cf9d7f2a3d1bd79189284d0149339791ddffc3 data/eeeabsmobs/damage_type/bypass_armor.json
 b1f3756925e744a88910abed7e73949ce1a5c732 data/eeeabsmobs/damage_type/bypass_iframe.json
 d84c9f6013deb638d2aa4994cea784fc866bcc16 data/eeeabsmobs/damage_type/bypass_shield.json
@@ -7,7 +7,7 @@ d84c9f6013deb638d2aa4994cea784fc866bcc16 data/eeeabsmobs/damage_type/bypass_shie
 2d55b8c3ccc7078dfcb09cdfcc06dc248c2ecb45 data/eeeabsmobs/damage_type/overload_explode.json
 c10fc14f27ae51631407269f245b339b66f72a97 data/eeeabsmobs/damage_type/surge.json
 3783eac999acc0f9cb6b3b988cb53c8d4a7745ef data/eeeabsmobs/neoforge/biome_modifier/add_ancient_boundary_stone.json
-c3c9ce5adf3c1c79d0913840c674d57d7ed937f1 data/eeeabsmobs/worldgen/configured_feature/blighted_oak.json
+5fb0e954afd8750937a213071888023d0d8298f1 data/eeeabsmobs/worldgen/configured_feature/blighted_oak.json
 79a533433e10eec7cbd43ae868dd8c421feca3a2 data/eeeabsmobs/worldgen/configured_feature/ore_ancient_boundary_stone.json
 d4af423b1407c3d8db84ba3e5fcc3ad8fb0be4cb data/eeeabsmobs/worldgen/placed_feature/ancient_boundary_stone_checked.json
 043f3f348d236265f3909e35d40482dc5c08d55c data/eeeabsmobs/worldgen/placed_feature/blighted_oak_checked.json

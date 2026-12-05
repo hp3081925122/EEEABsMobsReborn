@@ -1,6 +1,6 @@
 package com.eeeab.eeeabsmobs.client.model.entity;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModLivingModel;
 import com.eeeab.animate.server.animation.Animation;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationGulingSentinel;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityGulingSentinel;
@@ -8,12 +8,8 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelGulingSentinel extends ModHierarchicalModel<EntityGulingSentinel> {
-    private final ModelPart root;
+public class ModelGulingSentinel extends ModLivingModel<EntityGulingSentinel> {
     private final ModelPart core;
     private final ModelPart upper;
     private final ModelPart block4;
@@ -27,7 +23,7 @@ public class ModelGulingSentinel extends ModHierarchicalModel<EntityGulingSentin
     private final ModelPart block5;
 
     public ModelGulingSentinel(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
         this.core = this.root.getChild("core");
         this.upper = this.root.getChild("upper");
         this.block4 = this.upper.getChild("block4");
@@ -57,11 +53,6 @@ public class ModelGulingSentinel extends ModHierarchicalModel<EntityGulingSentin
         lower.addOrReplaceChild("block6", CubeListBuilder.create().texOffs(0, 37).addBox(-4.0F, -4.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offset(-4.0F, 0.0F, 4.0F));
         lower.addOrReplaceChild("block5", CubeListBuilder.create().texOffs(0, 37).mirror().addBox(-4.0F, -4.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(4.0F, 0.0F, 4.0F));
         return LayerDefinition.create(meshdefinition, 32, 128);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override

@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "eeeabsmobs:ghost_warrior"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "eeeabsmobs:ghost_warrior"
+      }
+    ]
+  }
+}

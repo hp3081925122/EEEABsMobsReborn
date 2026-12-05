@@ -6,9 +6,7 @@
     "###"
   ],
   "key": {
-    "#": {
-      "item": "eeeabsmobs:ghost_steel_ingot"
-    }
+    "#": "eeeabsmobs:ghost_steel_ingot"
   },
   "result": {
     "id": "eeeabsmobs:ghost_steel_block"

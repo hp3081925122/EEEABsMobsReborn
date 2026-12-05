@@ -1,6 +1,6 @@
 package com.eeeab.eeeabsmobs.client.model.entity;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModLivingModel;
 import com.eeeab.animate.server.animation.Animation;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationNamelessGuardian;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationNamelessGuardian2;
@@ -9,12 +9,8 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelNamelessGuardian extends ModHierarchicalModel<EntityNamelessGuardian> {
-    private final ModelPart root;
+public class ModelNamelessGuardian extends ModLivingModel<EntityNamelessGuardian> {
     private final ModelPart head;
     private final ModelPart rightArm;
     private final ModelPart body;
@@ -26,7 +22,7 @@ public class ModelNamelessGuardian extends ModHierarchicalModel<EntityNamelessGu
     private final ModelPart upper;
 
     public ModelNamelessGuardian(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
         this.upper = this.root.getChild("upper");
         ModelPart lower = this.root.getChild("lower");
         this.head = this.upper.getChild("head");
@@ -92,11 +88,6 @@ public class ModelNamelessGuardian extends ModHierarchicalModel<EntityNamelessGu
         PartDefinition cube_r17 = leftLegUnder.addOrReplaceChild("cube_r17", CubeListBuilder.create().texOffs(74, 38).mirror().addBox(-5.4574F, -3.0F, -9.2554F, 11.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)).mirror(false)
                 .texOffs(142, 86).mirror().addBox(-5.8297F, -15.0F, -6.1703F, 12.0F, 15.0F, 12.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offsetAndRotation(0.3488F, 15.3143F, 1.0159F, 0.1309F, 0.0F, 0.0F));
         return LayerDefinition.create(meshdefinition, 256, 256);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override

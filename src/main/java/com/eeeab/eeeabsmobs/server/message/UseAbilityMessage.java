@@ -6,7 +6,7 @@ import com.eeeab.eeeabsmobs.server.handler.CapabilityHandler;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 public record UseAbilityMessage(int entityID, int index) implements CustomPacketPayload {
-    public static final Type<UseAbilityMessage> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "use_ability"));
+    public static final Type<UseAbilityMessage> TYPE = new Type<>(Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "use_ability"));
     public static final StreamCodec<FriendlyByteBuf, UseAbilityMessage> STREAM_CODEC = StreamCodec.of(
             (buf, msg) -> {
                 buf.writeVarInt(msg.entityID);

@@ -15,11 +15,11 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -27,6 +27,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ClipContext;
@@ -37,21 +38,21 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 
-import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 public class ItemGuardianAxe extends AxeItem implements ConfigurableItem, IUnbreakableItem {
-    private static final ResourceLocation KNOCKBACK_RESISTANCE_ID = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guardian_axe_knockback_resistance");
-    private static final ResourceLocation SWEEPING_DAMAGE_RATIO_ID = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guardian_axe_sweeping_damage_ratio");
+    private static final Identifier KNOCKBACK_RESISTANCE_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guardian_axe_knockback_resistance");
+    private static final Identifier SWEEPING_DAMAGE_RATIO_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guardian_axe_sweeping_damage_ratio");
     private ItemAttributeModifiers defaultModifiers;
 
-    public ItemGuardianAxe(Tier tier, Properties properties) {
-        super(tier, properties);
+    public ItemGuardianAxe(ToolMaterial material, Properties properties) {
+        super(material, 6.0F, -3.1F, properties);
         this.defaultModifiers = this.creatAttributesFromConfig();
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
         BlockHitResult result = getPlayerPOVHitResult(level, player, ClipContext.Fluid.NONE);
         if (Objects.equals(hand, InteractionHand.MAIN_HAND) && HitResult.Type.BLOCK == result.getType() && Direction.UP == result.getDirection()) {
@@ -71,7 +72,7 @@ public class ItemGuardianAxe extends AxeItem implements ConfigurableItem, IUnbre
                 z = blockPos.getZ();
             }
             ModParticleUtils.roundParticleOutburst(player.level(), 40, new ParticleOptions[]{ParticleTypes.SOUL_FIRE_FLAME}, x, y, z, 0.3F);
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 Vec3 lookAngle = player.getLookAngle();
                 Vec3[] vec3s = new Vec3[]{lookAngle.yRot(0.5F), lookAngle, lookAngle.yRot(-0.5F)};
                 Vec3 point = ModEntityUtils.checkSummonEntityPoint(player, player.getX(), player.getZ(), y - 5, y);
@@ -85,10 +86,10 @@ public class ItemGuardianAxe extends AxeItem implements ConfigurableItem, IUnbre
                     player.level().addFreshEntity(blade);
                 }
             }
-            player.getCooldowns().addCooldown(this, (int) (ModConfigHandler.COMMON.items.doomboltAxeConfig.get() * 20));
-            return InteractionResultHolder.sidedSuccess(itemStack, level.isClientSide);
+            player.getCooldowns().addCooldown(itemStack, (int) (ModConfigHandler.COMMON.items.doomboltAxeConfig.get() * 20));
+            return InteractionResult.SUCCESS;
         }
-        return InteractionResultHolder.fail(itemStack);
+        return InteractionResult.FAIL;
     }
 
     @Override
@@ -97,29 +98,29 @@ public class ItemGuardianAxe extends AxeItem implements ConfigurableItem, IUnbre
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.NONE;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.NONE;
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack itemStack, LivingEntity hitEntity, LivingEntity livingEntity) {
-        if (!hitEntity.level().isClientSide) {
+    public void hurtEnemy(ItemStack itemStack, LivingEntity hitEntity, LivingEntity livingEntity) {
+        if (!hitEntity.level().isClientSide()) {
             hitEntity.playSound(SoundInit.GIANT_AXE_HIT.get(), 1F, 0.2F);
         }
-        return super.hurtEnemy(itemStack, hitEntity, livingEntity);
+        super.hurtEnemy(itemStack, hitEntity, livingEntity);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
-        super.appendHoverText(stack, context, tooltip, flagIn);
-        if (TranslateUtils.SHOW_ITEM_CD) tooltip.add(TranslateUtils.itemCoolTime(ModConfigHandler.COMMON.items.doomboltAxeConfig.get()));
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
+        super.appendHoverText(stack, context, display, tooltip, flagIn);
+        if (TranslateUtils.SHOW_ITEM_CD) tooltip.accept(TranslateUtils.itemCoolTime(ModConfigHandler.COMMON.items.doomboltAxeConfig.get()));
         // 对应原版横扫之刃 1 级公式：1 - 1 / (level + 1) = 50%
         int i = (int) ((1.0F - 1.0F / (1 + 1)) * 100);
-        tooltip.addAll(TranslateUtils.complexText(TranslateUtils.ITEM_PREFIX, 2, ChatFormatting.GRAY, this.getDescriptionId(), Component.literal(i > 0 ? i + "%" : "1.0").withStyle(ChatFormatting.YELLOW)));
+        TranslateUtils.complexText(TranslateUtils.ITEM_PREFIX, 2, ChatFormatting.GRAY, this.getDescriptionId(), Component.literal(i > 0 ? i + "%" : "1.0").withStyle(ChatFormatting.YELLOW)).forEach(tooltip);
     }
 
     @Override
-    public int getEnchantmentLevel(ItemStack stack, Holder<Enchantment> enchantment) {
+    public int getEnchantmentLevel(ItemInstance stack, Holder<Enchantment> enchantment) {
         if (enchantment.is(Enchantments.SWEEPING_EDGE)) {
             return Math.max(1, super.getEnchantmentLevel(stack, enchantment));
         }
@@ -127,7 +128,7 @@ public class ItemGuardianAxe extends AxeItem implements ConfigurableItem, IUnbre
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility itemAbility) {
         return ItemAbilities.SWORD_SWEEP == itemAbility || super.canPerformAction(stack, itemAbility);
     }
 

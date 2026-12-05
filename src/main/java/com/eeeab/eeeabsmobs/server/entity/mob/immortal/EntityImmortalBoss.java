@@ -56,7 +56,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -85,19 +84,20 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -169,7 +169,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     private static final int TIME_UNTIL_TELEPORT = 450;
     private final float MAX_COUNTERATTACK_DAMAGE_AMOUNT_THRESHOLD = getMaxHealth() * 0.075F;
     private final float MAX_CUMULATIVE_COUNTERATTACK_DAMAGE_THRESHOLD = getMaxHealth() * 0.1F;
-    private static final Predicate<LivingEntity> TARGET_CONDITIONS = entity -> entity.isAlive() && !entity.getType().is(ModTagKey.IMMORTAL_IGNORE_HUNT_TARGETS) && entity.isAttackable() && (entity instanceof Enemy || entity instanceof NeutralMob || (entity instanceof Player player && !player.isCreative() && !player.isSpectator()));
+    private static final Predicate<LivingEntity> TARGET_CONDITIONS = entity -> entity.isAlive() && !entity.getType().builtInRegistryHolder().is(ModTagKey.IMMORTAL_IGNORE_HUNT_TARGETS) && entity.isAttackable() && (entity instanceof Enemy || entity instanceof NeutralMob || (entity instanceof Player player && !player.isCreative() && !player.isSpectator()));
     private static final float[][] BLOCK_OFFSETS = {{-0.75F, -0.75F}, {-0.75F, 0.75F}, {0.75F, 0.75F}, {0.75F, -0.75F}};
     private static final ParticleComponent[] ATTRACT_COMPONENT = {new PropertyControl(EnumParticleProperty.RED, AnimData.startAndEnd(0.3F, 0.56F), false), new PropertyControl(EnumParticleProperty.GREEN, AnimData.startAndEnd(0.388F, 0.85F), false), new PropertyControl(EnumParticleProperty.BLUE, AnimData.startAndEnd(0.55F, 0.98F), false),};
     private static final EntityDataAccessor<Byte> DATA_STAGE = SynchedEntityData.defineId(EntityImmortalBoss.class, EntityDataSerializers.BYTE);
@@ -187,7 +187,6 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     private int unableAttackTickCount;
     private int universalCDTime;
     private boolean shouldBlock;
-    @OnlyIn(Dist.CLIENT)
     public Vec3[] hand;//0:left 1:right
     private boolean LRFlag;//T:left F:right
     private Vec3 lPreHandPos = Vec3.ZERO;
@@ -217,15 +216,15 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
         this.clearRedundantAnimationsOnDeath = true;
         this.setPathfindingMalus(PathType.LAVA, 0.0F);
         this.setPathfindingMalus(PathType.WATER, 0.0F);
-        this.setPathfindingMalus(PathType.DAMAGE_OTHER, 8.0F);
+        this.setPathfindingMalus(PathType.DAMAGING, 8.0F);
         this.setPathfindingMalus(PathType.POWDER_SNOW, 8.0F);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0.0F);
-        this.setPathfindingMalus(PathType.DANGER_FIRE, 0.0F);
+        this.setPathfindingMalus(PathType.FIRE, 0.0F);
+        this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 0.0F);
         this.setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0.0F);
         this.damageAdaptation = new DamageAdaptation(ModConfigHandler.COMMON.mobs.immortals.immortal.adaptConfig);
         this.smashDerivedSkillProb = new TickBasedProbabilityBooster(0F, 0.2F, 1F);
         this.hardpunchDerivedSkillProb = new TickBasedProbabilityBooster(0F, 0.05F, 1F);
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             this.hand = new Vec3[]{new Vec3(0, 0, 0), new Vec3(0, 0, 0)};
         }
     }
@@ -332,15 +331,15 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     @Override
-    public void kill() {
+    public void kill(ServerLevel level) {
         if (StackTraceUtils.isNotMinecraftOrMyModInvoking()) return;
-        super.kill();
+        super.kill(level);
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource damageSource) {
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
         Animation animation = this.getAnimation();
-        return !this.isActive() || ((animation == SWITCH_STAGE_ANIMATION || animation == TELEPORT_ANIMATION || animation == POUNCE_HOLD_ANIMATION || animation == ARMBLOCK_COUNTERATTACK_ANIMATION) || super.isInvulnerableTo(damageSource));
+        return !this.isActive() || ((animation == SWITCH_STAGE_ANIMATION || animation == TELEPORT_ANIMATION || animation == POUNCE_HOLD_ANIMATION || animation == ARMBLOCK_COUNTERATTACK_ANIMATION) || super.isInvulnerableTo(level, damageSource));
     }
 
     @Override
@@ -349,7 +348,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     @Override
-    protected boolean isAffectedByFluids() {
+    public boolean isAffectedByFluids() {
         return false;
     }
 
@@ -395,7 +394,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
 
     @Override
     protected void onAnimationStart(Animation animation) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (animation == ARMBLOCK_COUNTERATTACK_ANIMATION) {
                 this.blockingHurtCount = 0;
             }
@@ -411,7 +410,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
 
     @Override
     protected void onAnimationFinish(Animation animation) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (this.isSwitching()) this.setHealth(this.getMaxHealth());
             if (animation == ARMBLOCK_END_ANIMATION) {
                 this.blockingHurtCount = 0;
@@ -431,7 +430,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     protected void registerGoals() {
         this.targetSelector.addGoal(1, new HighestThreatTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, TARGET_CONDITIONS));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, (entity, level) -> TARGET_CONDITIONS.test(entity)));
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7D) {
             @Override
             public boolean canUse() {
@@ -496,8 +495,8 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         LivingEntity target = this.getTarget();
         if (this.isSwitching()) this.heal(this.getMaxHealth() / SWITCH_STAGE_ANIMATION.getDuration());
         boolean canAttack = target != null && !this.isSwitching() && this.universalCDTime <= 0;
@@ -520,7 +519,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (this.universalCDTime > 0) this.universalCDTime--;
             if (!this.inBlocking() && this.timeUntilBlock > 0) this.timeUntilBlock--;
             if (!this.inBlocking() && this.tickCount % 20 == 0 && this.hurtTime <= 0) this.hurtCount = 0;
@@ -556,11 +555,16 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (this.level().isClientSide) {
-            if (this.inBlocking()) this.hurtTime = 0;
+    public boolean hurtClient(DamageSource source) {
+        if (this.inBlocking()) {
+            this.hurtTime = 0;
             return false;
         }
+        return super.hurtClient(source);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         this.hurtCount++;
         this.lastDamageSource = source;
         Entity entity = source.getEntity();
@@ -618,7 +622,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
                 this.playSound(SoundInit.IMMORTAL_BLOCKING.get(), 1F, this.getVoicePitch() + pitch - 0.2F);
                 this.level().broadcastEntityEvent(this, (byte) 5);
                 this.invulnerableTime /= 2;
-                super.hurt(source, Math.min(damage * 0.1F, getHealth() * 0.025F));
+                super.hurtServer(level, source, Math.min(damage * 0.1F, getHealth() * 0.025F));
                 return false;
             }
         }
@@ -628,7 +632,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
             if (this.getAnimation() == UNLEASH_ENERGY_ANIMATION) {
                 damage = Math.min(damage * 0.1F, getHealth() * 0.025F);
             }
-            boolean flag = super.hurt(source, damage);
+            boolean flag = super.hurtServer(level, source, damage);
             if (flag) {
                 this.stunCheck(source, originalDamage);
             }
@@ -646,7 +650,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
 
     @Override
     public void setHealth(float health) {
-        if (!this.level().isClientSide && health < this.getHealth()) {
+        if (!this.level().isClientSide() && health < this.getHealth()) {
             if (this.isSwitching()) return;
             if (this.getAnimation() != STUN_ANIMATION) {
                 float nowHealth = this.getHealth();
@@ -693,25 +697,23 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
         if (this.isSwitching()) {
             this.setHoldKatana(this.getStage().holdKatana);
             this.setHealth(this.getMaxHealth());
         }
-        compound.putByte("bossStage", this.getStage().id);
-        compound.putBoolean("isActive", this.isActive());
-        //compound.putBoolean("isAlwaysActive", this.isAlwaysActive());
-        compound.putBoolean("holdKatana", this.isHoldKatana());
+        output.putByte("bossStage", this.getStage().id);
+        output.putBoolean("isActive", this.isActive());
+        output.putBoolean("holdKatana", this.isHoldKatana());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        this.entityData.set(DATA_STAGE, compound.getByte("bossStage"));
-        this.setActive(compound.getBoolean("isActive"));
-        //this.setAlwaysActive(compound.getBoolean("isAlwaysActive"));
-        this.setHoldKatana(compound.getBoolean("holdKatana"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.entityData.set(DATA_STAGE, input.getByteOr("bossStage", ImmortalStage.STAGE1.id));
+        this.setActive(input.getBooleanOr("isActive", false));
+        this.setHoldKatana(input.getBooleanOr("holdKatana", ImmortalStage.STAGE1.holdKatana));
     }
 
     @Override
@@ -736,17 +738,17 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
 
     @Nullable
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
         this.LRFlag = worldIn.getRandom().nextBoolean();
         //this.setActive(false);
         return spawnDataIn;
     }
 
     @Override
-    public boolean killedEntity(ServerLevel level, LivingEntity entity) {
+    public boolean killedEntity(ServerLevel level, LivingEntity entity, DamageSource source) {
         float maxHealth = this.getMaxHealth();
         this.heal(Math.min(entity.getMaxHealth() * 0.05F + maxHealth * 0.025F, maxHealth * 0.1F));
-        return super.killedEntity(level, entity);
+        return super.killedEntity(level, entity, source);
     }
 
     private static KeyframeManager<EntityImmortalBoss> setupAnimations() {
@@ -785,7 +787,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
                 float width = entity.getBbWidth() / 2;
                 entity.doShakeGroundEffect(9, 2.4F, width, 0.5F, 0.91F, false, false);
                 entity.doShakeGroundEffect(9, 2.4F, width, 0.5F, 0.91F, true, false);
-            } else if (entity.level().isClientSide && tick == 21) {
+            } else if (entity.level().isClientSide() && tick == 21) {
                 Vec3 pos = entity.getPosOffset(false, 2.4F, 0F, 0.2F);
                 //ParticleDust.DustData particle = new ParticleDust.DustData(ParticleInit.DUST.get(), 35f, 28, ParticleDust.EnumDustBehavior.GROW, 0.952F);
                 //ModParticleUtils.annularParticleOutburst(entity.level(), 12, particle, pos.x, pos.y, pos.z, 1.75F, 0.5F, 126F, 2F, entity.getYRot());
@@ -796,13 +798,13 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
         builder.forAnimation(POUNCE_PRE_ANIMATION).atTick(5, (entity, animation, tick) -> entity.doImmortalMagicMatrixEffect(MagicCircleType.SPEED, 5, 2.5F, 0.4F, 8F));
         builder.forAnimation(POUNCE_SMASH_ANIMATION).inRange(8, 11, (entity, animation, tick) -> {
             entity.doTrailEffect(animation, tick == 8, tick > 8, true);
-            if (tick < 10 && entity.level().isClientSide && entity.getDeltaMovement().horizontalDistanceSqr() > 0.1) {
+            if (tick < 10 && entity.level().isClientSide() && entity.getDeltaMovement().horizontalDistanceSqr() > 0.1) {
                 ModParticleUtils.blockParticleDirectionality(entity.level(), entity.getX(), entity.getY() - 0.1, entity.getZ(), Math.toRadians(entity.getYRot()), 10, BLOCK_OFFSETS, 5F);
             } else if (tick == 10) entity.doShakeGroundEffect(15, 3.7F, 0F, 0.58F, 0.93F, false, true);
         });
         builder.forAnimation(POUNCE_PICK_ANIMATION).inRange(1, 11, (entity, animation, tick) -> {
             entity.doTrailEffect(animation, tick == 7, tick > 7, null);
-            if (tick < 10 && entity.level().isClientSide && entity.getDeltaMovement().horizontalDistanceSqr() > 0.1) {
+            if (tick < 10 && entity.level().isClientSide() && entity.getDeltaMovement().horizontalDistanceSqr() > 0.1) {
                 ModParticleUtils.blockParticleDirectionality(entity.level(), entity.getX(), entity.getY() - 0.1, entity.getZ(), Math.toRadians(entity.getYRot()), 10, BLOCK_OFFSETS, 5F);
             }
         });
@@ -821,7 +823,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
                 }
             }
         }).inRange(2, 41, (entity, animation, tick) -> {
-            if (entity.level().isClientSide && entity.getDeltaMovement().horizontalDistanceSqr() > 0.1) {
+            if (entity.level().isClientSide() && entity.getDeltaMovement().horizontalDistanceSqr() > 0.1) {
                 //entity.level().addParticle(new ParticleRing.RingData((float) Math.toRadians(-entity.getYRot()), (float) Math.toRadians(-entity.getXRot()),
                 //        30, 0.56F, 0.85F, 0.98F, 0.8F, 70f - 20f * (tick / 6f), false, ParticleRing.EnumRingBehavior.GROW_THEN_SHRINK), entity.getX() + entity.getDeltaMovement().x * 1.5, entity.getY(0.5), entity.getZ() + entity.getDeltaMovement().z * 1.5, 0, 0, 0);
                 ModParticleUtils.blockParticleDirectionality(entity.level(), entity.getX(), entity.getY() - 0.1, entity.getZ(), Math.toRadians(entity.getYRot()), 10, BLOCK_OFFSETS, 5F);
@@ -840,7 +842,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
                 });
         builder.forAnimation(TRACKING_SHURIKEN_ANIMATION).atTick(8, (entity, animation, tick) -> entity.doImmortalMagicMatrixEffect(MagicCircleType.HARMFUL, 12, 2F, 0.5F, 15F));
         builder.forAnimation(UNLEASH_ENERGY_ANIMATION).atTick(1, (entity, animation, tick) -> {
-            if (entity.level().isClientSide && !entity.isSilent()) entity.level().playLocalSound(entity.blockPosition(), SoundInit.IMMORTAL_ACCUMULATING.get(),
+            if (entity.level().isClientSide() && !entity.isSilent()) entity.level().playLocalSound(entity.blockPosition(), SoundInit.IMMORTAL_ACCUMULATING.get(),
                     entity.getSoundSource(), 1.5F, 1F, false);
         }).inRange(30, 79, (entity, animation, tick) -> {
             if (tick > 35) entity.strongKnockBlock();
@@ -1167,7 +1169,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     public boolean doHurtTarget(DamageSource source, LivingEntity target, boolean disableShield, boolean addEffect, boolean ignoreArmor, float baseDamageMultiplier, float damageMultiplier) {
         //当目标数量＞1时，根据目标数量增加攻击伤害，每个目标增加10%伤害 TODO 待完善
         damageMultiplier += Mth.clamp(targets.size() - 1, 0F, 5F) * 0.1F;
-        boolean flag = target.hurt(source, (float) ((this.getAttributeValue(Attributes.ATTACK_DAMAGE) * baseDamageMultiplier) + getDamageAmountByTargetHealthPct(target)) * damageMultiplier);
+        boolean flag = target.hurtOrSimulate(source, (float) ((this.getAttributeValue(Attributes.ATTACK_DAMAGE) * baseDamageMultiplier) + getDamageAmountByTargetHealthPct(target)) * damageMultiplier);
         if (flag) {
             this.invalidAttackCount = 0;
             if (addEffect) ModEntityUtils.addEffectStackingAmplifier(this, target, EffectInit.ERODE_EFFECT, 300, 5, true, true, true, false);
@@ -1181,7 +1183,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
 
     public void disableShield(LivingEntity defender, int cd) {
         if (defender.isBlocking()) {
-            if (defender instanceof Player player) player.getCooldowns().addCooldown(player.getUseItem().getItem(), cd);
+            if (defender instanceof Player player) player.getCooldowns().addCooldown(player.getUseItem(), cd);
             defender.stopUsingItem();
             this.level().broadcastEntityEvent(defender, (byte) 30);
         }
@@ -1248,7 +1250,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     private void floatImmortal() {
         if (this.isInLava()) {
             CollisionContext collisioncontext = CollisionContext.of(this);
-            if (collisioncontext.isAbove(LiquidBlock.STABLE_SHAPE, this.blockPosition(), true) && !this.level().getFluidState(this.blockPosition().above()).is(FluidTags.LAVA)) {
+            if (collisioncontext.isAbove(this.getLiquidCollisionShape(), this.blockPosition(), true) && !this.level().getFluidState(this.blockPosition().above()).is(FluidTags.LAVA)) {
                 this.setOnGround(true);
             } else {
                 this.setDeltaMovement(this.getDeltaMovement().scale(0.5D).add(0.0D, 0.15D, 0.0D));
@@ -1256,12 +1258,17 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
         }
     }
 
+    @Override
+    public VoxelShape getLiquidCollisionShape() {
+        return Block.column(16.0, 0.0, 8.0);
+    }
+
     private boolean isSwitching() {
         return this.getAnimation() == SWITCH_STAGE_ANIMATION;
     }
 
     public boolean teleportByType(TeleportType type, LivingEntity target) {
-        if (this.level().isClientSide || !this.isAlive()) return false;
+        if (this.level().isClientSide() || !this.isAlive()) return false;
         if (target == null) type = TeleportType.RANDOM;
         double x, y, z;
         if (TeleportType.FORCE == type) {
@@ -1309,7 +1316,8 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     private void strongKnockBlock() {
-        List<LivingEntity> entities = this.level().getNearbyEntities(LivingEntity.class, TargetingConditions.DEFAULT, this, this.getBoundingBox().inflate(4, 5, 4));
+        if (!(this.level() instanceof ServerLevel serverLevel)) return;
+        List<LivingEntity> entities = serverLevel.getNearbyEntities(LivingEntity.class, TargetingConditions.DEFAULT, this, this.getBoundingBox().inflate(4, 5, 4));
         for (LivingEntity entity : entities) {
             if (entity == this) continue;
             if (entity instanceof Player player && player.getAbilities().invulnerable) continue;
@@ -1323,7 +1331,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
 
     private void doCollisionEffect(int count, float scale, float sizeModifier) {
         this.doHitEffect(5, 0, scale + this.random.nextInt(5), 1.45F, 0.625F, false);
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             double phi = Math.PI * (3 - Math.sqrt(5));
             if (count > 0) count += this.random.nextInt(5);
             float width = this.getBbWidth() * sizeModifier;
@@ -1341,7 +1349,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     private void doHitEffect(int duration, float xRot, float scale, float xOffset, float yOffset, boolean thump) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             Vec3 pos = this.getPosOffset(false, xOffset, 0F, this.getBbHeight() * yOffset);
             float alpha = 0.4F + 0.2F * this.random.nextFloat();
             float randomScale = scale + this.random.nextInt(5);
@@ -1352,7 +1360,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     private void doPuncturedAirFlowEffect(boolean right) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             double radians = Math.toRadians(this.getYRot() + 90);
             Vec3 pos = this.getPosOffset(right, 1.5F, 1.5F, this.getBbHeight() * 0.6F);
             float alpha = 0.15F + 0.15F * this.random.nextFloat();
@@ -1362,7 +1370,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     private void doShakeGroundEffect(int count, float fbOffset, float sideOffset, float yOffset, float airDiffusionSpeed, boolean right, boolean blockEffect) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             Vec3 pos = this.getPosOffset(right, fbOffset, sideOffset, 0F);
             double px = pos.x;
             double py = pos.y;
@@ -1385,14 +1393,14 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     private void doImmortalMagicMatrixEffect(MagicCircleType magicType, int duration, float offset, float yOffset, float scale) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             Vec3 pos = this.getPosOffset(false, offset, 0F, this.getBbHeight() * yOffset);
             AdvancedParticleBase.spawnParticle(this.level(), ParticleInit.ADV_RING2.get(), pos.x, pos.y, pos.z, 0, 0, 0, false, (float) Math.toRadians(-this.yBodyRot), 0, 0, 0, scale, 1, 1, 1, 1, 1, duration, true, false, false, new ParticleComponent[]{new PropertyControl(EnumParticleProperty.ALPHA, new KeyTrack(new float[]{1, 0.5F, 0.1F}, new float[]{0, 0.9F, 1}), false), new PropertyControl(EnumParticleProperty.SCALE, AnimData.startAndEnd(0, scale), false), new PropertyControl(EnumParticleProperty.RED, new KeyTrack(new float[]{0.18F, magicType.r}, new float[]{0.4F, 0.8F}), false), new PropertyControl(EnumParticleProperty.GREEN, new KeyTrack(new float[]{0.44F, magicType.g}, new float[]{0.4F, 0.8F}), false), new PropertyControl(EnumParticleProperty.BLUE, new KeyTrack(new float[]{0.6F, magicType.b}, new float[]{0.4F, 0.8F}), false),});
         }
     }
 
     private void doAttractHitEffect() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             double radians = Math.toRadians(this.getYRot() + 90);
             Vec3 pos = this.getPosOffset(false, 3F, 0F, this.getBbHeight() * 0.5F);
             AdvancedParticleBase.spawnParticle(this.level(), ParticleInit.THUMP_RING.get(), pos.x, pos.y, pos.z, -Math.cos(radians) * 0.3F, 0.017, -Math.sin(radians) * 0.3F, true, 0, 0, 0, 0, 1, 0.28F, 0.5F, 0.56F, 1, 1, 5, true, false, false, new ParticleComponent[]{new PropertyControl(EnumParticleProperty.SCALE, new KeyTrack(new float[]{0F, 40F, 80F}, new float[]{0F, 0.4F, 1F}), false), new PropertyControl(EnumParticleProperty.ALPHA, KeyTrack.startAndEnd(0.5F, 0.1F), false),});
@@ -1421,7 +1429,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
                 }
             }
         }
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             double zRadians = Math.toRadians(this.getYRot() + 90);
             double frontX = Math.cos(zRadians);
             double frontZ = Math.sin(zRadians);
@@ -1456,7 +1464,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     private void spawnBigRingParticle(float tickFactor, double sideX, double sideZ, double frontX, double frontZ) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             double factorOffset = 4F + 2F * tickFactor;
             double x = this.getX() + sideX + (frontX * factorOffset);
             double y = this.getY(0.45);
@@ -1466,7 +1474,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     private void spawnPuncturedAirFlowParticle(float tickFactor, double sideX, double sideZ, double frontX, double frontZ) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             double factorOffset = 2F + 3F * tickFactor;
             double x = this.getX() + sideX + (frontX * factorOffset);
             double y = this.getY(0.45);
@@ -1479,7 +1487,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     private void spawnOrbParticle(double x, double y, double z, float tickFactor, double sideX, double frontX, double sideZ, double frontZ, boolean ribbon) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             ParticleComponent component;
             if (ribbon) {
                 component = new RibbonComponent(ParticleInit.FLAT_RIBBON.get(), 8, 0, 0, 0, 0.12F, 1, 1, 1, 0.8F, true, true, new ParticleComponent[]{new PropertyOverLength(EnumRibbonProperty.ALPHA, KeyTrack.startAndEnd(0.5F, 0F)), new PropertyOverLength(EnumRibbonProperty.SCALE, KeyTrack.startAndEnd(1F, 0F)), ATTRACT_COMPONENT[0], ATTRACT_COMPONENT[1], ATTRACT_COMPONENT[2]}, false);
@@ -1491,7 +1499,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     private void doUnleashEnergyEffect() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             int tick = this.getAnimationTick();
             if (tick % 6 == 0)
                 AdvancedParticleBase.spawnParticle(level(), ParticleInit.ADV_RING.get(), this.getX(), this.getY(0.2), this.getZ(), 0, -0.1F, 0, false, 0, Math.PI / 2F, 0, 0, 1.5F, 0.6, 0.85F, 0.95F, 1, 1, 10, true, true, false, new ParticleComponent[]{new PropertyControl(EnumParticleProperty.ALPHA, KeyTrack.startAndEnd(1F, 0F), false), new PropertyControl(EnumParticleProperty.SCALE, KeyTrack.startAndEnd(15F, 50F), false)});
@@ -1504,7 +1512,7 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     private void doTrailEffect(Animation animation, boolean startFlag, boolean holdFlag, @Nullable Boolean left) {
-        if (this.level().isClientSide && this.hand != null && this.hand.length > 1) {
+        if (this.level().isClientSide() && this.hand != null && this.hand.length > 1) {
             if (startFlag) {
                 this.lPreHandPos = this.hand[0];
                 this.rPreHandPos = this.hand[1];
@@ -1656,7 +1664,6 @@ public class EntityImmortalBoss extends EntityAbsImmortal {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public BossMusic getBossMusic() {
         return BossMusicPlayer.THE_IMMORTAL_MUSIC;
     }

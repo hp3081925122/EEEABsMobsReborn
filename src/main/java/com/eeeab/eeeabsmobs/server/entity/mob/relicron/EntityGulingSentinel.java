@@ -18,8 +18,10 @@ import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import com.eeeab.eeeabsmobs.server.init.ParticleInit;
 import com.eeeab.eeeabsmobs.server.init.SoundInit;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -33,8 +35,6 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
@@ -74,7 +74,7 @@ public class EntityGulingSentinel extends AbstractRelicron implements Crackiness
     }
 
     @Override
-    public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource damageSource) {
+    public boolean causeFallDamage(double fallDistance, float multiplier, DamageSource damageSource) {
         // 悬浮机械体免疫摔落伤害
         return false;
     }
@@ -99,7 +99,7 @@ public class EntityGulingSentinel extends AbstractRelicron implements Crackiness
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(@Nullable Entity other) {
         return this.isAlive() && !this.isActive();
     }
 
@@ -109,8 +109,8 @@ public class EntityGulingSentinel extends AbstractRelicron implements Crackiness
     }
 
     @Override
-    protected AABB makeBoundingBox() {
-        return this.isActive() ? super.makeBoundingBox() : DEACTIVATE_SIZE.makeBoundingBox(this.position());
+    protected AABB makeBoundingBox(Vec3 position) {
+        return this.isActive() ? super.makeBoundingBox(position) : DEACTIVATE_SIZE.makeBoundingBox(position);
     }
 
     @Override
@@ -211,7 +211,7 @@ public class EntityGulingSentinel extends AbstractRelicron implements Crackiness
     public void tick() {
         super.tick();
         AnimationHandler.INSTANCE.updateAnimations(this);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (!this.isNoAi() && this.isActive() && this.isNoAnimation() && this.getTarget() != null) {
                 if (this.targetDistance <= 8) {
                     this.getNavigation().stop();
@@ -234,7 +234,7 @@ public class EntityGulingSentinel extends AbstractRelicron implements Crackiness
         if (!this.onGround() && vec3.y < 0.0D) {
             this.setDeltaMovement(vec3.multiply(1.0D, 0.75D, 1.0D));
         }
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (this.attackTick > 0) {
                 this.attackTick--;
             }
@@ -255,10 +255,7 @@ public class EntityGulingSentinel extends AbstractRelicron implements Crackiness
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (this.level().isClientSide) {
-            return false;
-        }
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         if (source.getEntity() != null && this.isAlliedTo(source.getEntity())) {
             return false;
         }
@@ -274,10 +271,9 @@ public class EntityGulingSentinel extends AbstractRelicron implements Crackiness
         Entity entity = source.getDirectEntity();
         if (entity instanceof LivingEntity livingEntity) {
             if (this.getAnimation() != this.getHurtAnimation() && !source.is(DamageTypeTags.AVOIDS_GUARDIAN_THORNS) && !source.is(DamageTypes.THORNS)) {
-                livingEntity.hurt(this.damageSources().thorns(this), damage * 0.2F);
+                livingEntity.hurtServer(level, this.damageSources().thorns(this), damage * 0.2F);
             }
-            Item item = livingEntity.getMainHandItem().getItem();
-            if (item instanceof PickaxeItem) {
+            if (livingEntity.getMainHandItem().is(ItemTags.PICKAXES)) {
                 damage *= 1.5F;
             }
         }
@@ -287,7 +283,7 @@ public class EntityGulingSentinel extends AbstractRelicron implements Crackiness
         if (source.is(DamageTypeTags.IS_EXPLOSION)) {
             damage *= 0.5F;
         }
-        return super.hurt(source, damage);
+        return super.hurtServer(level, source, damage);
     }
 
     @Override
@@ -313,7 +309,7 @@ public class EntityGulingSentinel extends AbstractRelicron implements Crackiness
     }
 
     @Override
-    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
+    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, EntitySpawnReason spawnType, @Nullable SpawnGroupData groupData) {
         this.setYRot(0.0F);
         this.yHeadRot = this.getYRot();
         this.setOldPosAndRot();

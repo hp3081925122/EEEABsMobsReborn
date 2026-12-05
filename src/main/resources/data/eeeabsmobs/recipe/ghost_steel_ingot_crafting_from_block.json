@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "group": "ghost_steel_ingot",
   "ingredients": [
-    {
-      "item": "eeeabsmobs:ghost_steel_block"
-    }
+    "eeeabsmobs:ghost_steel_block"
   ],
   "result": {
     "count": 9,

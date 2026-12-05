@@ -1,22 +1,21 @@
 package com.eeeab.eeeabsmobs.client.render.entity.effect;
 
+import com.eeeab.animate.client.render.EEEABEntityRenderState;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.client.model.entity.effect.ModelPulsedGrenade;
 import com.eeeab.eeeabsmobs.client.model.util.ModModelLayer;
 import com.eeeab.eeeabsmobs.client.render.ModRenderType;
 import com.eeeab.eeeabsmobs.server.entity.effect.projectile.EntityPulsedGrenade;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
 
-@OnlyIn(Dist.CLIENT)
-public class RenderPulsedGrenade extends EntityRenderer<EntityPulsedGrenade> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/pulsed_grenade.png");
+public class RenderPulsedGrenade extends EntityRenderer<EntityPulsedGrenade, EEEABEntityRenderState<EntityPulsedGrenade>> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/pulsed_grenade.png");
     private final ModelPulsedGrenade model;
 
     public RenderPulsedGrenade(EntityRendererProvider.Context context) {
@@ -25,20 +24,25 @@ public class RenderPulsedGrenade extends EntityRenderer<EntityPulsedGrenade> {
     }
 
     @Override
-    public void render(EntityPulsedGrenade entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferIn, int packedLightIn) {
-        float f = ((float) entity.tickCount + partialTicks) * Math.min(30, entity.tickCount * 2);
-        float rotationY = entity.getViewYRot(partialTicks);
-        poseStack.pushPose();
-        poseStack.scale(0.5F, 0.5F, 0.5F);
-        poseStack.translate(0F, 0.5F, 0F);
-        this.model.setupAnim(entity, 0, 0, 0, rotationY, f);
-        this.model.renderToBuffer(poseStack, bufferIn.getBuffer(ModRenderType.getGlowingEffect(getTextureLocation(entity))), packedLightIn, OverlayTexture.NO_OVERLAY, -1);
-        poseStack.popPose();
-        super.render(entity, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
+    public EEEABEntityRenderState<EntityPulsedGrenade> createRenderState() {
+        return new EEEABEntityRenderState<>();
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityPulsedGrenade entity) {
-        return TEXTURE;
+    public void extractRenderState(EntityPulsedGrenade entity, EEEABEntityRenderState<EntityPulsedGrenade> state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.entity = entity;
+        state.yRot = entity.getViewYRot(partialTick);
+        state.xRot = ((float) entity.tickCount + partialTick) * Math.min(30, entity.tickCount * 2);
+    }
+
+    @Override
+    public void submit(EEEABEntityRenderState<EntityPulsedGrenade> state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        poseStack.pushPose();
+        poseStack.scale(0.5F, 0.5F, 0.5F);
+        poseStack.translate(0F, 0.5F, 0F);
+        collector.submitModel(this.model, state, poseStack, ModRenderType.getGlowingEffect(TEXTURE), state.lightCoords, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor, null);
+        poseStack.popPose();
+        super.submit(state, poseStack, collector, camera);
     }
 }

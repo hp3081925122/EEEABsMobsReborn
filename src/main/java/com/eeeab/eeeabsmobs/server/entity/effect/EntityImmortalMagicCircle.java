@@ -8,7 +8,6 @@ import com.eeeab.eeeabsmobs.server.init.SoundInit;
 import com.eeeab.eeeabsmobs.server.util.ModMathUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -19,6 +18,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
@@ -34,9 +35,9 @@ public class EntityImmortalMagicCircle extends EntityMagicEffects {
 
     public enum MagicCircleType {
         NONE,
-        SPEED(0.22F, 0.76F, 0.87F, MobEffects.MOVEMENT_SPEED, MobEffects.DIG_SPEED),
-        POWER(0.92F, 0.7F, 0.02F, MobEffects.DAMAGE_BOOST),
-        HARMFUL(0.52F, 0.16F, 0.88F, MobEffects.MOVEMENT_SLOWDOWN, MobEffects.WEAKNESS),
+        SPEED(0.22F, 0.76F, 0.87F, MobEffects.SPEED, MobEffects.HASTE),
+        POWER(0.92F, 0.7F, 0.02F, MobEffects.STRENGTH),
+        HARMFUL(0.52F, 0.16F, 0.88F, MobEffects.SLOWNESS, MobEffects.WEAKNESS),
         BENEFICIAL(0F, 0.72F, 0.47F, MobEffects.REGENERATION, MobEffects.ABSORPTION);
 
         MagicCircleType() {
@@ -82,7 +83,7 @@ public class EntityImmortalMagicCircle extends EntityMagicEffects {
         processController.updatePrevTimer();
 
         LivingEntity owner = getOwner();
-        if (!level().isClientSide && canFollow && owner != null && !owner.isRemoved() && distanceTo(owner) < getScale() * 2) {
+        if (!level().isClientSide() && canFollow && owner != null && !owner.isRemoved() && distanceTo(owner) < getScale() * 2) {
             if (this.getY() - 0.25 > owner.getY()) this.setPos(getX(), owner.getY() + 0.25, getZ());
         }
 
@@ -94,7 +95,7 @@ public class EntityImmortalMagicCircle extends EntityMagicEffects {
             if (tickCount > getDuration()) {
                 if (processController.decreaseTimerChain().isStop()) discard();
             } else {
-                if (!level().isClientSide) {
+                if (!level().isClientSide()) {
                     Holder<MobEffect>[] effects = this.getMagicCircleType().effect;
                     if (effects.length > 0) {
                         for (LivingEntity inRange : level().getEntitiesOfClass(LivingEntity.class, ModEntityUtils.makeAABBWithSize(getX(), getY(), getZ(), 0, getScale(), 1, getScale()), LivingEntity::isAlive)) {
@@ -108,7 +109,7 @@ public class EntityImmortalMagicCircle extends EntityMagicEffects {
                         }
                     }
                 }
-                if (level().isClientSide && this.random.nextInt(4) == 0) {
+                if (level().isClientSide() && this.random.nextInt(4) == 0) {
                     float factor = ModMathUtils.getTickFactor(tickCount, getDuration(), true);
                     for (float i = 0; i < 10 * factor; i++) {
                         double x = this.getX() + Mth.randomBetween(this.random, -getScale(), getScale());
@@ -141,22 +142,22 @@ public class EntityImmortalMagicCircle extends EntityMagicEffects {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.putFloat("scale", getScale());
-        compoundTag.putFloat("speed", getSpeed());
-        compoundTag.putFloat("yaw", getYaw());
-        compoundTag.putInt("duration", getDuration());
-        compoundTag.putString("magicType", getMagicCircleType().toString());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putFloat("scale", getScale());
+        output.putFloat("speed", getSpeed());
+        output.putFloat("yaw", getYaw());
+        output.putInt("duration", getDuration());
+        output.putString("magicType", getMagicCircleType().toString());
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        setScale(compoundTag.getFloat("scale"));
-        setSpeed(compoundTag.getFloat("speed"));
-        setYaw(compoundTag.getFloat("yaw"));
-        setDuration(compoundTag.getInt("duration"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        setScale(input.getFloatOr("scale", 2F));
+        setSpeed(input.getFloatOr("speed", 0F));
+        setYaw(input.getFloatOr("yaw", 0F));
+        setDuration(input.getIntOr("duration", 20));
         try {
-            setMagicCircleType(MagicCircleType.valueOf(compoundTag.getString("magicType")));
+            setMagicCircleType(MagicCircleType.valueOf(input.getStringOr("magicType", MagicCircleType.NONE.toString())));
         } catch (Exception ignored) {
         }
     }
@@ -209,7 +210,7 @@ public class EntityImmortalMagicCircle extends EntityMagicEffects {
     }
 
     public static void spawn(Level level, LivingEntity caster, Vec3 pos, float scale, float speed, int duration, float yaw, MagicCircleType type, boolean canFollow) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             EntityImmortalMagicCircle entity = new EntityImmortalMagicCircle(level);
             entity.setOwner(caster);
             entity.canFollow = canFollow;

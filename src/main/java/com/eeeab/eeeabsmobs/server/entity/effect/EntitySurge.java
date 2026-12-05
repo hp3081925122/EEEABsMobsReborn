@@ -10,13 +10,14 @@ import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import com.eeeab.eeeabsmobs.server.init.EntityInit;
 import com.eeeab.eeeabsmobs.server.init.ParticleInit;
 import com.eeeab.eeeabsmobs.server.init.SoundInit;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 public class EntitySurge extends EntityMagicEffects implements IEntity {
@@ -32,7 +33,6 @@ public class EntitySurge extends EntityMagicEffects implements IEntity {
 
     public EntitySurge(EntityType<? extends EntitySurge> pEntityType, Level level) {
         super(pEntityType, level);
-        this.noCulling = true;
         this.setNoGravity(true);
     }
 
@@ -50,21 +50,21 @@ public class EntitySurge extends EntityMagicEffects implements IEntity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        super.readAdditionalSaveData(compoundTag);
-        this.warmupDelayTicks = compoundTag.getInt("warmup");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.warmupDelayTicks = input.getIntOr("warmup", 0);
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        super.addAdditionalSaveData(compoundTag);
-        compoundTag.putInt("warmup", this.warmupDelayTicks);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("warmup", this.warmupDelayTicks);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             Vec3 pos = this.position().offsetRandom(this.random, 0.5F);
             this.level().addParticle(ParticleInit.GUARDIAN_SPARK.get(), pos.x, pos.y + 0.2F, pos.z, 0, 0, 0);
             return;
@@ -80,7 +80,7 @@ public class EntitySurge extends EntityMagicEffects implements IEntity {
             } else for (LivingEntity hitEntity : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(0.25, 0, 0.25))) {
                 if (hitEntity == owner) continue;
                 float damage = getDamage();
-                if (hitEntity.isInWaterRainOrBubble()) damage *= 2;
+                if (hitEntity.isInWaterOrRain()) damage *= 2;
                 if (useItemStack != null && this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
                     damage = EnchantmentHelper.modifyDamage(serverLevel, this.useItemStack, hitEntity, ModDamageSource.surge(this, owner != null ? owner : this), damage);
                 }
@@ -106,7 +106,7 @@ public class EntitySurge extends EntityMagicEffects implements IEntity {
     private void doSpawnSurgeParticle() {
         ParticleRotation.FaceCameraVertical vertical = new ParticleRotation.FaceCameraVertical();
         int duration = 12 + this.random.nextInt(5);
-        this.level().addParticle(AdvancedParticleBase.createParticleData(ParticleInit.SURGE.get(), vertical, 20F, 1, 1, 1, 1, 1,
+        this.level().addAlwaysVisibleParticle(AdvancedParticleBase.createParticleData(ParticleInit.SURGE.get(), vertical, 20F, 1, 1, 1, 1, 1,
                 duration, true, false, COMPONENTS, true), true, getX(), getY() + 2, getZ(), 0, 0, 0);
         this.level().addParticle(AdvancedParticleBase.createParticleData(ParticleInit.GLOW.get(), new ParticleRotation.EulerAngles(0, (float) (Math.PI / 2F), 0), 10F, 1, 1, 1, 1, 1,
                 duration - 2, true, false, new ParticleComponent[]{

@@ -8,11 +8,11 @@ import com.eeeab.eeeabsmobs.server.entity.EEEABMobLibrary;
 import com.eeeab.eeeabsmobs.server.entity.ai.goal.ModLookAtGoal;
 import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import net.minecraft.ChatFormatting;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -26,6 +26,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -97,20 +99,18 @@ public class EntityTester extends EEEABMobLibrary {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (this.level().isClientSide) {
-            return false;
-        } else if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && source.getEntity() == null && ModConfigHandler.COMMON.entities.testerConfig2.get()) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && source.getEntity() == null && ModConfigHandler.COMMON.entities.testerConfig2.get()) {
             return false;
         } else {
             this.lastDamageSource = source;
-            return super.hurt(source, damage);
+            return super.hurtServer(level, source, damage);
         }
     }
 
     @Override
     public void setHealth(float health) {
-        if (!this.level().isClientSide && health < this.getHealth()) {
+        if (!this.level().isClientSide() && health < this.getHealth()) {
             if (this.lastDamageSource != null && !this.lastDamageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 this.setDamage(this.getHealth() - health);
                 health = this.getMaxHealth();
@@ -153,7 +153,7 @@ public class EntityTester extends EEEABMobLibrary {
         if (player.isShiftKeyDown()) {
             this.setDamage(0.0);
             this.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP);
-            player.displayClientMessage(Component.literal("reset success").withStyle(ChatFormatting.GREEN), true);
+            player.sendOverlayMessage(Component.literal("reset success").withStyle(ChatFormatting.GREEN));
             return InteractionResult.SUCCESS;
         }
         if (this.isNoAnimation()) {
@@ -170,15 +170,15 @@ public class EntityTester extends EEEABMobLibrary {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putBoolean("isActive", isActive());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("isActive", isActive());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        setActive(compound.getBoolean("isActive"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        setActive(input.getBooleanOr("isActive", true));
         active = isActive();
     }
 

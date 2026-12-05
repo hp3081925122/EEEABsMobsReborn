@@ -1,35 +1,89 @@
 package com.eeeab.eeeabsmobs.server.integration.curios.render;
 
 import com.eeeab.eeeabsmobs.EEEABMobs;
-import com.eeeab.eeeabsmobs.server.integration.curios.model.ModelSoulSummoningNecklace;
 import com.eeeab.eeeabsmobs.client.model.util.ModModelLayer;
+import com.eeeab.eeeabsmobs.server.integration.curios.model.ModelSoulSummoningNecklace;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.client.ICurioRenderer;
 
 public class RenderSoulSummoningNecklace implements ICurioRenderer {
     private final ModelSoulSummoningNecklace model;
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/armor/soul_summoning_necklace.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/armor/soul_summoning_necklace.png");
 
     public RenderSoulSummoningNecklace() {
         this.model = new ModelSoulSummoningNecklace(Minecraft.getInstance().getEntityModels().bakeLayer(ModModelLayer.SOUL_SUMMONING_NECKLACE));
     }
 
     @Override
-    public <T extends LivingEntity, M extends EntityModel<T>> void render(ItemStack stack, SlotContext slotContext, PoseStack matrixStack, RenderLayerParent<T, M> renderLayerParent, MultiBufferSource renderTypeBuffer, int light, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        ICurioRenderer.followBodyRotations(slotContext.entity(), this.model);
-        VertexConsumer consumer = ItemRenderer.getArmorFoilBuffer(renderTypeBuffer, RenderType.armorCutoutNoCull(TEXTURE), stack.hasFoil());
-        this.model.renderToBuffer(matrixStack, consumer, light, OverlayTexture.NO_OVERLAY, -1);
+    public <S extends LivingEntityRenderState, M extends EntityModel<? super S>> void render(
+            ItemStack stack,
+            SlotContext slotContext,
+            PoseStack matrixStack,
+            SubmitNodeCollector submitNodeCollector,
+            int light,
+            S renderState,
+            RenderLayerParent<S, M> renderLayerParent,
+            EntityRendererProvider.Context context,
+            float yRotation,
+            float xRotation
+    ) {
+        RenderType renderType = RenderTypes.armorCutoutNoCull(TEXTURE);
+        if (renderState instanceof HumanoidRenderState humanoidState) {
+            submitNodeCollector.order(0).submitModel(
+                    this.model,
+                    humanoidState,
+                    matrixStack,
+                    renderType,
+                    light,
+                    OverlayTexture.NO_OVERLAY,
+                    -1,
+                    null,
+                    renderState.outlineColor,
+                    null
+            );
+            if (stack.hasFoil()) {
+                submitNodeCollector.order(1).submitModel(
+                        this.model,
+                        humanoidState,
+                        matrixStack,
+                        ItemFeatureRenderer.getFoilRenderType(renderType, false),
+                        light,
+                        OverlayTexture.NO_OVERLAY,
+                        -1,
+                        null,
+                        renderState.outlineColor,
+                        null
+                );
+            }
+        } else {
+            ICurioRenderer.setupHumanoidAnimations(this.model, renderState);
+            submitNodeCollector.submitModelPart(
+                    this.model.root(),
+                    matrixStack,
+                    renderType,
+                    light,
+                    OverlayTexture.NO_OVERLAY,
+                    null,
+                    false,
+                    stack.hasFoil(),
+                    -1,
+                    null,
+                    renderState.outlineColor
+            );
+        }
     }
 }

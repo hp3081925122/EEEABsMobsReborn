@@ -1,23 +1,21 @@
 package com.eeeab.eeeabsmobs.client.render.entity;
 
-import com.eeeab.eeeabsmobs.client.render.layer.LayerOuter;
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.client.model.entity.ModelCorpseWarlock;
 import com.eeeab.eeeabsmobs.client.model.util.ModModelLayer;
 import com.eeeab.eeeabsmobs.client.render.layer.LayerGlow;
+import com.eeeab.eeeabsmobs.client.render.layer.LayerOuter;
 import com.eeeab.eeeabsmobs.server.entity.mob.corpse.EntityCorpseWarlock;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 
-@OnlyIn(Dist.CLIENT)
-public class RenderCorpseWarlock extends MobRenderer<EntityCorpseWarlock, ModelCorpseWarlock> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_warlock.png");
-    private static final ResourceLocation GLOW_LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_warlock_eyes.png");
-    private static final ResourceLocation NECKLACE_LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_warlock_necklace.png");
+public class RenderCorpseWarlock extends ModMobRenderer<EntityCorpseWarlock, ModelCorpseWarlock> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_warlock.png");
+    private static final Identifier GLOW_LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_warlock_eyes.png");
+    private static final Identifier NECKLACE_LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_warlock_necklace.png");
 
     public RenderCorpseWarlock(EntityRendererProvider.Context context) {
         super(context, new ModelCorpseWarlock(context.bakeLayer(ModModelLayer.CORPSE_SLAVERY)), 0.3F);
@@ -26,14 +24,13 @@ public class RenderCorpseWarlock extends MobRenderer<EntityCorpseWarlock, ModelC
                 (entity, partialTicks) -> entity.glowControlled.getAnimationFraction(partialTicks), true) {
             @Override
             protected RenderType getRenderType(EntityCorpseWarlock entity) {
-                return RenderType.entityTranslucentEmissive(this.location);
+                return RenderTypes.entityTranslucentEmissive(this.location);
             }
         });
-
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityCorpseWarlock corpse) {
+    public Identifier getTextureLocation(EEEABLivingRenderState<EntityCorpseWarlock> state) {
         return TEXTURE;
     }
 }

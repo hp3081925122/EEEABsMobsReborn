@@ -3,7 +3,7 @@ package com.eeeab.eeeabsmobs.server.init;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.JukeboxSong;
 
 /**
@@ -18,6 +18,6 @@ public final class ModJukeboxSongs {
     }
 
     private static ResourceKey<JukeboxSong> create(String name) {
-        return ResourceKey.create(Registries.JUKEBOX_SONG, ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, name));
+        return ResourceKey.create(Registries.JUKEBOX_SONG, Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, name));
     }
 }

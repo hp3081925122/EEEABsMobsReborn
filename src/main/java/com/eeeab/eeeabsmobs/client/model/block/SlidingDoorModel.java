@@ -4,20 +4,16 @@ import com.eeeab.animate.client.animation.AnimationChannel;
 import com.eeeab.animate.client.animation.AnimationDefinition;
 import com.eeeab.animate.client.animation.Keyframe;
 import com.eeeab.animate.client.animation.KeyframeAnimations;
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModEntityModel;
 import com.eeeab.eeeabsmobs.server.entity.block.EntitySlidingDoorBlock;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.world.entity.Entity;
 
-public class SlidingDoorModel extends ModHierarchicalModel<Entity> {
-    private final ModelPart root;
-
+public class SlidingDoorModel extends ModEntityModel<Entity> {
     public SlidingDoorModel(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -40,16 +36,6 @@ public class SlidingDoorModel extends ModHierarchicalModel<Entity> {
         float ageInTicks = entity.tickCount + partialTick;
         animate(this, entity.openingAnimationState, OPEN, ageInTicks);
         animate(this, entity.closingAnimationState, CLOSE, ageInTicks);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-        root.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
     }
 
     public static final AnimationDefinition OPEN = AnimationDefinition.Builder.withLength(0.5f)

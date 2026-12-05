@@ -13,10 +13,10 @@ public class BlockEntityInit {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EEEABMobs.MOD_ID);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EntitySlidingDoorBlock>> SLIDING_DOOR_BE = BLOCK_ENTITIES.register("sliding_door_be", () ->
-            BlockEntityType.Builder.<EntitySlidingDoorBlock>of(EntitySlidingDoorBlock::new, BlockInit.SLIDING_DOOR.get()).build(null));
+            new BlockEntityType<>(EntitySlidingDoorBlock::new, BlockInit.SLIDING_DOOR.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EntityBlockTombstone>> ENTITY_TOMBSTONE = BLOCK_ENTITIES.register("tombstone", () ->
-            BlockEntityType.Builder.<EntityBlockTombstone>of(EntityBlockTombstone::new, BlockInit.TOMBSTONE.get()).build(null));
+            new BlockEntityType<>(EntityBlockTombstone::new, BlockInit.TOMBSTONE.get()));
 
     public static void register(IEventBus bus) {
         BLOCK_ENTITIES.register(bus);

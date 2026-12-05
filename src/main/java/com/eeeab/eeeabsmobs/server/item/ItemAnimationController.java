@@ -4,12 +4,13 @@ import com.eeeab.animate.server.animation.AnimatedEntity;
 import com.eeeab.animate.server.inventory.AnimationControllerMenu;
 import com.eeeab.eeeabsmobs.server.item.util.ModItemStackUtils;
 import com.eeeab.eeeabsmobs.server.util.TranslateUtils;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,26 +20,28 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
 
 public class ItemAnimationController extends Item {
     private static final String NBT_ENTITY_UUID = "animationEntityUUID";
 
-    public ItemAnimationController() {
-        super(new Properties().stacksTo(1));
+    public ItemAnimationController(Properties properties) {
+        super(properties.stacksTo(1));
     }
 
     @Override
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
         if (entity instanceof AnimatedEntity) {
             CompoundTag tag = new CompoundTag();
-            tag.putUUID(NBT_ENTITY_UUID, entity.getUUID());
+            tag.store(NBT_ENTITY_UUID, UUIDUtil.CODEC, entity.getUUID());
             ModItemStackUtils.putNBT(stack, NBT_ENTITY_UUID, tag);
-            if (player.level().isClientSide) {
-                player.displayClientMessage(TranslateUtils.simpleOtherText(this.getDescriptionId(), null, entity.getName().getString()), true);
+            if (player.level().isClientSide()) {
+                player.sendOverlayMessage(TranslateUtils.simpleOtherText(this.getDescriptionId(), null, entity.getName().getString()));
             }
         }
         return true;
@@ -50,17 +53,18 @@ public class ItemAnimationController extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
-        super.appendHoverText(stack, context, tooltip, flagIn);
-        tooltip.add(TranslateUtils.simpleItemText(this.getDescriptionId()));
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
+        super.appendHoverText(stack, context, display, tooltip, flagIn);
+        tooltip.accept(TranslateUtils.simpleItemText(this.getDescriptionId()));
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand usedHand) {
         ItemStack itemStack = player.getItemInHand(usedHand);
         if (level instanceof ServerLevel serverLevel && ModItemStackUtils.hasNBT(itemStack, NBT_ENTITY_UUID)) {
             CompoundTag data = ModItemStackUtils.getNBT(itemStack, NBT_ENTITY_UUID);
-            Entity entity = data.hasUUID(NBT_ENTITY_UUID) ? serverLevel.getEntity(data.getUUID(NBT_ENTITY_UUID)) : null;
+            UUID uuid = data.read(NBT_ENTITY_UUID, UUIDUtil.CODEC).orElse(null);
+            Entity entity = uuid != null ? serverLevel.getEntity(uuid) : null;
             if (player instanceof ServerPlayer serverPlayer && entity instanceof LivingEntity livingEntity && entity instanceof AnimatedEntity && entity.isAlive()) {
                 serverPlayer.openMenu(new MenuProvider() {
                     @Override
@@ -76,11 +80,11 @@ public class ItemAnimationController extends Item {
             }
             if (entity == null || !entity.isAlive()) {
                 ModItemStackUtils.removeNbt(itemStack, NBT_ENTITY_UUID);
-                return InteractionResultHolder.fail(itemStack);
+                return InteractionResult.FAIL;
             } else {
-                player.getCooldowns().addCooldown(this, 20);
+                player.getCooldowns().addCooldown(itemStack, 20);
             }
         }
-        return InteractionResultHolder.success(itemStack);
+        return InteractionResult.SUCCESS;
     }
 }

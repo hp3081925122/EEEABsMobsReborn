@@ -6,7 +6,7 @@ import com.eeeab.eeeabsmobs.EEEABMobs;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
  * 动画数据包
  */
 public record MessageAnimation(int entityID, int animationsIndex) implements CustomPacketPayload {
-    public static final Type<MessageAnimation> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "animation"));
+    public static final Type<MessageAnimation> TYPE = new Type<>(Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "animation"));
     public static final StreamCodec<FriendlyByteBuf, MessageAnimation> STREAM_CODEC = StreamCodec.of(
             (buf, msg) -> {
                 buf.writeVarInt(msg.entityID);

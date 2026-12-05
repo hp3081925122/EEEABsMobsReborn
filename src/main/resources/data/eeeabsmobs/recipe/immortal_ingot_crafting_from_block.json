@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "group": "immortal_ingot",
   "ingredients": [
-    {
-      "item": "eeeabsmobs:immortal_block"
-    }
+    "eeeabsmobs:immortal_block"
   ],
   "result": {
     "count": 9,

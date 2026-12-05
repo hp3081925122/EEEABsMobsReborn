@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "eeeabsmobs:rough_boundary_bricks"
-  },
+  "ingredient": "eeeabsmobs:rough_boundary_bricks",
   "result": {
-    "count": 1,
     "id": "eeeabsmobs:rough_boundary_brick_stairs"
   }
 }

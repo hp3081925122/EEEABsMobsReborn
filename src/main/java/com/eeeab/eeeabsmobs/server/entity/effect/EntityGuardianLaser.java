@@ -27,8 +27,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.List;
 import java.util.function.IntFunction;
@@ -36,13 +34,12 @@ import java.util.function.IntFunction;
 public class EntityGuardianLaser extends EntityAbsBeam {
     private static final EntityDataAccessor<Boolean> DATA_IS_PLAYER = SynchedEntityData.defineId(EntityGuardianLaser.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_USER = SynchedEntityData.defineId(EntityGuardianLaser.class, EntityDataSerializers.INT);
-    @OnlyIn(Dist.CLIENT)
     private Vec3[] attractorPos;
     public final ControlledAnimation scaleControlled = new ControlledAnimation(3);
 
     public EntityGuardianLaser(EntityType<? extends EntityGuardianLaser> type, Level level) {
         super(type, level, 20);
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             this.attractorPos = new Vec3[]{new Vec3(0, 0, 0)};
         }
     }
@@ -60,7 +57,7 @@ public class EntityGuardianLaser extends EntityAbsBeam {
         else if (caster instanceof EntityNamelessGuardian) id = 3;
         else if (caster instanceof EntityGulingSentinel) id = 4;
         this.getEntityData().set(DATA_USER, id);
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             setCasterId(caster.getId());
         }
         this.calculateEndPos(getBeamLengthByUser());
@@ -71,7 +68,7 @@ public class EntityGuardianLaser extends EntityAbsBeam {
         this.scaleControlled.updatePrevTimer();
         UserType type = getUserType();
         LivingEntity owner = this.getOwner();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (isPlayer() && owner instanceof Player player) {
                 this.updateWithPlayer(player);
             } else if (owner != null) {
@@ -84,7 +81,7 @@ public class EntityGuardianLaser extends EntityAbsBeam {
             this.pitch = (float) -Math.toRadians(owner.getXRot());
         }
 
-        if (level().isClientSide && tickCount <= this.getCountDown() / 2 && owner != null) {
+        if (level().isClientSide() && tickCount <= this.getCountDown() / 2 && owner != null) {
             double radians = Math.toRadians(owner.yHeadRot + 90);
             float wOffset = Math.max(type.wOffset - 0.1F, 0F);
             double rootX = owner.getX() + Math.cos(radians) * wOffset;
@@ -104,7 +101,7 @@ public class EntityGuardianLaser extends EntityAbsBeam {
             if (this.displayControlled.isEnd()) this.scaleControlled.increaseTimer();
             this.calculateEndPos(getBeamLengthByUser());
             List<LivingEntity> hit = raytraceEntities(level(), new Vec3(getX(), getY(), getZ()), new Vec3(endPosX, endPosY, endPosZ)).getEntities();
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 if (this.tickCount % 5 == 0) {
                     this.getBeamPathBlocks().forEach(pos -> {
                         if ((ModEntityUtils.canDestroyBlock(this.level(), pos, this, 1F))) {
@@ -125,7 +122,7 @@ public class EntityGuardianLaser extends EntityAbsBeam {
                         float finalDamage = this.getDamage();
                         if (owner instanceof IMob mob) finalDamage += mob.getDamageAmountByTargetHealthPct(target);
                         boolean bypassArmor = type == UserType.RELIC_ANNIHILATOR || type == UserType.NAMELESS_GUARDIAN;
-                        hitFlag = target.hurt(ModDamageSource.laser(this, owner, bypassArmor, false), finalDamage);
+                        hitFlag = target.hurtOrSimulate(ModDamageSource.laser(this, owner, bypassArmor, false), finalDamage);
                     }
                     if (hitFlag) target.igniteForSeconds(type.fireDuration);
                 }

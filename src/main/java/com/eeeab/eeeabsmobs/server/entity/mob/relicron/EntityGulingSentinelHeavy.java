@@ -43,7 +43,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.animal.AbstractGolem;
+import net.minecraft.world.entity.animal.golem.AbstractGolem;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.monster.Shulker;
@@ -53,8 +53,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -89,7 +87,6 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
     private static final int SMASH_ATTACK_TICK = 370;
     private static final int ELECTROMAGNETIC_TICK = 350;
     private static final int RANGE_ATTACK_TICK = 400;
-    @OnlyIn(Dist.CLIENT)
     public Vec3[] hand;
 
     public EntityGulingSentinelHeavy(EntityType<? extends EEEABMobLibrary> type, Level level) {
@@ -97,7 +94,7 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
         this.active = false;
         this.dropAfterDeathAnim = false;
         this.setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0.0F);
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             // 索引 0 为左手，索引 1 为右手
             this.hand = new Vec3[]{new Vec3(0, 0, 0), new Vec3(0, 0, 0)};
         }
@@ -115,7 +112,7 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
     }
 
     @Override
-    public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource damageSource) {
+    public boolean causeFallDamage(double fallDistance, float multiplier, DamageSource damageSource) {
         // 重型机械体免疫摔落伤害
         return false;
     }
@@ -150,7 +147,7 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(@Nullable Entity other) {
         return this.isAlive() && !this.isActive();
     }
 
@@ -191,7 +188,7 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
 
     @Override
     protected void onAnimationFinish(Animation animation) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (animation == SMASH_ATTACK_ANIMATION) {
                 this.smashAttackTick = getCoolingTimerUtil(SMASH_ATTACK_TICK, SMASH_ATTACK_TICK - 50, 0.5F);
             } else if (animation == RANGE_ATTACK_ANIMATION) {
@@ -207,7 +204,7 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
         super.registerGoals();
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this, AbstractRelicron.class));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 0, true, false, null));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractGolem.class, 0, false, false, (golem) -> !(golem instanceof Shulker)));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractGolem.class, 0, false, false, (golem, level) -> !(golem instanceof Shulker)));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.0D) {
             @Override
             public boolean canUse() {
@@ -259,9 +256,9 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource damageSource) {
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
         Animation animation = this.getAnimation();
-        return (!this.isActive() || animation == ACTIVE_ANIMATION || animation == DEACTIVATE_ANIMATION) || super.isInvulnerableTo(damageSource);
+        return (!this.isActive() || animation == ACTIVE_ANIMATION || animation == DEACTIVATE_ANIMATION) || super.isInvulnerableTo(level, damageSource);
     }
 
     @Override
@@ -301,7 +298,7 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
         this.glowControlled.updatePrevTimer();
         this.hotControlled.updatePrevTimer();
         AnimationHandler.INSTANCE.updateAnimations(this);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (this.checkCanAttack() && this.smashAttackTick <= 0 && ((targetDistance <= 6.5F && ModEntityUtils.checkTargetComingCloser(this, this.getTarget())) || this.targetDistance < 6.0F)) {
                 this.playAnimation(SMASH_ATTACK_ANIMATION);
             }
@@ -348,7 +345,7 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
             if (tick == 37) {
                 boolean hot = !this.hotControlled.isStop();
                 EntityCameraShake.cameraShake(level(), position(), 15, 0.125F, 0, 10);
-                if (this.level().isClientSide) {
+                if (this.level().isClientSide()) {
                     double radians = Math.toRadians(this.yBodyRot + 90);
                     float width = this.getBbWidth() / 2;
                     double x = getX() + width * Math.cos(radians);
@@ -387,10 +384,10 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
             this.doWalkEffect(1);
         }
         if (this.isActive() && this.isAlive()) {
-            if (this.level().isClientSide && this.tickCount % 2 == 0 && this.random.nextInt(100) == 0) {
+            if (this.level().isClientSide() && this.tickCount % 2 == 0 && this.random.nextInt(100) == 0) {
                 this.level().addParticle(ParticleInit.GUARDIAN_SPARK.get(), this.getRandomX(1.5D), this.getY(0.5F), this.getRandomZ(1.5D), 0.0D, 0.07D, 0.0D);
             }
-            if (this.level().isClientSide && !this.hotControlled.isStop()) {
+            if (this.level().isClientSide() && !this.hotControlled.isStop()) {
                 if (this.hand != null && this.hand.length > 0) {
                     Vec3 left = this.hand[0];
                     Vec3 right = this.hand[1];
@@ -413,7 +410,7 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
         float moveX = (float) (this.getX() - this.xo);
         float moveZ = (float) (this.getZ() - this.zo);
         float speed = Mth.sqrt(moveX * moveX + moveZ * moveZ);
-        if (this.level().isClientSide && speed > 0.05 && this.isActive() && !this.isSilent()) {
+        if (this.level().isClientSide() && speed > 0.05 && this.isActive() && !this.isSilent()) {
             if (this.frame % 10 == 1 && (this.isNoAnimation() || this.getAnimation() == RANGE_ATTACK_ANIMATION)) {
                 this.level().playLocalSound(getX(), getY(), getZ(), SoundInit.GSH_STEP.get(), this.getSoundSource(), 1F, 1F, false);
             }
@@ -423,7 +420,7 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (this.rangeAttackTick > 0) {
                 this.rangeAttackTick--;
             }
@@ -451,10 +448,7 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (this.level().isClientSide) {
-            return false;
-        }
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         if (source.getEntity() != null && this.isAlliedTo(source.getEntity())) {
             return false;
         }
@@ -473,13 +467,13 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
         if (source.is(DamageTypeTags.IS_EXPLOSION)) {
             damage *= 0.5F;
         }
-        return super.hurt(source, damage);
+        return super.hurtServer(level, source, damage);
     }
 
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, source, recentlyHit);
-        ItemEntity itementity = this.spawnAtLocation(ItemInit.ANCIENT_DRIVE_CRYSTAL.get());
+        ItemEntity itementity = this.spawnAtLocation(level, ItemInit.ANCIENT_DRIVE_CRYSTAL.get());
         if (itementity != null) {
             itementity.setExtendedLifetime();
             itementity.setGlowingTag(true);
@@ -579,15 +573,15 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
 
     public void sentinelHurtTarget(LivingEntity hitEntity, float damageMultiplier, boolean disableShield) {
         double baseDamage = this.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        boolean flag = hitEntity.hurt(this.damageSources().mobAttack(this), (float) (baseDamage * damageMultiplier) + getDamageAmountByTargetHealthPct(hitEntity));
+        boolean flag = hitEntity.hurtOrSimulate(this.damageSources().mobAttack(this), (float) (baseDamage * damageMultiplier) + getDamageAmountByTargetHealthPct(hitEntity));
         boolean hot = !this.hotControlled.isStop();
         if (flag) {
             hitEntity.invulnerableTime = 0;
             if (hot) {
                 hitEntity.igniteForSeconds(5);
             }
-        } else if (disableShield && hitEntity instanceof Player player && player.isBlocking()) {
-            player.disableShield();
+        } else if (disableShield && hitEntity instanceof Player player && player.isBlocking() && this.level() instanceof ServerLevel serverLevel) {
+            ModEntityUtils.disableShield(serverLevel, player, 5.0F);
         }
     }
 
@@ -716,7 +710,7 @@ public class EntityGulingSentinelHeavy extends AbstractRelicron implements Range
         public void tick() {
             int tick = entity.getAnimationTick();
             this.entity.setDeltaMovement(0F, this.entity.onGround() && !this.entity.isNoGravity() ? -0.01F : this.entity.getDeltaMovement().y, 0F);
-            if (!this.entity.level().isClientSide) {
+            if (!this.entity.level().isClientSide()) {
                 if (tick == 43 || tick == 65 || tick == 87) {
                     final int count = 10;
                     float offset = (float) Math.toRadians(this.entity.getRandom().nextGaussian() * 360 - 180);

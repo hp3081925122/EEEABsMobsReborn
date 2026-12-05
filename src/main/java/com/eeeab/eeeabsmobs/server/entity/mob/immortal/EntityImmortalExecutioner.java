@@ -25,10 +25,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -45,17 +45,17 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -103,7 +103,6 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
     private static final UniformInt CULL_INTERVAL = TimeUtil.rangeOfSeconds(6, 9);
     private static final UniformInt DETONATION_INTERVAL = TimeUtil.rangeOfSeconds(15, 20);
     private static final EntityDataAccessor<Float> DATA_FLAME_STRENGTH = SynchedEntityData.defineId(EntityImmortalExecutioner.class, EntityDataSerializers.FLOAT);
-    @OnlyIn(Dist.CLIENT)
     public Vec3[] fire;
     private int timeUntilAvoid;
     private int timeUntilStamp;
@@ -116,7 +115,7 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
         super(type, level);
         this.active = true;
         this.dropAfterDeathAnim = false;
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             this.fire = new Vec3[]{new Vec3(0, 0, 0)};
         }
         this.setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0.0F);
@@ -156,7 +155,7 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
 
     @Override
     public boolean isOnFire() {
-        return this.getRemainingFireTicks() > 0 || this.level().isClientSide && this.getSharedFlag(0);
+        return this.getRemainingFireTicks() > 0 || this.level().isClientSide() && this.getSharedFlag(0);
     }
 
     @Override
@@ -174,7 +173,7 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
     @Override
     protected void onAnimationFinish(Animation animation) {
         super.onAnimationFinish(animation);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (CULL_STOP_ANIMATION == animation) {
                 this.timeUntilCull = this.getCoolingDuration(CULL_INTERVAL);
             } else if (DETONATION_ANIMATION == animation) {
@@ -233,7 +232,7 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
     public void tick() {
         super.tick();
         LivingEntity target = this.getTarget();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             boolean isClose = target != null && (this.targetDistance < 6F || ModEntityUtils.checkTargetComingCloser(this, target) && this.targetDistance < 5F);
             if (!this.isNoAi() && !this.isStunned()) {
                 if (this.isNoAnimation() && isClose && this.timeUntilAvoid <= 0 && (this.hurtCount == 0 && this.random.nextInt(100) == 0 || this.hurtCount != 0 && this.hurtCount < MAX_HURT_COUNT)) {
@@ -312,7 +311,7 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
                 }
             }
         } else if (animation == BLOCK_ANIMATION) this.setDeltaMovement(0, 0, 0);
-        if (this.level().isClientSide && this.fire != null && this.fire.length != 0) {
+        if (this.level().isClientSide() && this.fire != null && this.fire.length != 0) {
             float power = this.getFirePower();
             boolean isPower = power > 1F;
             if (this.isAlive() && this.active) {
@@ -349,7 +348,7 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (this.timeUntilAvoid > 0) {
                 this.timeUntilAvoid--;
             }
@@ -377,10 +376,8 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (this.level().isClientSide) {
-            return false;
-        } else if (source.getEntity() != null) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if (source.getEntity() != null) {
             float preDamage = damage;
             this.hurtCount++;
             float attackArc = 220F;
@@ -412,7 +409,7 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
                 damage *= 0.5F;
             if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) damage = preDamage;
         }
-        return super.hurt(source, damage);
+        return super.hurtServer(level, source, damage);
     }
 
     @Override
@@ -423,17 +420,17 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
 
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putFloat("flameStrength", this.getFlameStrength());
-        compound.putInt("detonationCount", this.detonationCount);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putFloat("flameStrength", this.getFlameStrength());
+        output.putInt("detonationCount", this.detonationCount);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        this.setFlameStrength(compound.getFloat("flameStrength"));
-        this.detonationCount = compound.getInt("detonationCount");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.setFlameStrength(input.getFloatOr("flameStrength", 1F));
+        this.detonationCount = input.getIntOr("detonationCount", 0);
     }
 
     @Override
@@ -442,7 +439,7 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
     }
 
     @Override
-    protected void makePoofParticles() {
+    public void makePoofParticles() {
     }
 
     @Override
@@ -494,7 +491,7 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
      */
     public float getFirePower() {
         float multiplier = this.getFlameStrength();
-        if (this.isInWaterRainOrBubble() || this.isFullyFrozen()) {
+        if (this.isInWaterOrRain() || this.isFullyFrozen()) {
             multiplier *= 0.8F;
         }
         if (this.isInLava() || this.isOnFire()) {
@@ -513,10 +510,10 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
 
     public boolean executionerHurtTarget(LivingEntity hitEntity) {
         double baseDamage = this.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        boolean flag = hitEntity.hurt(this.damageSources().mobAttack(this), (float) (baseDamage * Math.max(this.getFirePower(), 0)) + getDamageAmountByTargetHealthPct(hitEntity));
+        boolean flag = hitEntity.hurtOrSimulate(this.damageSources().mobAttack(this), (float) (baseDamage * Math.max(this.getFirePower(), 0)) + getDamageAmountByTargetHealthPct(hitEntity));
         if (this.random.nextFloat() < Math.max(this.getFlameStrength() - 1F, 0F)) {
-            if (hitEntity instanceof Player player && player.isBlocking()) {
-                player.disableShield();
+            if (hitEntity instanceof Player player && player.isBlocking() && this.level() instanceof ServerLevel serverLevel) {
+                ModEntityUtils.disableShield(serverLevel, player, 5.0F);
             }
         }
         if (flag) {
@@ -526,7 +523,7 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
     }
 
     public boolean inBlocking() {
-        return !this.level().isClientSide && this.getAnimation() == BLOCK_ANIMATION && this.getAnimationTick() > 1;
+        return !this.level().isClientSide() && this.getAnimation() == BLOCK_ANIMATION && this.getAnimationTick() > 1;
     }
 
     private int getCoolingDuration(UniformInt uniformInt) {
@@ -560,7 +557,7 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
     }
 
     private void doSoulFireGlowEffect() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             AdvancedParticleBase.spawnParticle(level(), ParticleInit.GLOW.get(), this.getX(), this.getY(), this.getZ(), 0, 0, 0, true, 0, 0, 0, 0, 24, 0.1, 0.98, 0.96, 1, 1, 24, true, true, false, new ParticleComponent[]{
                     new ParticleComponent.PropertyControl(ParticleComponent.PropertyControl.EnumParticleProperty.ALPHA, new AnimData.KeyTrack(
                             new float[]{0.0f, 0.7f, 0.0f},
@@ -596,7 +593,7 @@ public class EntityImmortalExecutioner extends EntityAbsImmortal {
     }
 
     private void doRibbonEffect() {
-        if (this.level().isClientSide && this.fire != null && this.fire.length != 0) {
+        if (this.level().isClientSide() && this.fire != null && this.fire.length != 0) {
             AdvancedParticleBase.spawnParticle(this.level(), ParticleInit.ADV_ORB.get(), this.getX(), this.getY(), this.getZ(), 0, 0, 0, true, 0, 0, 0, 0, 0F,
                     1, 1, 1, 1, 1, 10, true, false, false, new ParticleComponent[]{
                             new ParticleComponent.PinLocation(this.fire),

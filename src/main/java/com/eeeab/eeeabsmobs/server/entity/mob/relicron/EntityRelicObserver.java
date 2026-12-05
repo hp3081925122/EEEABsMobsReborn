@@ -35,8 +35,8 @@ import com.eeeab.eeeabsmobs.server.util.ModResourceKey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -106,7 +106,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(@Nullable Entity other) {
         return this.isAlive() && !this.isActive();
     }
 
@@ -117,8 +117,8 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
     }
 
     @Override
-    protected AABB makeBoundingBox() {
-        return this.isActive() ? super.makeBoundingBox() : DEACTIVATE_SIZE.makeBoundingBox(this.position());
+    protected AABB makeBoundingBox(Vec3 position) {
+        return this.isActive() ? super.makeBoundingBox(position) : DEACTIVATE_SIZE.makeBoundingBox(position);
     }
 
     @Override
@@ -129,7 +129,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
     @Override
     protected void onAnimationStart(Animation animation) {
         super.onAnimationStart(animation);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (animation == STORM_ANIMATION) {
                 this.addEffect(new MobEffectInstance(EffectInit.ELECTRIFIED_EFFECT, 120, 0, false, false), this);
             }
@@ -173,8 +173,8 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         ANIMATION_RELEASE_MANAGER.tick(this, this.getCooldownManager());
     }
 
@@ -188,26 +188,22 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (this.level().isClientSide) {
-            return false;
-        } else {
-            Entity entity = source.getDirectEntity();
-            if (this.getAnimation() == STORM_ANIMATION) {
-                if (entity instanceof LivingEntity livingEntity) {
-                    if (source.isDirect() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                            && !source.is(DamageTypes.THORNS) && !source.is(DamageTypeTags.IS_EXPLOSION)) {
-                        livingEntity.hurt(this.damageSources().thorns(this), (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE));
-                    }
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        Entity entity = source.getDirectEntity();
+        if (this.getAnimation() == STORM_ANIMATION) {
+            if (entity instanceof LivingEntity livingEntity) {
+                if (source.isDirect() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                        && !source.is(DamageTypes.THORNS) && !source.is(DamageTypeTags.IS_EXPLOSION)) {
+                    livingEntity.hurtServer(level, this.damageSources().thorns(this), (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE));
                 }
             }
-            if (source.is(ModResourceKey.OVERLOAD_EXPLODE)) {
-                damage *= 2F;
-            } else if (source.is(DamageTypeTags.IS_PROJECTILE)) {
-                damage *= 0.5F;
-            }
-            return super.hurt(source, damage);
         }
+        if (source.is(ModResourceKey.OVERLOAD_EXPLODE)) {
+            damage *= 2F;
+        } else if (source.is(DamageTypeTags.IS_PROJECTILE)) {
+            damage *= 0.5F;
+        }
+        return super.hurtServer(level, source, damage);
     }
 
     @Override
@@ -234,7 +230,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
     }
 
     @Override
-    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
+    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, EntitySpawnReason spawnType, @Nullable SpawnGroupData groupData) {
         this.setYRot(0.0F);
         this.yHeadRot = this.getYRot();
         this.setOldPosAndRot();
@@ -304,7 +300,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
         KeyframeManager.KeyframeManegerBuilder<EntityRelicObserver> builder = manager.builder();
         builder.forAnimation(LASER_ANIMATION)
                 .atTick(5, (entity, animation, tick) -> {
-                    if (entity.level().isClientSide) {
+                    if (entity.level().isClientSide()) {
                         AdvancedParticleBase.spawnParticle(entity.level(), ParticleInit.GLOW.get(), entity.getX(), entity.getY(), entity.getZ(),
                                 0, 0, 0, true, 0, 0, 0, 0,
                                 14, 0.56, 0.78, 0.86, 1, 1, 28, true, true, false,
@@ -325,7 +321,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
                     entity.doFractalEffect(3 + entity.random.nextInt(3));
                 })
                 .atTick(28, (entity, animation, tick) -> {
-                    if (!entity.level().isClientSide) entity.playSound(SoundInit.RELIC_OBSERVER_ELECTROMAGNETIC.get(), 1F, entity.getVoicePitch());
+                    if (!entity.level().isClientSide()) entity.playSound(SoundInit.RELIC_OBSERVER_ELECTROMAGNETIC.get(), 1F, entity.getVoicePitch());
                 }).everyTick(new Keyframe<>() {
                     private Vec3 targetPos;
 
@@ -341,7 +337,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
                             } else if (targetPos != null) entity.getLookControl().setLookAt(targetPos);
                             else entity.setYRot(entity.yRotO);
                         }
-                        if (entity.level().isClientSide && entity.tickCount % 5 == 0) {
+                        if (entity.level().isClientSide() && entity.tickCount % 5 == 0) {
                             entity.level().addParticle(ParticleInit.GUARDIAN_SPARK.get(), entity.getRandomX(0.75), entity.getY() + entity.getEyeHeight(), entity.getRandomZ(0.75), 0.0D, 0.0D, 0.0D);
                         }
                     }
@@ -355,7 +351,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
                     }
                 })
                 .atTick(20, (entity, animation, tick) -> {
-                    if (entity.level().isClientSide) {
+                    if (entity.level().isClientSide()) {
                         AdvancedParticleBase.spawnParticle(entity.level(), ParticleInit.GLOW.get(), entity.getX(), entity.getY(), entity.getZ(),
                                 0, 0, 0, true, 0, 0, 0, 0,
                                 14, 0.56, 0.78, 0.86, 0.8, 1, 26, true, true, false
@@ -367,7 +363,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
                     }
                 })
                 .inRange(20, 45, (entity, animation, tick) -> {
-                    if (entity.level().isClientSide) {
+                    if (entity.level().isClientSide()) {
                         if (tick % 5 == 0)
                             AdvancedParticleBase.spawnParticle(entity.level(), ParticleInit.ADV_RING2.get(), entity.getX(), entity.getY(), entity.getZ(),
                                     0, 0, 0, false, 0, Math.PI / 2F, 0, 0,
@@ -398,7 +394,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
                 entity.getLookControl().setLookAt(target, 30F, 30F);
             }
         }).atTick(20, (entity, animation, tick) -> {
-            if (entity.level().isClientSide) {
+            if (entity.level().isClientSide()) {
                 Vec3 pos = entity.getPosOffset(false, 1F, 0F, entity.getEyeHeight());
                 entity.doAnnularOutburstEffect(pos, (float) Math.toRadians(entity.getYRot()));
                 AdvancedParticleBase.spawnParticle(entity.level(), ParticleInit.CRIT_RING.get(), pos.x, pos.y, pos.z
@@ -443,7 +439,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
     }
 
     private void doAnnularOutburstEffect(Vec3 pos, float yRot) {
-        if (!this.level().isClientSide) return;
+        if (!this.level().isClientSide()) return;
         int count = 6;
         double initialRadius = 0.5F;
         double expansionSpeed = 0.5F;
@@ -465,7 +461,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
     }
 
     private void doHurtEffect() {
-        if (!this.level().isClientSide) return;
+        if (!this.level().isClientSide()) return;
         for (int i = 0; i < 5; ++i) {
             double dx = getRandomX(0.5);
             double dy = this.getEyeY();
@@ -475,7 +471,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
     }
 
     private void doFractalEffect(int count) {
-        if (!this.level().isClientSide) return;
+        if (!this.level().isClientSide()) return;
         for (int i = 0; i < count; i++) {
             double angle = random.nextDouble() * 2 * Math.PI;
             double minHorizontalOffset = 1;
@@ -493,7 +489,7 @@ public class EntityRelicObserver extends AbstractRelicron implements CrackinessE
     }
 
     private void doShotLaserEffect() {
-        if (!this.level().isClientSide) return;
+        if (!this.level().isClientSide()) return;
         float yawRad = (float) Math.toRadians(this.getYRot());
         float pitchRad = (float) Math.toRadians(this.getXRot());
         double x = -Math.sin(yawRad) * Math.cos(pitchRad);

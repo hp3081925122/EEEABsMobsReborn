@@ -62,7 +62,7 @@ public class EntityOverloadExplode extends EntityExplode {
     @Override
     protected void doExplodeEffect() {
         super.doExplodeEffect();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             Vec3 pos = this.position();
             double range = Math.min(1, this.getRadius() * 2);
             for (int i = 0; i < 6; i++) {
@@ -80,7 +80,7 @@ public class EntityOverloadExplode extends EntityExplode {
     }
 
     public static void explode(Level world, Vec3 vec3, @Nullable LivingEntity causer, float radius, float damage) {
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             EntityOverloadExplode explode = new EntityOverloadExplode(world, causer, radius, damage);
             explode.setPos(vec3);
             world.addFreshEntity(explode);

@@ -11,7 +11,6 @@ import com.eeeab.eeeabsmobs.server.init.EffectInit;
 import com.eeeab.eeeabsmobs.server.init.EntityInit;
 import com.eeeab.eeeabsmobs.server.init.ParticleInit;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,6 +25,8 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -50,7 +51,7 @@ public class EntityPulsedGrenade extends Projectile implements IEntity {
     @Override
     public void tick() {
         LivingEntity owner = getLivingOwner();
-        if (this.level().isClientSide || (owner == null || !owner.isRemoved()) && this.level().hasChunkAt(this.blockPosition())) {
+        if (this.level().isClientSide() || (owner == null || !owner.isRemoved()) && this.level().hasChunkAt(this.blockPosition())) {
             super.tick();
             HitResult hitresult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
             if (hitresult.getType() != HitResult.Type.MISS && !net.neoforged.neoforge.event.EventHooks.onProjectileImpact(this, hitresult)) {
@@ -60,7 +61,7 @@ public class EntityPulsedGrenade extends Projectile implements IEntity {
                 }
                 this.onHit(hitresult);
             }
-            this.checkInsideBlocks();
+            this.applyEffectsFromBlocks();
             Vec3 vec3 = this.getDeltaMovement();
             double d0 = this.getX() + vec3.x;
             double d1 = this.getY() + vec3.y;
@@ -91,7 +92,7 @@ public class EntityPulsedGrenade extends Projectile implements IEntity {
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             Vec3 center = this.position().add(0, getBbHeight() / 2, 0);
             double x = center.x;
             double y = center.y;
@@ -156,7 +157,7 @@ public class EntityPulsedGrenade extends Projectile implements IEntity {
         super.handleEntityEvent(id);
         if (id == 4) {
             Vec3 pos = this.position();
-            this.level().playLocalSound(pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.5F, (1.0F + (this.level().random.nextFloat() - this.level().random.nextFloat()) * 0.2F) * 0.7F, false);
+            this.level().playLocalSound(pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.5F, (1.0F + (this.level().getRandom().nextFloat() - this.level().getRandom().nextFloat()) * 0.2F) * 0.7F, false);
             float radius = this.getRadius();
             if (radius >= 2.0F) {
                 this.level().addParticle(ParticleInit.VOLT_EXPLOSION_EMITTER.get(), pos.x, pos.y, pos.z, radius, radius, 0.0D);
@@ -172,15 +173,15 @@ public class EntityPulsedGrenade extends Projectile implements IEntity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putFloat("radius", this.getRadius());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putFloat("radius", this.getRadius());
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        this.setRadius(compound.getFloat("radius"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.setRadius(input.getFloatOr("radius", 1F));
     }
 
     private LivingEntity getLivingOwner() {

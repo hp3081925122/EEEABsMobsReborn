@@ -15,10 +15,10 @@ import com.eeeab.eeeabsmobs.server.init.ParticleInit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
@@ -35,6 +35,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.Nullable;
@@ -58,7 +60,7 @@ public abstract class AbstractRelicron extends EEEABMobLibrary implements Enemy,
 
     @Override
     public boolean canBeAffected(MobEffectInstance effectInstance) {
-        return !effectInstance.is(MobEffects.POISON) && !effectInstance.is(MobEffects.MOVEMENT_SLOWDOWN) && super.canBeAffected(effectInstance);
+        return !effectInstance.is(MobEffects.POISON) && !effectInstance.is(MobEffects.SLOWNESS) && super.canBeAffected(effectInstance);
     }
 
     protected boolean isInvulnerableWhenInactive() {
@@ -66,8 +68,8 @@ public abstract class AbstractRelicron extends EEEABMobLibrary implements Enemy,
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource damageSource) {
-        return (this.isInvulnerableWhenInactive() && !this.isActive()) || super.isInvulnerableTo(damageSource);
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
+        return (this.isInvulnerableWhenInactive() && !this.isActive()) || super.isInvulnerableTo(level, damageSource);
     }
 
     @Override
@@ -104,7 +106,7 @@ public abstract class AbstractRelicron extends EEEABMobLibrary implements Enemy,
     @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide && !this.isNoAi()) {
+        if (!this.level().isClientSide() && !this.isNoAi()) {
             this.updateActivationState();
         }
     }
@@ -112,7 +114,7 @@ public abstract class AbstractRelicron extends EEEABMobLibrary implements Enemy,
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (this.isActive() && !this.isAlwaysActive()) {
                 LivingEntity target = this.getTarget();
                 if (target == null && this.timeUntilDeactivate < TIME_UNTIL_OUT_OF_COMBAT) {
@@ -125,13 +127,13 @@ public abstract class AbstractRelicron extends EEEABMobLibrary implements Enemy,
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         if (source.is(DamageTypes.IN_WALL)) return false;
-        return super.hurt(source, damage);
+        return super.hurtServer(level, source, damage);
     }
 
     @Override
-    protected void makePoofParticles() {
+    public void makePoofParticles() {
         for (int i = 0; i < 30; ++i) {
             double d0 = this.random.nextGaussian() * 0.02D;
             double d1 = this.random.nextGaussian() * 0.02D;
@@ -141,8 +143,8 @@ public abstract class AbstractRelicron extends EEEABMobLibrary implements Enemy,
     }
 
     @Override
-    public boolean isAlliedTo(Entity entity) {
-        if (super.isAlliedTo(entity)) {
+    protected boolean considersEntityAsAlly(Entity entity) {
+        if (super.considersEntityAsAlly(entity)) {
             return true;
         } else if (entity instanceof AbstractRelicron) {
             return this.getTeam() == null && entity.getTeam() == null;
@@ -153,7 +155,7 @@ public abstract class AbstractRelicron extends EEEABMobLibrary implements Enemy,
 
     @Nullable
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, EntitySpawnReason spawnType, @Nullable SpawnGroupData groupData) {
         return groupData;
     }
 
@@ -165,20 +167,20 @@ public abstract class AbstractRelicron extends EEEABMobLibrary implements Enemy,
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        this.entityData.set(DATA_ACTIVE, compound.getBoolean("isActive"));
-        this.entityData.set(DATA_ALWAYS_ACTIVE, compound.getBoolean("isAlwaysActive"));
-        this.timeUntilDeactivate = compound.getInt("timeUntilDeactivate");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.entityData.set(DATA_ACTIVE, input.getBooleanOr("isActive", true));
+        this.entityData.set(DATA_ALWAYS_ACTIVE, input.getBooleanOr("isAlwaysActive", true));
+        this.timeUntilDeactivate = input.getIntOr("timeUntilDeactivate", 0);
         this.active = this.isActive();
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putBoolean("isActive", this.entityData.get(DATA_ACTIVE));
-        compound.putBoolean("isAlwaysActive", this.entityData.get(DATA_ALWAYS_ACTIVE));
-        compound.putInt("timeUntilDeactivate", this.timeUntilDeactivate);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("isActive", this.entityData.get(DATA_ACTIVE));
+        output.putBoolean("isAlwaysActive", this.entityData.get(DATA_ALWAYS_ACTIVE));
+        output.putInt("timeUntilDeactivate", this.timeUntilDeactivate);
     }
 
     @Override
@@ -256,7 +258,7 @@ public abstract class AbstractRelicron extends EEEABMobLibrary implements Enemy,
     }
 
     protected void doWalkEffect(int amount) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             for (int l = 0; l < amount; l++) {
                 int i = Mth.floor(this.getX());
                 int j = Mth.floor(this.getY() - (double) 0.2F);
@@ -264,7 +266,7 @@ public abstract class AbstractRelicron extends EEEABMobLibrary implements Enemy,
                 BlockPos pos = new BlockPos(i, j, k);
                 BlockState blockstate = this.level().getBlockState(pos);
                 if (blockstate.getRenderShape() != RenderShape.INVISIBLE) {
-                    this.level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, blockstate).setPos(pos),
+                    this.level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, blockstate, pos),
                             this.getX() + ((double) this.random.nextFloat() - 0.5D) * (double) this.getBbWidth(),
                             this.getY() + 0.1D, this.getZ() + ((double) this.random.nextFloat() - 0.5D) * (double) this.getBbWidth(),
                             4.0D * ((double) this.random.nextFloat() - 0.5D), 0.5D, ((double) this.random.nextFloat() - 0.5D) * 4.0D);
@@ -274,7 +276,7 @@ public abstract class AbstractRelicron extends EEEABMobLibrary implements Enemy,
     }
 
     public static void doFractalEffect(Entity entity, Vec3 start, Vec3 end, float parallelNoise, float spreadFactor) {
-        Vector4f color = BOLT_COLORS[entity.level().random.nextInt(BOLT_COLORS.length)];
+        Vector4f color = BOLT_COLORS[entity.level().getRandom().nextInt(BOLT_COLORS.length)];
         ParticleComponent[] components = new ParticleComponent[]{
                 new ParticleComponent.LightningBoltPath(LightningPathProvider.generateLightningPath(start, end, 20, parallelNoise, spreadFactor, entity.level().getRandom()), AnimData.KeyTrack.startAndEnd(0, 1)),
                 new RibbonComponent(ParticleInit.FLAT_RIBBON.get(), 8, 0, 0, 0,

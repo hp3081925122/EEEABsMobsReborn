@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "eeeabsmobs:item/corpse_villager_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 1847089
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 4751741
+      }
+    ]
+  }
+}

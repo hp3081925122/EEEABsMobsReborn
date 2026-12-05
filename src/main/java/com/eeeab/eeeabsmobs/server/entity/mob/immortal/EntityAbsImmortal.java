@@ -6,10 +6,10 @@ import com.eeeab.eeeabsmobs.server.entity.mob.GlowEntity;
 import com.eeeab.eeeabsmobs.server.entity.mob.ModMobType;
 import com.eeeab.eeeabsmobs.server.entity.mob.SummoningEntity;
 import com.eeeab.eeeabsmobs.server.init.EffectInit;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,11 +20,18 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.monster.*;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.illager.AbstractIllager;
+import net.minecraft.world.entity.monster.illager.SpellcasterIllager;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -76,7 +83,7 @@ public abstract class EntityAbsImmortal extends EEEABMobLibrary implements Enemy
     @Override
     public void baseTick() {
         super.baseTick();
-        if (level().isClientSide && getAnimation() == getSpawnAnimation()) {
+        if (level().isClientSide() && getAnimation() == getSpawnAnimation()) {
             setSpawnParticle(5);
         }
     }
@@ -84,7 +91,7 @@ public abstract class EntityAbsImmortal extends EEEABMobLibrary implements Enemy
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && active && !isActive()) setActive(true);
+        if (!level().isClientSide() && active && !isActive()) setActive(true);
         active = isActive();
         if (!active) {
             getNavigation().stop();
@@ -107,12 +114,12 @@ public abstract class EntityAbsImmortal extends EEEABMobLibrary implements Enemy
         super.registerGoals();
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, 5, false, false, null));
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, AbstractSkeleton.class, 5, false, false, null));
-        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Zombie.class, 5, false, false, (zombie) -> !(zombie instanceof ZombifiedPiglin)));
-        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, AbstractIllager.class, 5, false, false, (illager) -> !(illager instanceof SpellcasterIllager)));
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Zombie.class, 5, false, false, (zombie, level) -> !(zombie instanceof ZombifiedPiglin)));
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, AbstractIllager.class, 5, false, false, (illager, level) -> !(illager instanceof SpellcasterIllager)));
     }
 
     @Override
-    protected void makePoofParticles() {
+    public void makePoofParticles() {
         for (int i = 0; i < 20; ++i) {
             double d0 = this.random.nextGaussian() * 0.02D;
             double d1 = this.random.nextGaussian() * 0.02D;
@@ -144,8 +151,8 @@ public abstract class EntityAbsImmortal extends EEEABMobLibrary implements Enemy
     }
 
     @Override
-    public boolean isAlliedTo(Entity entity) {
-        if (super.isAlliedTo(entity)) {
+    protected boolean considersEntityAsAlly(Entity entity) {
+        if (super.considersEntityAsAlly(entity)) {
             return true;
         } else if (entity instanceof LivingEntity living && ModMobType.isImmortal(living)) {
             return this.getTeam() == null && entity.getTeam() == null;
@@ -169,23 +176,21 @@ public abstract class EntityAbsImmortal extends EEEABMobLibrary implements Enemy
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
         if (this.isSummon) {
-            compound.putInt("countdown", countdown);
+            output.putInt("countdown", countdown);
         }
         if (this.owner != null && this.owner.getHealth() > 0F) {
-            compound.putUUID("owner", owner.getUUID());
+            output.store("owner", UUIDUtil.CODEC, owner.getUUID());
         }
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        if (compound.contains("countdown")) {
-            this.setSummonAliveTime(compound.getInt("countdown"));
-        }
-        this.setOwnerUUID(compound.hasUUID("owner") ? compound.getUUID("owner") : null);
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        input.getInt("countdown").ifPresent(this::setSummonAliveTime);
+        this.setOwnerUUID(input.read("owner", UUIDUtil.CODEC).orElse(null));
     }
 
     protected Animation getSpawnAnimation() {

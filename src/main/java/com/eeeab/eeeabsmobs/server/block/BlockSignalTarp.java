@@ -13,7 +13,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.Orientation;
 
 import javax.annotation.Nullable;
 
@@ -21,7 +22,7 @@ import javax.annotation.Nullable;
  * 红石信号触发陷阱方块抽象类
  */
 public abstract class BlockSignalTarp extends Block {
-    protected static final DirectionProperty FACING = BlockStateProperties.FACING;
+    protected static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
     protected static final BooleanProperty LIT = BlockStateProperties.LIT;
     protected int interval;
 
@@ -32,12 +33,12 @@ public abstract class BlockSignalTarp extends Block {
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean isMoving) {
         this.tick(state, level, pos, false);
     }
 
     protected void tick(BlockState state, Level level, BlockPos pos, boolean onOrOff) {
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
         boolean flag = level.hasNeighborSignal(pos) || level.hasNeighborSignal(pos.above()) || level.hasNeighborSignal(pos.below());
         boolean flag1 = state.getValue(LIT);
         if (flag && !flag1) {

@@ -1,19 +1,16 @@
 package com.eeeab.eeeabsmobs.client.model.entity.effect;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModEntityModel;
 import com.eeeab.eeeabsmobs.server.entity.effect.EntityGuardianBlade;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelGuardianBlade extends ModHierarchicalModel<EntityGuardianBlade> {
+public class ModelGuardianBlade extends ModEntityModel<EntityGuardianBlade> {
     public ModelPart root;
 
     public ModelGuardianBlade(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -25,11 +22,6 @@ public class ModelGuardianBlade extends ModHierarchicalModel<EntityGuardianBlade
                 .texOffs(110, 206).addBox(-4.0F, 32.0F, 8.0F, 6.0F, 8.0F, 42.0F, new CubeDeformation(0.0F))
                 .texOffs(0, 142).addBox(-4.0F, 24.0F, -2.0F, 6.0F, 8.0F, 48.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 12.0F, 0.0F, 0.2182F, 0.0F, 0.0F));
         return LayerDefinition.create(meshdefinition, 256, 256);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override

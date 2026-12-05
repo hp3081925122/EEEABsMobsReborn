@@ -1,20 +1,19 @@
 package com.eeeab.eeeabsmobs.client.render.layer;
 
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.VariantHolder;
 
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * 生物变种图层
@@ -23,28 +22,40 @@ import java.util.Map;
  * @param <T> 实体
  * @param <M> 实体模型
  */
-public class LayerVariantHolder<V, T extends Entity & VariantHolder<V>, M extends EntityModel<T>> extends RenderLayer<T, M> {
-    private final Map<V, ResourceLocation> locationMap;
+public class LayerVariantHolder<V, T extends LivingEntity, M extends EntityModel<EEEABLivingRenderState<T>>> extends RenderLayer<EEEABLivingRenderState<T>, M> {
+    private final Map<V, Identifier> locationMap;
+    private final Function<T, V> variantGetter;
 
-    public LayerVariantHolder(RenderLayerParent<T, M> renderer, Map<V, ResourceLocation> locationMap) {
+    public LayerVariantHolder(RenderLayerParent<EEEABLivingRenderState<T>, M> renderer, Map<V, Identifier> locationMap, Function<T, V> variantGetter) {
         super(renderer);
         this.locationMap = locationMap;
+        this.variantGetter = variantGetter;
     }
 
     @Override
-    public void render(PoseStack stack, MultiBufferSource bufferSource, int packedLightIn, T entity, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (!entity.isInvisible()) {
-            ResourceLocation resourcelocation = locationMap.get(entity.getVariant());
+    public void submit(PoseStack stack, SubmitNodeCollector collector, int packedLightIn, EEEABLivingRenderState<T> state, float netHeadYaw, float headPitch) {
+        T entity = state.entity;
+        if (entity != null && !state.isInvisible) {
+            Identifier resourcelocation = locationMap.get(variantGetter.apply(entity));
             if (resourcelocation == null) {
                 return;
             }
-            VertexConsumer vertexconsumer = bufferSource.getBuffer(this.getRenderType(resourcelocation));
-            int overlay = entity instanceof LivingEntity livingEntity ? LivingEntityRenderer.getOverlayCoords(livingEntity, 0.0F) : OverlayTexture.NO_OVERLAY;
-            this.getParentModel().renderToBuffer(stack, vertexconsumer, packedLightIn, overlay, -1);
+            collector.order(1).submitModel(
+                    this.getParentModel(),
+                    state,
+                    stack,
+                    this.getRenderType(resourcelocation),
+                    packedLightIn,
+                    LivingEntityRenderer.getOverlayCoords(state, 0.0F),
+                    -1,
+                    null,
+                    state.outlineColor,
+                    null
+            );
         }
     }
 
-    protected RenderType getRenderType(ResourceLocation location) {
-        return RenderType.entityTranslucent(location);
+    protected RenderType getRenderType(Identifier location) {
+        return RenderTypes.entityTranslucent(location);
     }
 }

@@ -45,14 +45,14 @@ public class EntityImmortalLaser extends EntityAbsBeam {
         this.setPos(x, y, z);
         this.calculateEndPos(IMMORTAL_RADIUS);
         this.getEntityData().set(DATA_PLAY_SOUND, canPlaySound);
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             setCasterId(caster.getId());
         }
     }
 
     @Override
     protected void beamTick() {
-        if (this.level().isClientSide && this.tickCount == 1) {
+        if (this.level().isClientSide() && this.tickCount == 1) {
             if (this.entityData.get(DATA_PLAY_SOUND)) EEEABMobs.PROXY.playImmortalLaserSound(this);
         }
         if (this.tickCount >= this.getCountDown()) {
@@ -66,7 +66,7 @@ public class EntityImmortalLaser extends EntityAbsBeam {
                 this.setPitch(newPitch);
             }
             List<LivingEntity> entities = raytraceEntities(level(), new Vec3(getX(), getY(), getZ()), new Vec3(endPosX, endPosY, endPosZ)).getEntities();
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 LivingEntity owner = this.getOwner();
                 if (owner instanceof EntityImmortalBoss immortal) {
                     if (immortal.getAnimation() != EntityImmortalBoss.UNLEASH_ENERGY_ANIMATION) {
@@ -86,7 +86,7 @@ public class EntityImmortalLaser extends EntityAbsBeam {
                         damage += iMob.getDamageAmountByTargetHealthPct(target);
                     }
                     DamageSource source = ModDamageSource.laser(this, owner, true, true);
-                    if (target.hurt(source, damage)) ModEntityUtils.addEffectStackingAmplifier(this, target, EffectInit.ERODE_EFFECT, 300, 5, true, true, true, false);
+                    if (target.hurtOrSimulate(source, damage)) ModEntityUtils.addEffectStackingAmplifier(this, target, EffectInit.ERODE_EFFECT, 300, 5, true, true, true, false);
                 }
             } else if (this.tickCount > this.getCountDown()) {
                 this.spawnExplosionParticles();
@@ -103,7 +103,7 @@ public class EntityImmortalLaser extends EntityAbsBeam {
                 float motionY = random.nextFloat() * -velocity;
                 float motionX = velocity * Mth.cos(yaw);
                 float motionZ = velocity * Mth.sin(yaw);
-                Vec3i normal = this.blockSide.getNormal();
+                Vec3i normal = this.blockSide.getUnitVec3i();
                 level().addParticle(ParticleInit.IMMORTAL_EXPLOSION.get(), prevCollidePosX + normal.getX(), prevCollidePosY + normal.getY() * 0.5, prevCollidePosZ + normal.getZ(), 0, 0, 0);
                 level().addParticle(ParticleTypes.LARGE_SMOKE, prevCollidePosX + normal.getX(), prevCollidePosY + normal.getY() * 0.5, prevCollidePosZ + normal.getZ(), motionX, motionY, motionZ);
             }

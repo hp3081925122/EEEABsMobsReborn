@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "eeeabsmobs:item/guling_sentinel_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 1644825
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 7242400
+      }
+    ]
+  }
+}

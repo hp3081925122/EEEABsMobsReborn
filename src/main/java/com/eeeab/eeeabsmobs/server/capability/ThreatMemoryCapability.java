@@ -1,11 +1,12 @@
 package com.eeeab.eeeabsmobs.server.capability;
 
 import com.eeeab.eeeabsmobs.EEEABMobs;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.HashMap;
@@ -13,7 +14,7 @@ import java.util.Iterator;
 import java.util.Map;
 
 public class ThreatMemoryCapability {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "threat_memory_cap");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "threat_memory_cap");
 
     public interface IThreatMemoryCapability {
         void recordDamage(LivingEntity self, LivingEntity attacker, float amount);
@@ -47,7 +48,7 @@ public class ThreatMemoryCapability {
         @Override
         public void recordDamage(LivingEntity self, LivingEntity attacker, float amount) {
             if (attacker == null || amount <= 0 || !Double.isFinite(amount)) return;
-            if (!attacker.isAlive() || self.level() != attacker.level() || !self.canAttack(attacker, HURT_BY_TARGETING)) return;
+            if (!attacker.isAlive() || self.level() != attacker.level() || !canAttackTarget(self, attacker)) return;
             double threatIncrement = Math.log1p(amount) * THREAT_SCALE;
             int now = self.tickCount;
             ThreatRecord record = threatMap.get(attacker);
@@ -80,7 +81,7 @@ public class ThreatMemoryCapability {
                 Map.Entry<LivingEntity, ThreatRecord> entry = iterator.next();
                 LivingEntity attacker = entry.getKey();
                 ThreatRecord record = entry.getValue();
-                if (attacker == null || !attacker.isAlive() || self.level() != attacker.level() || !self.canAttack(attacker, HURT_BY_TARGETING)) {
+                if (attacker == null || !attacker.isAlive() || self.level() != attacker.level() || !canAttackTarget(self, attacker)) {
                     if (isPlayerOrPet(attacker, false)) {
                         playerParticipantCount--;
                     }
@@ -119,6 +120,10 @@ public class ThreatMemoryCapability {
         @Override
         public boolean isAnyPlayerInvolved() {
             return playerParticipantCount > 0 || fightWithPlayer;
+        }
+
+        private boolean canAttackTarget(LivingEntity self, LivingEntity attacker) {
+            return self.canAttack(attacker) && self.level() instanceof ServerLevel serverLevel && HURT_BY_TARGETING.test(serverLevel, self, attacker);
         }
 
         private boolean isPlayerOrPet(LivingEntity entity, boolean requireSurvival) {

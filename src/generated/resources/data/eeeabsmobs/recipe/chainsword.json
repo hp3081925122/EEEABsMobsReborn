@@ -2,21 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "A": {
-      "item": "eeeabsmobs:ancient_drive_crystal"
-    },
-    "B": {
-      "item": "eeeabsmobs:boundary_brick"
-    },
-    "C": {
-      "item": "minecraft:chain"
-    },
-    "G": {
-      "item": "eeeabsmobs:chain_gear"
-    },
-    "N": {
-      "item": "minecraft:netherite_sword"
-    }
+    "A": "eeeabsmobs:ancient_drive_crystal",
+    "B": "eeeabsmobs:boundary_brick",
+    "C": "minecraft:iron_chain",
+    "G": "eeeabsmobs:chain_gear",
+    "N": "minecraft:netherite_sword"
   },
   "pattern": [
     " BA",
@@ -24,7 +14,6 @@
     "NC "
   ],
   "result": {
-    "count": 1,
     "id": "eeeabsmobs:chainsword"
   }
 }

@@ -43,12 +43,8 @@ public class ModBiomesProvider {
                 .mobSpawnSettings(spawnBuilder.build())
                 .specialEffects(new BiomeSpecialEffects.Builder()
                         .waterColor(0x395E60)
-                        .waterFogColor(0x2D4A4C)
-                        .fogColor(0x467275)
-                        .skyColor(0x5A8A8D)
                         .grassColorOverride(0x395E60)
                         .foliageColorOverride(0x2D4A4C)
-                        .ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS)
                         .build()
                 ).build();
     }

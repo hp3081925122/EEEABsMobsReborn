@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.server.potion;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,9 +22,9 @@ public class ModEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity entity, int amplifier) {
         if (isInstantenous()) {
-            applyInstantenousEffect(null, null, entity, amplifier, 1.0d);
+            applyInstantenousEffect(serverLevel, null, null, entity, amplifier, 1.0d);
         }
         return true;
     }

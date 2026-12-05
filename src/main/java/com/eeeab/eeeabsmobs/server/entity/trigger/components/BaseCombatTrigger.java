@@ -2,17 +2,17 @@ package com.eeeab.eeeabsmobs.server.entity.trigger.components;
 
 import com.eeeab.eeeabsmobs.server.entity.trigger.CombatTrigger;
 import com.eeeab.eeeabsmobs.server.message.PopupNotificationMessage;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public abstract class BaseCombatTrigger implements CombatTrigger {
-    protected final ResourceLocation entityId;
+    protected final Identifier entityId;
     protected final boolean oncePerEncounter;
-    protected ResourceLocation triggerId;
+    protected Identifier triggerId;
     protected int level;
 
-    public BaseCombatTrigger(ResourceLocation triggerId, ResourceLocation entityId, int level, boolean oncePerEncounter) {
+    public BaseCombatTrigger(Identifier triggerId, Identifier entityId, int level, boolean oncePerEncounter) {
         this.triggerId = triggerId;
         this.entityId = entityId;
         this.level = level;
@@ -25,12 +25,12 @@ public abstract class BaseCombatTrigger implements CombatTrigger {
     }
 
     @Override
-    public ResourceLocation getTriggerKey() {
+    public Identifier getTriggerKey() {
         return triggerId;
     }
 
     @Override
-    public ResourceLocation getEntityKey() {
+    public Identifier getEntityKey() {
         return entityId;
     }
 
@@ -39,7 +39,7 @@ public abstract class BaseCombatTrigger implements CombatTrigger {
         return oncePerEncounter;
     }
 
-    public void setTriggerKey(ResourceLocation triggerId) {
+    public void setTriggerKey(Identifier triggerId) {
         this.triggerId = triggerId;
     }
 

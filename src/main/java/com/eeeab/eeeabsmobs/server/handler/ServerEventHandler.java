@@ -24,6 +24,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Unit;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -32,20 +33,20 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.monster.AbstractSkeleton;
-import net.minecraft.world.entity.monster.SpellcasterIllager;
-import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.monster.ZombifiedPiglin;
-import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
+import net.minecraft.world.entity.monster.illager.SpellcasterIllager;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.alchemy.PotionContents;
-import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.ICancellableEvent;
@@ -59,6 +60,7 @@ import net.neoforged.neoforge.event.entity.living.*;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -78,7 +80,7 @@ public final class ServerEventHandler {
             boolean hasCodeFlag = Boolean.TRUE.equals(itemStack.get(DataComponentInit.CODE_UNBREAKABLE_FLAG.get()));
             if (!unbreakableItem.canBreakItem()) {
                 if (!hasUnbreakable) {
-                    itemStack.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+                    itemStack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
                     itemStack.set(DataComponentInit.CODE_UNBREAKABLE_FLAG.get(), true);
                 }
             } else if (hasUnbreakable && hasCodeFlag) {
@@ -97,7 +99,7 @@ public final class ServerEventHandler {
             if (capability != null) capability.onInit((LivingEntity) entity);
         }
 
-        if (event.getLevel().isClientSide) return;
+        if (event.getLevel().isClientSide()) return;
 
         if (entity instanceof AbstractSkeleton abstractSkeleton) {
             abstractSkeleton.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(abstractSkeleton, EntityAbsImmortal.class, 0, true, false, null));
@@ -243,7 +245,7 @@ public final class ServerEventHandler {
 
     // 玩家将要打破方块时
     @SubscribeEvent
-    public void onBreakBlock(BlockEvent.BreakEvent event) {
+    public void onBreakBlock(BreakBlockEvent event) {
         if (event.getPlayer().hasEffect(EffectInit.STUN_EFFECT)) {
             event.setCanceled(true);
         }
@@ -274,7 +276,7 @@ public final class ServerEventHandler {
         if (!(user instanceof Player player)) return;
         if (player.isCreative() || player.isSpectator()) return;
         ItemStack usedItem = event.getItem();
-        boolean isFood = usedItem.getFoodProperties(player) != null;
+        boolean isFood = usedItem.has(DataComponents.FOOD);
         boolean isPotion = usedItem.getItem() instanceof PotionItem;
         if (!isFood && !isPotion) return;
         LivingEntity target = player.getLastHurtMob();
@@ -336,7 +338,7 @@ public final class ServerEventHandler {
                 event.setNewDamage(damage);
                 hurtEntity.level().playSound(null, hurtEntity.getX(), hurtEntity.getY(), hurtEntity.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, hurtEntity.getSoundSource(), 1.0F, 1.0F);
                 if (hurtEntity.level() instanceof ServerLevel serverLevel) {
-                    serverLevel.getChunkSource().broadcastAndSend(attacker, new ClientboundAnimatePacket(hurtEntity, 4));
+                    serverLevel.getChunkSource().sendToTrackingPlayersAndSelf(attacker, new ClientboundAnimatePacket(hurtEntity, 4));
                 }
             }
         }
@@ -433,10 +435,11 @@ public final class ServerEventHandler {
     }
 
     private static float calculateThreatDamage(ItemStack stack, Player player) {
-        FoodProperties food = stack.getFoodProperties(player);
+        FoodProperties food = stack.get(DataComponents.FOOD);
         if (food != null) {
             float i = food.nutrition() + food.saturation();
-            if (!food.effects().isEmpty()) i *= 1.5F;
+            Consumable consumable = stack.get(DataComponents.CONSUMABLE);
+            if (consumable != null && !consumable.onConsumeEffects().isEmpty()) i *= 1.5F;
             return i;
         }
         if (stack.getItem() instanceof PotionItem) {
@@ -453,17 +456,17 @@ public final class ServerEventHandler {
         ItemStack itemStack = player.getUseItem();
         if (ability != null) {
             if (!ability.isUsing()) {
-                for (ItemStack stack : player.getInventory().items) {
+                for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
                     if (stack.is(ItemInit.GUARDIAN_CORE.get()))
                         stack.setDamageValue(Math.max(stack.getDamageValue() - 1, 0));
                 }
-                for (ItemStack stack : player.getInventory().offhand) {
-                    if (stack.is(ItemInit.GUARDIAN_CORE.get()))
-                        stack.setDamageValue(Math.max(stack.getDamageValue() - 1, 0));
+                ItemStack offhandStack = player.getOffhandItem();
+                if (offhandStack.is(ItemInit.GUARDIAN_CORE.get())) {
+                    offhandStack.setDamageValue(Math.max(offhandStack.getDamageValue() - 1, 0));
                 }
             } else if (itemStack.is(ItemInit.GUARDIAN_CORE.get())) {
                 if (itemStack.getDamageValue() + 1 < itemStack.getMaxDamage()) {
-                    itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));
+                    itemStack.hurtAndBreak(1, player, player.getUsedItemHand().asEquipmentSlot());
                 } else {
                     ability.end();
                 }

@@ -4,14 +4,43 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.world.entity.EquipmentSlot;
+import org.jetbrains.annotations.Nullable;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelGhostWarriorArmor extends HumanoidModel<LivingEntity> {
+public class ModelGhostWarriorArmor extends HumanoidModel<HumanoidRenderState> {
+    private final @Nullable EquipmentSlot slot;
+
     public ModelGhostWarriorArmor(ModelPart root) {
+        this(root, null);
+    }
+
+    public ModelGhostWarriorArmor(ModelPart root, @Nullable EquipmentSlot slot) {
         super(root);
+        this.slot = slot;
+        this.applySlotVisibility();
+    }
+
+    @Override
+    public void setupAnim(HumanoidRenderState state) {
+        super.setupAnim(state);
+        this.applySlotVisibility();
+    }
+
+    /**
+     * 按绑定的装备槽位强制隔离可见部件，避免被 26.1.2 ClientHooks.copyModelProperties 覆写为全显
+     */
+    public void applySlotVisibility() {
+        if (this.slot == null) {
+            return;
+        }
+        this.head.visible = (this.slot == EquipmentSlot.HEAD);
+        this.hat.visible = (this.slot == EquipmentSlot.HEAD);
+        this.body.visible = (this.slot == EquipmentSlot.CHEST || this.slot == EquipmentSlot.LEGS);
+        this.rightArm.visible = (this.slot == EquipmentSlot.CHEST);
+        this.leftArm.visible = (this.slot == EquipmentSlot.CHEST);
+        this.rightLeg.visible = (this.slot == EquipmentSlot.LEGS || this.slot == EquipmentSlot.FEET);
+        this.leftLeg.visible = (this.slot == EquipmentSlot.LEGS || this.slot == EquipmentSlot.FEET);
     }
 
     public static LayerDefinition createBodyLayer(CubeDeformation deformation) {

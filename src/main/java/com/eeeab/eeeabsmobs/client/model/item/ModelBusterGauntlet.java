@@ -5,20 +5,14 @@ import com.eeeab.animate.client.animation.AnimationDefinition;
 import com.eeeab.animate.client.animation.Keyframe;
 import com.eeeab.animate.client.animation.KeyframeAnimations;
 import com.eeeab.animate.client.model.AnimatedItemModel;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 public class ModelBusterGauntlet extends AnimatedItemModel {
-    private final ModelPart root;
-
     public ModelBusterGauntlet(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -45,17 +39,6 @@ public class ModelBusterGauntlet extends AnimatedItemModel {
         this.animateItem(stack, AnimationBusterGauntlet.SHOOT, ageInTicks, 1.5F);
     }
 
-    @Override
-    public ModelPart root() {
-        return this.root;
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-        root.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-    }
-
-    @OnlyIn(Dist.CLIENT)
     private static class AnimationBusterGauntlet {
 
         public static final AnimationDefinition SHOOT = AnimationDefinition.Builder.withLength(0.5f)

@@ -8,10 +8,10 @@ import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.StructureManager;
@@ -34,8 +34,8 @@ import java.util.Optional;
 
 public class StructureBloodyAltar extends Structure {
     public static final MapCodec<StructureBloodyAltar> CODEC = simpleCodec(StructureBloodyAltar::new);
-    private static final ResourceLocation BLOODY_ALTAR = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "bloody_altar");
-    private static final Map<ResourceLocation, BlockPos> OFFSET = new ImmutableMap.Builder<ResourceLocation, BlockPos>()
+    private static final Identifier BLOODY_ALTAR = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "bloody_altar");
+    private static final Map<Identifier, BlockPos> OFFSET = new ImmutableMap.Builder<Identifier, BlockPos>()
             .put(BLOODY_ALTAR, new BlockPos(0, 1, 0))
             .build();
 
@@ -53,8 +53,8 @@ public class StructureBloodyAltar extends Structure {
 
     @Override
     public Optional<Structure.GenerationStub> findGenerationPoint(Structure.GenerationContext context) {
-        int i = context.chunkPos().x >> 16;
-        int j = context.chunkPos().z >> 16;
+        int i = context.chunkPos().x() >> 16;
+        int j = context.chunkPos().z() >> 16;
         WorldgenRandom worldgenrandom = new WorldgenRandom(new LegacyRandomSource(0L));
         worldgenrandom.setSeed((long) (i ^ j << 9) ^ context.seed());
         worldgenrandom.nextInt();
@@ -80,7 +80,7 @@ public class StructureBloodyAltar extends Structure {
     @Override
     public void afterPlace(WorldGenLevel level, StructureManager manager, ChunkGenerator generator, RandomSource random, BoundingBox box, ChunkPos chunkPos, PiecesContainer pieces) {
         BlockPos.MutableBlockPos blockpos$mutableblockpos = new BlockPos.MutableBlockPos();
-        int i = level.getMinBuildHeight();//获取当前维度最低Y轴
+        int i = level.getMinY();//获取当前维度最低Y轴
         BoundingBox boundingbox = pieces.calculateBoundingBox();
         int minY = boundingbox.minY();//获取当前结构最低Y轴
         int maxY = boundingbox.maxY();//获取当前结构最高Y轴
@@ -116,19 +116,19 @@ public class StructureBloodyAltar extends Structure {
     }
 
     public static class Piece extends TemplateStructurePiece {
-        public Piece(StructureTemplateManager manager, ResourceLocation location, Rotation rotation, BlockPos pos) {
+        public Piece(StructureTemplateManager manager, Identifier location, Rotation rotation, BlockPos pos) {
             super(StructuresInit.BA.get(), 0, manager, location, location.toString(), makeSettings(rotation), makePosition(location, pos));
         }
 
         public Piece(StructureTemplateManager templateManagerIn, CompoundTag tagCompound) {
-            super(StructuresInit.BA.get(), tagCompound, templateManagerIn, (location) -> makeSettings(Rotation.valueOf(tagCompound.getString("Rot"))));
+            super(StructuresInit.BA.get(), tagCompound, templateManagerIn, (location) -> makeSettings(Rotation.valueOf(tagCompound.getStringOr("Rot", "NONE"))));
         }
 
         public Piece(StructurePieceSerializationContext context, CompoundTag tag) {
             this(context.structureTemplateManager(), tag);
         }
 
-        private static BlockPos makePosition(ResourceLocation location, BlockPos blockPos) {
+        private static BlockPos makePosition(Identifier location, BlockPos blockPos) {
             return blockPos.offset(StructureBloodyAltar.OFFSET.get(location));
         }
 
@@ -147,10 +147,10 @@ public class StructureBloodyAltar extends Structure {
         protected void handleDataMarker(String function, BlockPos blockPos, ServerLevelAccessor levelAccessor, RandomSource source, BoundingBox box) {
             if ("elite_spawn".equals(function)) {
                 levelAccessor.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 2);
-                EntityCorpseWarlock warlock = (EntityInit.CORPSE_WARLOCK.get()).create(levelAccessor.getLevel());
+                EntityCorpseWarlock warlock = (EntityInit.CORPSE_WARLOCK.get()).create(levelAccessor.getLevel(), EntitySpawnReason.STRUCTURE);
                 if (warlock != null) {
-                    warlock.moveTo(blockPos, 0, 0);
-                    warlock.finalizeSpawn(levelAccessor, levelAccessor.getCurrentDifficultyAt(blockPos), MobSpawnType.STRUCTURE, null);
+                    warlock.snapTo(blockPos, 0, 0);
+                    warlock.finalizeSpawn(levelAccessor, levelAccessor.getCurrentDifficultyAt(blockPos), EntitySpawnReason.STRUCTURE, null);
                     warlock.setRestPos(blockPos);
                     levelAccessor.addFreshEntity(warlock);
                 }

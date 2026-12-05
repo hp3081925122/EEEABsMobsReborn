@@ -1,4 +1,8 @@
-// 1.21.1	2026-12-05T11:42:12.8383186	Tags for minecraft:item mod id eeeabsmobs
+// 26.1.2	2026-12-05T16:10:35.5773378	Tags for minecraft:item mod id eeeabsmobs
+5fe017a51df2b0ee8fa802ffd8a3cec1fe386d09 data/eeeabsmobs/tags/item/repairs_ghost_steel_tool.json
+5fe017a51df2b0ee8fa802ffd8a3cec1fe386d09 data/eeeabsmobs/tags/item/repairs_ghost_warrior_armor.json
+d98443b914d3d48fb6e702f3570d27c118a07851 data/eeeabsmobs/tags/item/repairs_immortal_tool.json
+fe0ec7080c9ae1bd5304728bdfcdd7682497fa82 data/eeeabsmobs/tags/item/repairs_relicron_tool.json
 305346b3cd18ba77ab7befdeeb090002404a9024 data/minecraft/tags/item/axes.json
 35511094cc7c136986f50ce87fc6b94d5655da08 data/minecraft/tags/item/chest_armor.json
 72f09216cd265a72c4fd73c447112c78d6f009b1 data/minecraft/tags/item/foot_armor.json

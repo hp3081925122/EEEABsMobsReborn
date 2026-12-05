@@ -1,18 +1,14 @@
 package com.eeeab.eeeabsmobs.client.model.entity;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModLivingModel;
 import com.eeeab.animate.server.animation.AnimatedEntity;
 import com.eeeab.eeeabsmobs.server.entity.EEEABMobLibrary;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 //未知模型 作为占位符使用
-@OnlyIn(Dist.CLIENT)
-public class ModelUnKnown<T extends EEEABMobLibrary & AnimatedEntity> extends ModHierarchicalModel<T> {
-    private final ModelPart root;
+public class ModelUnKnown<T extends EEEABMobLibrary & AnimatedEntity> extends ModLivingModel<T> {
     private final ModelPart head;
     private final ModelPart rightArm;
     private final ModelPart leftArm;
@@ -20,7 +16,7 @@ public class ModelUnKnown<T extends EEEABMobLibrary & AnimatedEntity> extends Mo
     private final ModelPart rightLeg;
 
     public ModelUnKnown(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
         ModelPart upper = this.root.getChild("upper");
         this.head = upper.getChild("head");
         ModelPart body = upper.getChild("body");
@@ -50,11 +46,6 @@ public class ModelUnKnown<T extends EEEABMobLibrary & AnimatedEntity> extends Mo
         PartDefinition rightleg = lower.addOrReplaceChild("rightLeg", CubeListBuilder.create().texOffs(0, 16).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F))
                 .texOffs(0, 32).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offset(-1.9F, -12.0F, 0.0F));
         return LayerDefinition.create(meshdefinition, 64, 64);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override

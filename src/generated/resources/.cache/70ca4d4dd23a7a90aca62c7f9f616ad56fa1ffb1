@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-05T13:59:33.4830316	Tags for minecraft:worldgen/structure mod id eeeabsmobs
-d87c2a505bb8dbb42cb8977b349231b4b847e2b9 data/eeeabsmobs/tags/worldgen/structure/eye_of_bloody_altar.json
-7c5d73d9acc651d0aba7ea5a339ab13f18cc973c data/eeeabsmobs/tags/worldgen/structure/eye_of_coreforge_ruins.json
-fb56c949eae325599e401f8a70226b6e9c11b12f data/eeeabsmobs/tags/worldgen/structure/eye_of_guling.json
+// 26.1.2	2026-12-05T16:10:35.5804868	Tags for minecraft:worldgen/structure mod id eeeabsmobs
+d5b7111e98315b19526f7ddc58bdbb3de3161319 data/eeeabsmobs/tags/worldgen/structure/eye_of_bloody_altar.json
+a326732e8fcafa52ce7db4d8a09ca1bd848f995f data/eeeabsmobs/tags/worldgen/structure/eye_of_coreforge_ruins.json
+e025eb9d7194434cb084750b0a73e492617cc802 data/eeeabsmobs/tags/worldgen/structure/eye_of_guling.json

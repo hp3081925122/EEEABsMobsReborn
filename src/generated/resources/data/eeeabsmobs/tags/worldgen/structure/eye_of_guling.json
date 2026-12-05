@@ -1,5 +1,8 @@
 {
   "values": [
-    "eeeabsmobs:guling"
+    {
+      "id": "eeeabsmobs:guling",
+      "required": false
+    }
   ]
 }

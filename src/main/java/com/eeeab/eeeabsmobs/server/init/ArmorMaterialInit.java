@@ -1,44 +1,50 @@
 package com.eeeab.eeeabsmobs.server.init;
 
 import com.eeeab.eeeabsmobs.EEEABMobs;
-import net.minecraft.Util;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Util;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
 
 import java.util.EnumMap;
-import java.util.List;
 
 /**
- * 盔甲材质注册
+ * 盔甲材质定义
  */
 public class ArmorMaterialInit {
-    public static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS = DeferredRegister.create(Registries.ARMOR_MATERIAL, EEEABMobs.MOD_ID);
-
     public static final int GHOST_WARRIOR_DURABILITY_MULTIPLIER = 180;
 
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> GHOST_WARRIOR = ARMOR_MATERIALS.register("ghost_warrior", () -> new ArmorMaterial(
-            Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                map.put(ArmorItem.Type.BOOTS, 5);
-                map.put(ArmorItem.Type.LEGGINGS, 8);
-                map.put(ArmorItem.Type.CHESTPLATE, 11);
-                map.put(ArmorItem.Type.HELMET, 5);
+    public static final TagKey<Item> REPAIRS_GHOST_WARRIOR_ARMOR = TagKey.create(
+            Registries.ITEM,
+            Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "repairs_ghost_warrior_armor")
+    );
+
+    public static final ResourceKey<EquipmentAsset> GHOST_WARRIOR_ASSET = ResourceKey.create(
+            EquipmentAssets.ROOT_ID,
+            Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "ghost_warrior")
+    );
+
+    public static final ArmorMaterial GHOST_WARRIOR = new ArmorMaterial(
+            GHOST_WARRIOR_DURABILITY_MULTIPLIER,
+            Util.make(new EnumMap<>(ArmorType.class), map -> {
+                map.put(ArmorType.BOOTS, 5);
+                map.put(ArmorType.LEGGINGS, 8);
+                map.put(ArmorType.CHESTPLATE, 11);
+                map.put(ArmorType.HELMET, 5);
+                map.put(ArmorType.BODY, 11);
             }),
             20,
             SoundEvents.ARMOR_EQUIP_IRON,
-            () -> Ingredient.of(ItemInit.GHOST_STEEL_INGOT.get()),
-            List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "ghost_warrior"))),
             4.5F,
-            0.125F
-    ));
-
-    public static void register(IEventBus bus) {
-        ARMOR_MATERIALS.register(bus);
-    }
+            0.125F,
+            REPAIRS_GHOST_WARRIOR_ARMOR,
+            GHOST_WARRIOR_ASSET
+    );
 }

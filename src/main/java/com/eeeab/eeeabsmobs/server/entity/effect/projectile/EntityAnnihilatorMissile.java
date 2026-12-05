@@ -15,7 +15,6 @@ import com.eeeab.eeeabsmobs.server.init.EffectInit;
 import com.eeeab.eeeabsmobs.server.init.EntityInit;
 import com.eeeab.eeeabsmobs.server.init.ParticleInit;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -28,11 +27,12 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.VariantHolder;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -42,7 +42,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.IntFunction;
 import net.minecraft.world.level.Explosion;
 
-public class EntityAnnihilatorMissile extends Projectile implements IEntity, VariantHolder<EntityAnnihilatorMissile.ElementType> {
+public class EntityAnnihilatorMissile extends Projectile implements IEntity {
     private static final EntityDataAccessor<Integer> DATA_ELEMENT = SynchedEntityData.defineId(EntityAnnihilatorMissile.class, EntityDataSerializers.INT);
     private static final int MAX_ACTIVE = 200;
     private float damage = 8F;
@@ -68,7 +68,7 @@ public class EntityAnnihilatorMissile extends Projectile implements IEntity, Var
     @Override
     public void tick() {
         Entity entity = this.getOwner();
-        if (this.level().isClientSide || (entity == null || !entity.isRemoved()) && this.level().hasChunkAt(this.blockPosition())) {
+        if (this.level().isClientSide() || (entity == null || !entity.isRemoved()) && this.level().hasChunkAt(this.blockPosition())) {
             super.tick();
             HitResult hitresult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
             if ((hitresult.getType() != HitResult.Type.MISS && !net.neoforged.neoforge.event.EventHooks.onProjectileImpact(this, hitresult))) {
@@ -78,7 +78,7 @@ public class EntityAnnihilatorMissile extends Projectile implements IEntity, Var
                 }
                 this.onHit(hitresult);
             }
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 if (this.tickCount == trackingDelayTime && target != null) {
                     this.targetPos = this.target.position().add((this.random.nextDouble() - 0.5) * 4.5, this.target.getBbHeight() * 0.1D, (this.random.nextDouble() - 0.5) * 4.5);
                 } else if (this.tickCount > trackingDelayTime && this.targetPos != null) {
@@ -101,7 +101,7 @@ public class EntityAnnihilatorMissile extends Projectile implements IEntity, Var
                     this.setDeltaMovement(newDir.scale(newSpeed));
                 }
             }
-            this.checkInsideBlocks();
+            this.applyEffectsFromBlocks();
             Vec3 vec3 = this.getDeltaMovement();
             double d0 = this.getX() + vec3.x;
             double d1 = this.getY() + vec3.y;
@@ -118,7 +118,7 @@ public class EntityAnnihilatorMissile extends Projectile implements IEntity, Var
             if (this.tickCount > MAX_ACTIVE) {
                 this.discard();
             }
-            if (this.level().isClientSide && this.tickCount == 2) {
+            if (this.level().isClientSide() && this.tickCount == 2) {
                 ElementType variant = this.getVariant();
                 AdvancedParticleBase.spawnParticle(this.level(), ParticleInit.ADV_ORB.get(), this.getX(), this.getY(), this.getZ(), 0, 0, 0, true, 0, 0, 0, 0, 0F,
                         1, 1, 1, 1, 1, MAX_ACTIVE - 3, true, false, false, new ParticleComponent[]{
@@ -168,7 +168,7 @@ public class EntityAnnihilatorMissile extends Projectile implements IEntity, Var
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             ElementType variant = this.getVariant();
             Vec3 center = this.position().add(0, getBbHeight() / 2, 0);
             double x = center.x;
@@ -227,7 +227,7 @@ public class EntityAnnihilatorMissile extends Projectile implements IEntity, Var
             double x = this.getX();
             double y = this.getY(0.5);
             double z = this.getZ();
-            this.level().playLocalSound(x, y, z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.5F, (1.0F + (this.level().random.nextFloat() - this.level().random.nextFloat()) * 0.2F) * 0.7F, false);
+            this.level().playLocalSound(x, y, z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.5F, (1.0F + (this.level().getRandom().nextFloat() - this.level().getRandom().nextFloat()) * 0.2F) * 0.7F, false);
             ElementType variant = this.getVariant();
             if (variant == ElementType.BLAZE) {
                 this.level().addParticle(ParticleInit.BLAZE_EXPLOSION_EMITTER.get(), x, y, z, 2.0D, 2.0D, 0.0D);
@@ -263,23 +263,21 @@ public class EntityAnnihilatorMissile extends Projectile implements IEntity, Var
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        this.entityData.set(DATA_ELEMENT, compound.getInt("element"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.entityData.set(DATA_ELEMENT, input.getIntOr("element", 0));
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putInt("element", this.entityData.get(DATA_ELEMENT));
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("element", this.entityData.get(DATA_ELEMENT));
     }
 
-    @Override
     public void setVariant(ElementType variant) {
         this.entityData.set(DATA_ELEMENT, variant.id);
     }
 
-    @Override
     public ElementType getVariant() {
         return ElementType.byId(this.entityData.get(DATA_ELEMENT));
     }

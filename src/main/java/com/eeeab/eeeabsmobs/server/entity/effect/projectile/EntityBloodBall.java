@@ -8,9 +8,9 @@ import com.eeeab.eeeabsmobs.server.entity.mob.corpse.EntityCorpseWarlock;
 import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import com.eeeab.eeeabsmobs.server.init.EffectInit;
 import com.eeeab.eeeabsmobs.server.init.EntityInit;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,6 +26,8 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -36,7 +38,7 @@ import java.util.UUID;
 
 public class EntityBloodBall extends Projectile implements IEntity {
     private static final EntityDataAccessor<Integer> DATA_POWER = SynchedEntityData.defineId(EntityBloodBall.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Optional<UUID>> DATA_TARGET_UUID = SynchedEntityData.defineId(EntityBloodBall.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<String> DATA_TARGET_UUID = SynchedEntityData.defineId(EntityBloodBall.class, EntityDataSerializers.STRING);
     private static final BlockParticleOption REDSTONE_PARTICLE = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState());
     private static final int MAX_ACTIVE = 400;
     private boolean isHeal;
@@ -59,7 +61,7 @@ public class EntityBloodBall extends Projectile implements IEntity {
     public void tick() {
         scaleControlled.updatePrevTimer();
         Entity owner = getOwner();
-        if (level().isClientSide || (owner == null || !owner.isRemoved()) && level().hasChunkAt(blockPosition())) {
+        if (level().isClientSide() || (owner == null || !owner.isRemoved()) && level().hasChunkAt(blockPosition())) {
             super.tick();
             move(MoverType.SELF, getDeltaMovement());
 
@@ -68,7 +70,7 @@ public class EntityBloodBall extends Projectile implements IEntity {
                 onHit(hitresult);
             }
 
-            checkInsideBlocks();
+            applyEffectsFromBlocks();
 
             if (owner != null) {
                 if (!owner.isAlive() || this.level() != owner.level()) {
@@ -80,7 +82,7 @@ public class EntityBloodBall extends Projectile implements IEntity {
 
             if (tickCount >= MAX_ACTIVE) preDestroy(null);
 
-            if (level().isClientSide) {
+            if (level().isClientSide()) {
                 for (int i = 0; i < 2; ++i) {
                     double dx = getRandomX(0.5);
                     double dy = getRandomY();
@@ -90,7 +92,7 @@ public class EntityBloodBall extends Projectile implements IEntity {
             }
             scaleControlled.increaseTimer();
 
-            if (!level().isClientSide && tickCount >= warmupDelay && !locating) {
+            if (!level().isClientSide() && tickCount >= warmupDelay && !locating) {
                 locating = true;
                 if (getSavedTargetByUUID() != null && getSavedTargetByUUID().isAlive() && !isHeal) {
                     shoot(getSavedTargetByUUID(), -0.1F, 1.5F);
@@ -123,7 +125,7 @@ public class EntityBloodBall extends Projectile implements IEntity {
     }
 
     private void preDestroy(@Nullable Entity entity) {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             Entity owner = getOwner();
             if (isHeal && owner == entity && entity instanceof LivingEntity livingEntity) {
                 livingEntity.heal(Math.min(livingEntity.getMaxHealth() * 0.05F * getPower(), livingEntity.getMaxHealth() * 0.5F));
@@ -167,10 +169,8 @@ public class EntityBloodBall extends Projectile implements IEntity {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (level().isClientSide) {
-            return false;
-        } else if (this.isInvulnerableTo(source) || locating) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (this.isInvulnerableToBase(source) || locating) {
             return false;
         } else {
             markHurt();
@@ -189,11 +189,17 @@ public class EntityBloodBall extends Projectile implements IEntity {
     }
 
     public void setTargetUUID(UUID uuid) {
-        entityData.set(DATA_TARGET_UUID, Optional.of(uuid));
+        entityData.set(DATA_TARGET_UUID, uuid == null ? "" : uuid.toString());
     }
 
     public UUID getTargetUUID() {
-        return entityData.get(DATA_TARGET_UUID).orElse(null);
+        String raw = entityData.get(DATA_TARGET_UUID);
+        if (raw.isEmpty()) return null;
+        try {
+            return UUID.fromString(raw);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     @Nullable
@@ -208,31 +214,29 @@ public class EntityBloodBall extends Projectile implements IEntity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_TARGET_UUID, Optional.empty());
+        builder.define(DATA_TARGET_UUID, "");
         builder.define(DATA_POWER, 0);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag nbt) {
-        super.addAdditionalSaveData(nbt);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
         if (getTargetUUID() != null) {
-            nbt.putUUID("target_uuid", getTargetUUID());
+            output.store("target_uuid", UUIDUtil.CODEC, getTargetUUID());
         }
-        nbt.putBoolean("locating", locating);
-        nbt.putInt("power", getPower());
+        output.putBoolean("locating", locating);
+        output.putInt("power", getPower());
     }
 
     /**
-     * (abstract) Protected helper method to read subclass entity data from NBT.
+     * 从存档读取血球实体数据
      */
     @Override
-    public void readAdditionalSaveData(CompoundTag nbt) {
-        super.readAdditionalSaveData(nbt);
-        if (nbt.hasUUID("target_uuid")) {
-            setTargetUUID(nbt.getUUID("target_uuid"));
-        }
-        locating = nbt.getBoolean("locating");
-        setPower(nbt.getInt("power"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        input.read("target_uuid", UUIDUtil.CODEC).ifPresent(this::setTargetUUID);
+        locating = input.getBooleanOr("locating", false);
+        setPower(input.getIntOr("power", 0));
     }
 
     public float getBaseDamage() {

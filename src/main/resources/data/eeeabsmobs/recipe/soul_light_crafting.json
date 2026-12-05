@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "ingredients": [
-    {
-      "tag": "minecraft:soul_fire_base_blocks"
-    },
-    {
-      "item": "minecraft:shroomlight"
-    }
+    "#minecraft:soul_fire_base_blocks",
+    "minecraft:shroomlight"
   ],
   "result": {
     "id": "eeeabsmobs:soul_light",

@@ -84,7 +84,7 @@ public class EntityGuardianBlade extends EntityMagicEffects {
     }
 
     private void doHurtTarget() {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             float progress = 1F - this.controlled.getAnimationFraction();
             List<LivingEntity> entities = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(0.2));
             for (LivingEntity target : entities) {
@@ -99,7 +99,7 @@ public class EntityGuardianBlade extends EntityMagicEffects {
     }
 
     private void breakBlockEffect() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             double theta = Math.toRadians(this.getYRot());
             double x = getX() + Math.cos(theta + Math.PI / 2);
             double y = getBoundingBox().minY + 0.1;

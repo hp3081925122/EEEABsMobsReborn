@@ -2,16 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "eeeabsmobs:polished_boundary_brick_slab"
-    }
+    "#": "eeeabsmobs:polished_boundary_brick_slab"
   },
   "pattern": [
     "#",
     "#"
   ],
   "result": {
-    "count": 1,
     "id": "eeeabsmobs:chiseled_polished_boundary_bricks"
   }
 }

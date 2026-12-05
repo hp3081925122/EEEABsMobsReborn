@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "eeeabsmobs:ancient_boundary_stone"
-    }
+    "#": "eeeabsmobs:ancient_boundary_stone"
   },
   "pattern": [
     "##",

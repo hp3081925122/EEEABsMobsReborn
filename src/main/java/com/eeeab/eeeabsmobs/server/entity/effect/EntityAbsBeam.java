@@ -39,7 +39,6 @@ public class EntityAbsBeam extends EntityMagicEffects {
     public EntityAbsBeam(EntityType<?> type, Level level, int countDown) {
         super(type, level);
         this.setCountDown(countDown);
-        noCulling = true;
     }
 
     @Override
@@ -55,7 +54,7 @@ public class EntityAbsBeam extends EntityMagicEffects {
         this.xo = this.getX();
         this.yo = this.getY();
         this.zo = this.getZ();
-        if (this.tickCount == 1 && this.level().isClientSide) {
+        if (this.tickCount == 1 && this.level().isClientSide()) {
             this.caster = (LivingEntity) this.level().getEntity(getCasterId());
         }
 

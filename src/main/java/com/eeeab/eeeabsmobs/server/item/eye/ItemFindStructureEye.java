@@ -1,7 +1,7 @@
 package com.eeeab.eeeabsmobs.server.item.eye;
 
-import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import com.eeeab.eeeabsmobs.server.entity.effect.EntityEyeOfStructure;
+import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import com.eeeab.eeeabsmobs.server.util.TranslateUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.CriteriaTriggers;
@@ -16,19 +16,19 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
+import java.util.function.Consumer;
 
-//参考自: net.minecraft.world.item.EnderEyeItem
+// 参考自: net.minecraft.world.item.EnderEyeItem
 public abstract class ItemFindStructureEye extends Item {
     private static final int FIND_MAX_HEIGHT = 100;
     private final TagKey<Structure> FIND_STRUCTURE;
@@ -38,7 +38,8 @@ public abstract class ItemFindStructureEye extends Item {
         this.FIND_STRUCTURE = tagKey;
     }
 
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    @Override
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack eyeItem = player.getItemInHand(hand);
         player.startUsingItem(hand);
         if (level instanceof ServerLevel serverlevel) {
@@ -50,33 +51,33 @@ public abstract class ItemFindStructureEye extends Item {
                 eye.signalTo(blockpos);
                 level.gameEvent(GameEvent.PROJECTILE_SHOOT, eye.position(), GameEvent.Context.of(player));
                 level.addFreshEntity(eye);
-                if (player instanceof ServerPlayer) {
-                    CriteriaTriggers.USED_ENDER_EYE.trigger((ServerPlayer) player, blockpos);
+                if (player instanceof ServerPlayer serverPlayer) {
+                    CriteriaTriggers.USED_ENDER_EYE.trigger(serverPlayer, blockpos);
                 }
 
-                level.playSound((Player) null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_EYE_LAUNCH, SoundSource.NEUTRAL, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
-                level.levelEvent((Player) null, 1003, player.blockPosition(), 0);
+                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_EYE_LAUNCH, SoundSource.NEUTRAL, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
+                level.levelEvent(null, 1003, player.blockPosition(), 0);
                 if (canConsumeItem) {
                     if (!player.getAbilities().instabuild) eyeItem.shrink(1);
                 } else {
-                    player.getCooldowns().addCooldown(this, (int) (ModConfigHandler.COMMON.items.eyeOfStructureConfig2.get() * 20));
+                    player.getCooldowns().addCooldown(eyeItem, (int) (ModConfigHandler.COMMON.items.eyeOfStructureConfig2.get() * 20));
                 }
 
                 player.awardStat(Stats.ITEM_USED.get(this));
                 player.swing(hand, true);
-                return InteractionResultHolder.success(eyeItem);
+                return InteractionResult.SUCCESS;
             }
         }
-        return InteractionResultHolder.consume(eyeItem);
+        return InteractionResult.CONSUME;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
-        super.appendHoverText(stack, context, tooltip, flagIn);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
+        super.appendHoverText(stack, context, display, tooltip, flagIn);
         if (TranslateUtils.SHOW_ITEM_CD && !ModConfigHandler.COMMON.items.eyeOfStructureConfig1.get()) {
-            tooltip.add(TranslateUtils.itemCoolTime(ModConfigHandler.COMMON.items.eyeOfStructureConfig2.get()));
+            tooltip.accept(TranslateUtils.itemCoolTime(ModConfigHandler.COMMON.items.eyeOfStructureConfig2.get()));
         }
-        tooltip.add(TranslateUtils.simpleText(TranslateUtils.ITEM_STRUCTURE_PREFIX, FIND_STRUCTURE.location().getPath(), ChatFormatting.GRAY));
+        tooltip.accept(TranslateUtils.simpleText(TranslateUtils.ITEM_STRUCTURE_PREFIX, FIND_STRUCTURE.location().getPath(), ChatFormatting.GRAY));
     }
 
     public ParticleOptions getTrailParticle() {

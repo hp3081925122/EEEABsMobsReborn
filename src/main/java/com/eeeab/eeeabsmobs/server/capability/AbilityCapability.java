@@ -4,22 +4,22 @@ import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.server.ability.Ability;
 import com.eeeab.eeeabsmobs.server.ability.AbilityHandler;
 import com.eeeab.eeeabsmobs.server.ability.AbilityType;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.common.util.INBTSerializable;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.common.util.ValueIOSerializable;
 
 import java.util.*;
 
 // 能力处理器
 public class AbilityCapability {
-    public static ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "ability_processor_cap");
+    public static Identifier ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "ability_processor_cap");
 
-    public interface IAbilityCapability extends INBTSerializable<CompoundTag> {
+    public interface IAbilityCapability extends ValueIOSerializable {
         void onActive(LivingEntity entity, AbilityType<?, ?> type);
 
         // 能力初始化数据
@@ -107,7 +107,7 @@ public class AbilityCapability {
         }
 
         @Override
-        public @NotNull CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
+        public void serialize(ValueOutput output) {
             CompoundTag compound = new CompoundTag();
             for (Map.Entry<AbilityType<?, ?>, Ability<?>> abilityNbt : getAbilitiesMap().entrySet()) {
                 CompoundTag writeNbt = abilityNbt.getValue().writeNBT();
@@ -115,15 +115,21 @@ public class AbilityCapability {
                     compound.put(abilityNbt.getKey().getName(), writeNbt);
                 }
             }
-            return compound;
+            if (!compound.isEmpty()) {
+                output.store("abilities", CompoundTag.CODEC, compound);
+            }
         }
 
         @Override
-        public void deserializeNBT(HolderLookup.@NotNull Provider provider, @NotNull CompoundTag nbt) {
-            Set<String> nbtSet = nbt.getAllKeys();
-            for (String key : nbtSet) {
-                nbtMap.put(key, nbt.get(key));
-            }
+        public void deserialize(ValueInput input) {
+            input.read("abilities", CompoundTag.CODEC).ifPresent(nbt -> {
+                for (String key : nbt.keySet()) {
+                    Tag tag = nbt.get(key);
+                    if (tag != null) {
+                        nbtMap.put(key, tag);
+                    }
+                }
+            });
         }
     }
 }

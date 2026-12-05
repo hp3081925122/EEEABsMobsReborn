@@ -1,20 +1,16 @@
 package com.eeeab.eeeabsmobs.client.model.entity.effect;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModEntityModel;
 import com.eeeab.eeeabsmobs.server.entity.effect.projectile.EntityImmortalShuriken;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelImmortalShuriken extends ModHierarchicalModel<EntityImmortalShuriken> {
-    private final ModelPart root;
+public class ModelImmortalShuriken extends ModEntityModel<EntityImmortalShuriken> {
     private final ModelPart bladeGroup;
 
     public ModelImmortalShuriken(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
         this.bladeGroup = this.root.getChild("bladeGroup");
     }
 
@@ -37,11 +33,6 @@ public class ModelImmortalShuriken extends ModHierarchicalModel<EntityImmortalSh
         PartDefinition cube_r8 = blade4.addOrReplaceChild("cube_r8", CubeListBuilder.create().texOffs(35, 56).addBox(-5.1213F, -1.5F, -2.5F, 6.0F, 3.0F, 5.0F, new CubeDeformation(-0.7F)), PartPose.offsetAndRotation(-8.9749F, -1.5F, 4.9602F, -0.2802F, -1.346F, 0.2117F));
         PartDefinition cube_r9 = blade4.addOrReplaceChild("cube_r9", CubeListBuilder.create().texOffs(0, 52).addBox(-4.0F, -2.0F, -4.0F, 8.0F, 3.0F, 9.0F, new CubeDeformation(-0.5F)), PartPose.offsetAndRotation(-5.1569F, -1.0F, 5.1569F, 0.0F, -0.7854F, 0.0F));
         return LayerDefinition.create(meshdefinition, 64, 64);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override

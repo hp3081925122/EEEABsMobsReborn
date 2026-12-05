@@ -2,15 +2,11 @@ package com.eeeab.animate.client.animation;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.List;
 import java.util.Map;
 
-@OnlyIn(Dist.CLIENT)
 public record AnimationDefinition(float lengthInSeconds, boolean looping, Map<String, List<AnimationChannel>> boneAnimations) {
-   @OnlyIn(Dist.CLIENT)
    public static class Builder {
       private final float length;
       private final Map<String, List<AnimationChannel>> animationByBone = Maps.newHashMap();

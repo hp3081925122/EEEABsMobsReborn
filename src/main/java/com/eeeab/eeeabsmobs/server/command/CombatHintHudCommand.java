@@ -11,7 +11,7 @@ import net.minecraft.commands.synchronization.SuggestionProviders;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -21,13 +21,13 @@ public class CombatHintHudCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
         dispatcher.register(
                 Commands.literal("popup")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("entityType", ResourceArgument.resource(buildContext, Registries.ENTITY_TYPE))
-                                .suggests(SuggestionProviders.SUMMONABLE_ENTITIES)
+                                .suggests(SuggestionProviders.cast(SuggestionProviders.SUMMONABLE_ENTITIES))
                                 .executes(context -> {
                                     ServerPlayer player = context.getSource().getPlayerOrException();
                                     Holder.Reference<EntityType<?>> entityTypeHolder = ResourceArgument.getSummonableEntityType(context, "entityType");
-                                    ResourceLocation entityType = entityTypeHolder.key().location();
+                                    Identifier entityType = entityTypeHolder.key().identifier();
                                     sendHint(player, entityType, 0);
                                     context.getSource().sendSuccess(() -> Component.literal("success"), false);
                                     return 1;
@@ -36,7 +36,7 @@ public class CombatHintHudCommand {
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayerOrException();
                                             Holder.Reference<EntityType<?>> entityTypeHolder = ResourceArgument.getSummonableEntityType(context, "entityType");
-                                            ResourceLocation entityType = entityTypeHolder.key().location();
+                                            Identifier entityType = entityTypeHolder.key().identifier();
                                             int level = IntegerArgumentType.getInteger(context, "level");
                                             sendHint(player, entityType, level);
                                             context.getSource().sendSuccess(() -> Component.literal("success"), false);
@@ -47,7 +47,7 @@ public class CombatHintHudCommand {
         );
     }
 
-    private static void sendHint(ServerPlayer player, ResourceLocation location, int level) {
+    private static void sendHint(ServerPlayer player, Identifier location, int level) {
         PacketDistributor.sendToPlayer(player, new PopupNotificationMessage(location, level));
     }
 }

@@ -1,17 +1,13 @@
 package com.eeeab.eeeabsmobs.client.model.entity;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModLivingModel;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationRelicRipper;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityRelicRipper;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelRelicRipper extends ModHierarchicalModel<EntityRelicRipper> {
-    private final ModelPart root;
+public class ModelRelicRipper extends ModLivingModel<EntityRelicRipper> {
     private final ModelPart upper;
     private final ModelPart rightArm;
     private final ModelPart rightHand;
@@ -27,7 +23,7 @@ public class ModelRelicRipper extends ModHierarchicalModel<EntityRelicRipper> {
     private final ModelPart leftLeg;
 
     public ModelRelicRipper(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
         this.upper = this.root.getChild("upper");
         this.lower = this.root.getChild("lower");
         this.rightArm = this.upper.getChild("rightArm");
@@ -96,11 +92,6 @@ public class ModelRelicRipper extends ModHierarchicalModel<EntityRelicRipper> {
         PartDefinition rightFoot = rightLegJoint2.addOrReplaceChild("rightFoot", CubeListBuilder.create().texOffs(0, 77).addBox(-4.5F, 3.5F, -3.5F, 9.0F, 3.0F, 9.0F, new CubeDeformation(0.0F)).texOffs(73, 57).addBox(-2.0F, 2.6F, -4.5F, 4.0F, 4.0F, 12.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 9.0872F, -8.0038F, 0.3927F, 0.0F, 0.0F));
         PartDefinition cube_r29 = rightFoot.addOrReplaceChild("cube_r29", CubeListBuilder.create().texOffs(33, 51).addBox(-1.5F, -2.5F, -1.5F, 3.0F, 5.0F, 3.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 1.0F, 1.0F, 0.1309F, 0.0F, 0.0F));
         return LayerDefinition.create(meshdefinition, 128, 128);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override

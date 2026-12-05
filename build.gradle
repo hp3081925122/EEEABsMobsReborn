@@ -30,7 +30,7 @@ base {
     archivesName = "${project.mod_id}-${project.minecraft_version}-neoforge"
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 neoForge {
     version = project.neo_version
@@ -57,8 +57,13 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        data {
-            data()
+        clientData {
+            clientData()
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+
+        serverData {
+            serverData()
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
     }
@@ -73,14 +78,15 @@ neoForge {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
-    implementation "curse.maven:jei-238222:8792638"
+    implementation "net.neoforged:neoforge:${project.neo_version}"
+    implementation "curse.maven:jei-238222:8771077"
     // Just Enough Characters 为客户端专用模组，runServer 时自动排除以避免专用服务端加载失败
     if (!gradle.startParameter.taskNames.any { it.toLowerCase().contains('server') }) {
-        implementation "curse.maven:just-enough-characters-250702:8117474"
+        implementation "curse.maven:just-enough-characters-250702:8413185"
     }
-    implementation "curse.maven:jade-324717:8591319"
+    implementation "curse.maven:jade-324717:8651070"
     // Curios 可选联动（仅编译期引入 API，运行时按 ModList 动态判断）
-    compileOnly "top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api"
+    compileOnly "top.theillusivec4.curios:curios-neoforge:15.0.0+26.1.2:api"
 }
 
 tasks.withType(ProcessResources).configureEach {
@@ -122,6 +128,6 @@ publishing {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 21
+    options.release = 25
     options.encoding = 'UTF-8'
 }

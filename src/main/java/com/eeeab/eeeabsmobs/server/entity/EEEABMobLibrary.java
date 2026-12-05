@@ -5,6 +5,7 @@ import com.eeeab.animate.server.animation.Animation;
 import com.eeeab.animate.server.animation.release.cooldown.CooldownManager;
 import com.eeeab.animate.server.handler.AnimationHandler;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.EntityType;
@@ -38,14 +39,14 @@ public abstract class EEEABMobLibrary extends EEEABMobEntity implements Animated
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.cooldownManager.tick();
         }
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        boolean attack = super.hurt(source, damage);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        boolean attack = super.hurtServer(level, source, damage);
         if (attack && this.canplayHurtAnimation && this.getHealth() > 0.0F && (this.isNoAnimation() || this.hurtInterruptsAnimation)) {
             this.playAnimation(this.getHurtAnimation());
         }

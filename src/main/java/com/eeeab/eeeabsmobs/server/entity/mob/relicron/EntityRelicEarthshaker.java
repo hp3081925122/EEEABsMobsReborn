@@ -40,6 +40,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -98,7 +99,7 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
         this.active = false;
         this.dropAfterDeathAnim = false;
         this.setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0.0F);
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             this.hand = new Vec3[]{new Vec3(0, 0, 0), new Vec3(0, 0, 0)};
         }
     }
@@ -161,7 +162,7 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
     @Override
     protected void onAnimationStart(Animation animation) {
         super.onAnimationStart(animation);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (animation == ELECTROMAGNETIC_ANIMATION) {
                 this.addEffect(new MobEffectInstance(EffectInit.ELECTRIFIED_EFFECT, 170, 0, false, false));
             }
@@ -214,7 +215,7 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
 
         this.pushEntitiesAway(1.2F, getBbHeight(), 1.2F, 1.2F);
 
-        if (this.level().isClientSide && this.isActive() && this.isAlive()) {
+        if (this.level().isClientSide() && this.isActive() && this.isAlive()) {
             if (this.tickCount % 5 == 0 && this.random.nextInt(3) == 0) {
                 Vec3 pos = this.getPosOffset(false, -1.25F, 0F, getBbHeight() * 0.75F).offsetRandom(this.random, 1F);
                 this.level().addParticle(ParticleInit.GUARDIAN_SPARK.get(), pos.x, pos.y, pos.z, 0.0D, 0.0D, 0.0D);
@@ -236,8 +237,8 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         ANIMATION_RELEASE_MANAGER.tick(this, this.getCooldownManager());
     }
 
@@ -251,21 +252,17 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (this.level().isClientSide) {
-            return false;
-        } else {
-            if (source.is(ModResourceKey.OVERLOAD_EXPLODE)) {
-                damage *= 2F;
-            } else if (source.is(DamageTypeTags.IS_PROJECTILE) || this.getAnimation() == ELECTROMAGNETIC_ANIMATION) {
-                damage *= 0.5F;
-            }
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if (source.is(ModResourceKey.OVERLOAD_EXPLODE)) {
+            damage *= 2F;
+        } else if (source.is(DamageTypeTags.IS_PROJECTILE) || this.getAnimation() == ELECTROMAGNETIC_ANIMATION) {
+            damage *= 0.5F;
         }
-        return super.hurt(source, damage);
+        return super.hurtServer(level, source, damage);
     }
 
     @Override
-    protected void makePoofParticles() {
+    public void makePoofParticles() {
         for (int i = 0; i < 30; ++i) {
             double d0 = this.random.nextGaussian() * 0.02D;
             double d1 = this.random.nextGaussian() * 0.02D;
@@ -350,7 +347,7 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
         builder.forAnimation(SMASH_ATTACK_ANIMATION)
                 .atTick(4, (entity, animation, tick) -> entity.playSound(SoundInit.RELIC_EARTHSHAKER_PRE_ATTACK.get(), 0.5F, entity.getVoicePitch()))
                 .atTick(20, (entity, animation, tick) -> {
-                    if (entity.level().isClientSide) {
+                    if (entity.level().isClientSide()) {
                         Vec3 pos = entity.getPosOffset(false, entity.getBbWidth(), 0F, 0.1F);
                         int[] particles = {8, 12, 8};
                         double[] radii = {0.7, 1.5, 2.2};
@@ -372,7 +369,7 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
                     @Override
                     public void handle(EntityRelicEarthshaker entity, Animation animation, int tick) {
                         LivingEntity target = entity.getTarget();
-                        if (!entity.level().isClientSide) {
+                        if (!entity.level().isClientSide()) {
                             if (this.lostTargetDelay > 0) this.lostTargetDelay--;
                             if (target != null && target.isAlive() && entity.canAttack(target) && this.lostTargetDelay < 60) {
                                 entity.lookAt(target, 30F, 30F);
@@ -386,7 +383,7 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
                             }
                         }
                         if (tick % 19 == 1) {
-                            if (!entity.level().isClientSide) {
+                            if (!entity.level().isClientSide()) {
                                 if (target != null) entity.performRangedAttack(target, 1F);
                             } else if (entity.hand != null && entity.hand.length > 0) {
                                 entity.doShotEffect(entity.hand[0]);
@@ -428,14 +425,14 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
                     if (target != null) entity.getLookControl().setLookAt(target, 30F, 30F);
                 })
                 .atTick(36, (entity, animation, tick) -> {
-                    if (entity.level().isClientSide) {
+                    if (entity.level().isClientSide()) {
                         Vec3 pos = entity.getPosOffset(false, entity.getBbWidth(), 0F, 0F);
                         entity.doPoundGroundEffect(pos, 1.2F, 0.87F);
                         entity.spawnFireEffectWhenHot(pos);
                     } else entity.playSound(SoundInit.RELIC_EARTHSHAKER_FALL.get());
                 })
                 .atTick(40, (entity, animation, tick) -> {
-                    if (entity.level().isClientSide) return;
+                    if (entity.level().isClientSide()) return;
                     EntityCameraShake.cameraShake(entity.level(), entity.position(), 16, 0.15F, 3, 7);
                     entity.rangeAttack(4.5, entity.getBbHeight() * 0.6, 4.5, 4.5, 120F, 120F, hitEntity -> {
                         if (entity.doHurtTarget(hitEntity, 2.5F, 0F, true) && entity.getHandHeat()) {
@@ -456,7 +453,7 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
             public void handle(EntityRelicEarthshaker entity, Animation animation, int tick) {
                 entity.setDeltaMovement(0F, entity.getDeltaMovement().y, 0F);
                 LivingEntity target = entity.getTarget();
-                boolean isServer = !entity.level().isClientSide;
+                boolean isServer = !entity.level().isClientSide();
                 if (!(tick < 20 && tick > 7) && target != null) {
                     entity.lookAt(target, 30F, 30F);
                     entity.getLookControl().setLookAt(target, 30F, 30F);
@@ -498,7 +495,7 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
                     if (tick == 42 || tick == 64 || tick == 86) {
                         entity.playSound(SoundInit.RELIC_EARTHSHAKER_ELECTROMAGNETIC.get(), 1F, (entity.random.nextFloat() - entity.random.nextFloat()) * 0.2F + 1.0F);
                         entity.hotControlled.increaseTimer(7);
-                        if (entity.level().isClientSide) {
+                        if (entity.level().isClientSide()) {
                             AdvancedParticleBase.spawnParticle(entity.level(), ParticleInit.ADV_RING2.get(), entity.getX(), entity.getY() + 0.1F, entity.getZ(),
                                     0, 0, 0, false, 0, Math.PI / 2F, 0,
                                     0, 1, 0.56, 0.78, 0.86, 0.8, 1, 20,
@@ -576,7 +573,7 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
         Vec3 vec3 = this.position().add(lookVec);
         EntityPulsedGrenade grenade = new EntityPulsedGrenade(this.level(), this, right);
         grenade.setRadius(Mth.randomBetween(this.random, 2F, 2.5F));
-        grenade.moveTo(vec3.x + xOffset, this.getY(0.49D), vec3.z + zOffset);
+        grenade.snapTo(vec3.x + xOffset, this.getY(0.49D), vec3.z + zOffset);
         double d1 = target.getX() - (this.getX() + xOffset);
         double d2 = target.getY(-0.5F) - this.getY();
         double d3 = target.getZ() - (this.getZ() + zOffset);
@@ -638,7 +635,7 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
     }
 
     private void spawnBlockEffect(Vec3 pos) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             BlockState state = this.level().getBlockState(BlockPos.containing(pos.x, this.getY() - 0.2, pos.z));
             if (state.getRenderShape() != RenderShape.INVISIBLE) {
                 for (int i = 0; i < 5; i++) {
@@ -652,7 +649,7 @@ public class EntityRelicEarthshaker extends AbstractRelicron implements RangedAt
     }
 
     private void doFractalEffect(int count) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             for (int i = 0; i < count; i++) {
                 double angle = Math.toRadians(this.yBodyRot + 270.0F) + random.nextDouble() * 2 * Math.PI;
                 double minHorizontalOffset = 1;

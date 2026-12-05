@@ -1,24 +1,21 @@
 package com.eeeab.eeeabsmobs.client.render.entity;
 
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.client.model.entity.ModelCorpse;
 import com.eeeab.eeeabsmobs.client.model.util.ModModelLayer;
 import com.eeeab.eeeabsmobs.client.render.layer.LayerGlow;
+import com.eeeab.eeeabsmobs.client.render.layer.LayerOuter;
 import com.eeeab.eeeabsmobs.server.entity.mob.corpse.EntityCorpse;
 import com.eeeab.eeeabsmobs.server.entity.mob.corpse.EntityCorpseVillager;
-import com.eeeab.eeeabsmobs.client.render.layer.LayerOuter;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
 
-@OnlyIn(Dist.CLIENT)
-public class RenderCorpseVillager extends MobRenderer<EntityCorpseVillager, ModelCorpse<EntityCorpseVillager>> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_villager.png");
-    private static final ResourceLocation GLOW_LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_villager_eyes.png");
-    private static final ResourceLocation FRENZY_GLOW_LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_villager_frenzy_eyes.png");
-    private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_villager_plains.png");
+public class RenderCorpseVillager extends ModMobRenderer<EntityCorpseVillager, ModelCorpse<EntityCorpseVillager>> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_villager.png");
+    private static final Identifier GLOW_LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_villager_eyes.png");
+    private static final Identifier FRENZY_GLOW_LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_villager_frenzy_eyes.png");
+    private static final Identifier LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/corpse_villager_plains.png");
 
     public RenderCorpseVillager(EntityRendererProvider.Context context) {
         super(context, new ModelCorpse<>(context.bakeLayer(ModModelLayer.CORPSE_VILLAGER)), 0.3F);
@@ -28,7 +25,7 @@ public class RenderCorpseVillager extends MobRenderer<EntityCorpseVillager, Mode
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityCorpseVillager corpse) {
+    public Identifier getTextureLocation(EEEABLivingRenderState<EntityCorpseVillager> state) {
         return TEXTURE;
     }
 }

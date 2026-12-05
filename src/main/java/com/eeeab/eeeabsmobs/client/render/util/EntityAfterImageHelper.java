@@ -1,28 +1,26 @@
 package com.eeeab.eeeabsmobs.client.render.util;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
 /**
- * 生成实体残影效果
+ * 生成实体残影效果（26.1.2 SubmitNodeCollector 管线完整保留独立骨骼快照与透明度渐变）
  *
  * @author EEEAB
  */
-@OnlyIn(Dist.CLIENT)
 public class EntityAfterImageHelper<T extends Entity> {
     private final List<AfterImage> afterImages = new ArrayList<>();
     private final List<ModelPart> allParts;
@@ -51,6 +49,17 @@ public class EntityAfterImageHelper<T extends Entity> {
         img.z = entity.zo;
         img.bodyYaw = entity.getVisualRotationYInDegrees();
         img.creationTick = currentTick;
+        capturePoseInto(img);
+        return img;
+    }
+
+    private AfterImage capturePoseOnly() {
+        AfterImage img = new AfterImage(allParts.size());
+        capturePoseInto(img);
+        return img;
+    }
+
+    private void capturePoseInto(AfterImage img) {
         for (int i = 0; i < allParts.size(); i++) {
             ModelPart part = allParts.get(i);
             img.xRot[i] = part.xRot;
@@ -61,7 +70,6 @@ public class EntityAfterImageHelper<T extends Entity> {
             img.partZ[i] = part.z;
             img.visible[i] = part.visible;
         }
-        return img;
     }
 
     private void apply(AfterImage img) {
@@ -88,36 +96,41 @@ public class EntityAfterImageHelper<T extends Entity> {
         }
     }
 
-    public void renderAfterImages(T entity, PoseStack poseStack, MultiBufferSource buffer, int packedLight, float partialTicks, long currentTick, Function<T, ResourceLocation> textureProvider) {
+    public void submitAfterImages(T entity, PoseStack poseStack, SubmitNodeCollector collector, int packedLight, float partialTicks, long currentTick, Function<T, Identifier> textureProvider) {
         float currentTimeWithPartial = currentTick + partialTicks;
         afterImages.removeIf(img -> currentTimeWithPartial - img.creationTick > duration);
         if (afterImages.isEmpty()) return;
-        AfterImage currentState = capture(entity, currentTick);
+
+        Identifier texture = textureProvider.apply(entity);
+        RenderType renderType = RenderTypes.entityTranslucent(texture);
+        double interpX = Mth.lerp(partialTicks, entity.xo, entity.getX());
+        double interpY = Mth.lerp(partialTicks, entity.yo, entity.getY());
+        double interpZ = Mth.lerp(partialTicks, entity.zo, entity.getZ());
 
         for (AfterImage img : afterImages) {
             float age = currentTimeWithPartial - img.creationTick;
             if (age <= 0) continue;
-            float alpha = 1 - age / duration;
-            alpha = Mth.clamp(alpha, 0, 1);
-            apply(img);
+            float alpha = Mth.clamp(1 - age / duration, 0, 1);
+            int color = ARGB.colorFromFloat(alpha, 1F, 1F, 1F);
+            AfterImage snapshot = img;
+
             poseStack.pushPose();
-            double interpX = Mth.lerp(partialTicks, entity.xo, entity.getX());
-            double interpY = Mth.lerp(partialTicks, entity.yo, entity.getY());
-            double interpZ = Mth.lerp(partialTicks, entity.zo, entity.getZ());
-            poseStack.translate(img.x - interpX, img.y - interpY, img.z - interpZ);
-            poseStack.mulPose(Axis.YP.rotationDegrees(180F - img.bodyYaw));
+            poseStack.translate(snapshot.x - interpX, snapshot.y - interpY, snapshot.z - interpZ);
+            poseStack.mulPose(Axis.YP.rotationDegrees(180F - snapshot.bodyYaw));
             poseStack.scale(-1, -1, 1);
             poseStack.translate(0, -1.501F, 0);
 
-            ResourceLocation texture = textureProvider.apply(entity);
-            RenderType renderType = RenderType.entityTranslucent(texture);
-            VertexConsumer vertexConsumer = buffer.getBuffer(renderType);
-            int color = net.minecraft.util.FastColor.ARGB32.colorFromFloat(alpha, 1F, 1F, 1F);
-            rootPart.render(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY, color);
+            collector.submitCustomGeometry(poseStack, renderType, (pose, consumer) -> {
+                AfterImage saved = capturePoseOnly();
+                apply(snapshot);
+                PoseStack tempStack = new PoseStack();
+                tempStack.last().pose().set(pose.pose());
+                tempStack.last().normal().set(pose.normal());
+                rootPart.render(tempStack, consumer, packedLight, OverlayTexture.NO_OVERLAY, color);
+                apply(saved);
+            });
             poseStack.popPose();
         }
-
-        apply(currentState);
     }
 
     private static class AfterImage {

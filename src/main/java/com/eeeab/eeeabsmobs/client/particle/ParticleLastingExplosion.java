@@ -6,10 +6,8 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.util.RandomSource;
 
-@OnlyIn(Dist.CLIENT)
 public class ParticleLastingExplosion extends HugeExplosionParticle {
    protected ParticleLastingExplosion(ClientLevel pLevel, double pX, double pY, double pZ, double pQuadSizeMultiplier, SpriteSet pSprites) {
       super(pLevel, pX, pY, pZ, pQuadSizeMultiplier, pSprites);
@@ -17,7 +15,6 @@ public class ParticleLastingExplosion extends HugeExplosionParticle {
       this.setSpriteFromAge(pSprites);
    }
 
-   @OnlyIn(Dist.CLIENT)
    public static class Factory implements ParticleProvider<SimpleParticleType> {
       private final SpriteSet sprites;
 
@@ -25,7 +22,8 @@ public class ParticleLastingExplosion extends HugeExplosionParticle {
          this.sprites = pSprites;
       }
 
-      public Particle createParticle(SimpleParticleType pType, ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed) {
+      @Override
+      public Particle createParticle(SimpleParticleType pType, ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed, RandomSource random) {
          return new ParticleLastingExplosion(pLevel, pX, pY, pZ, pXSpeed, this.sprites);
       }
    }

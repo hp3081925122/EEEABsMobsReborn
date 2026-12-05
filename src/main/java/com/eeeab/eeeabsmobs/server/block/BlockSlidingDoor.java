@@ -9,13 +9,12 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -39,8 +38,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import javax.annotation.Nullable;
 
 public class BlockSlidingDoor extends BaseEntityBlock {
-    public static final MapCodec<BlockSlidingDoor> CODEC = simpleCodec(props -> new BlockSlidingDoor());
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final MapCodec<BlockSlidingDoor> CODEC = simpleCodec(BlockSlidingDoor::new);
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final BooleanProperty LOCKED = BooleanProperty.create("locked");
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
@@ -49,16 +48,8 @@ public class BlockSlidingDoor extends BaseEntityBlock {
     private static final VoxelShape FULL_SHAPE = Block.box(0, 0, 0, 16, 16, 16);
     private static final int DOOR_SIZE = 3;
 
-    public BlockSlidingDoor() {
-        super(Properties.of()
-                .mapColor(MapColor.METAL)
-                .noOcclusion()
-                .dynamicShape()
-                .strength(-1.0F, 3600000.0F)
-                .noLootTable()
-                .lightLevel(value -> 10)
-                .requiresCorrectToolForDrops()
-                .sound(SoundType.METAL));
+    public BlockSlidingDoor(Properties properties) {
+        super(properties);
         registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(LIT, false)
@@ -100,7 +91,7 @@ public class BlockSlidingDoor extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return RenderShape.INVISIBLE;
     }
 
     @Override
@@ -121,12 +112,12 @@ public class BlockSlidingDoor extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         InteractionResult result = interactDoor(state, world, pos, player, stack);
         if (result.consumesAction()) {
-            return ItemInteractionResult.sidedSuccess(world.isClientSide);
+            return InteractionResult.SUCCESS;
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -146,30 +137,30 @@ public class BlockSlidingDoor extends BaseEntityBlock {
                     doSendPopupToPlayer(world, player, level);
                     return InteractionResult.PASS;
                 }
-                if (!world.isClientSide) {
+                if (!world.isClientSide()) {
                     setOpenState(world, basePos, true);
                     world.setBlock(basePos, baseState.setValue(LOCKED, false).setValue(LIT, true), 2);
                     world.blockEvent(basePos, this, 1, 0);
-                    world.playSound(null, basePos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.5F, world.random.nextFloat() * 0.25F + 0.55F);
+                    world.playSound(null, basePos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.5F, world.getRandom().nextFloat() * 0.25F + 0.55F);
                 }
-                return InteractionResult.sidedSuccess(world.isClientSide);
+                return InteractionResult.SUCCESS;
             } else {
                 doSendPopupToPlayer(world, player, level);
             }
             return InteractionResult.PASS;
         }
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             boolean open = !baseState.getValue(LIT);
             setOpenState(world, basePos, open);
             world.setBlock(basePos, baseState.setValue(LIT, open), 2);
             world.blockEvent(basePos, this, open ? 1 : 2, 0);
             if (open) {
-                world.playSound(null, basePos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.5F, world.random.nextFloat() * 0.25F + 0.55F);
+                world.playSound(null, basePos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.5F, world.getRandom().nextFloat() * 0.25F + 0.55F);
             } else {
-                world.playSound(null, basePos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.5F, world.random.nextFloat() * 0.25F + 0.55F);
+                world.playSound(null, basePos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.5F, world.getRandom().nextFloat() * 0.25F + 0.55F);
             }
         }
-        return InteractionResult.sidedSuccess(world.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Nullable
@@ -194,7 +185,7 @@ public class BlockSlidingDoor extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             Direction facing = state.getValue(FACING);
             int lockLevel = state.getValue(LEVEL);
             for (int y = 0; y < DOOR_SIZE; y++) {
@@ -212,7 +203,7 @@ public class BlockSlidingDoor extends BaseEntityBlock {
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative()) {
+        if (!level.isClientSide() && player.isCreative()) {
             BlockPos basePos = getBasePos(state, pos);
             BlockState baseState = level.getBlockState(basePos);
             if (baseState.is(this)) {
@@ -290,9 +281,9 @@ public class BlockSlidingDoor extends BaseEntityBlock {
     }
 
     private static void doSendPopupToPlayer(Level world, Player player, int level) {
-        if (world.isClientSide && !player.isCreative() && !player.isSpectator()) {
-            ResourceLocation id = BlockInit.SLIDING_DOOR.getId();
-            player.displayClientMessage(TranslateUtils.simpleText(TranslateUtils.BLOCK_PREFIX, id.getPath() + "_level" + level, ChatFormatting.WHITE), true);
+        if (world.isClientSide() && !player.isCreative() && !player.isSpectator()) {
+            Identifier id = BlockInit.SLIDING_DOOR.getId();
+            player.sendOverlayMessage(TranslateUtils.simpleText(TranslateUtils.BLOCK_PREFIX, id.getPath() + "_level" + level, ChatFormatting.WHITE));
         }
     }
 

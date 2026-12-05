@@ -25,7 +25,7 @@ public class EntityInfraredRay extends EntityAbsBeam {
         this.setDuration(duration);
         this.setPos(x, y, z);
         this.calculateEndPos(RELICRON_RADIUS);
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             setCasterId(caster.getId());
         }
     }
@@ -34,7 +34,7 @@ public class EntityInfraredRay extends EntityAbsBeam {
     protected void beamTick() {
         LivingEntity owner = this.getOwner();
         if (owner instanceof EntityRelicAnnihilator annihilator) {
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 double radians = Math.toRadians(annihilator.yBodyRot + 90);
                 this.setYaw((float) radians);
                 this.setPitch((float) ((double) (-owner.getXRot()) * Math.PI / 180.0));
@@ -46,7 +46,7 @@ public class EntityInfraredRay extends EntityAbsBeam {
         if (this.tickCount >= this.getCountDown()) {
             calculateEndPos(RELICRON_RADIUS);
             raytraceEntities(level(), new Vec3(getX(), getY(), getZ()), new Vec3(endPosX, endPosY, endPosZ));
-            if (!this.level().isClientSide && this.isBlinking() && this.tickCount % 3 == 0) {
+            if (!this.level().isClientSide() && this.isBlinking() && this.tickCount % 3 == 0) {
                 this.playSound(SoundInit.INFRARED_RAY.get(), 1F, this.getVoicePitch());
             }
         }

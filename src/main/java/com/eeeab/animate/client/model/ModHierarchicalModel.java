@@ -2,34 +2,52 @@ package com.eeeab.animate.client.model;
 
 import com.eeeab.animate.client.animation.AnimationDefinition;
 import com.eeeab.animate.client.animation.KeyframeAnimations;
+import com.eeeab.animate.client.render.EEEABEntityRenderState;
+import com.eeeab.animate.client.render.EntityHolderRenderState;
 import com.eeeab.animate.server.animation.AnimatedEntity;
 import com.eeeab.animate.server.animation.Animation;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 import java.util.Optional;
+import java.util.function.Function;
 
-@OnlyIn(Dist.CLIENT)
-public abstract class ModHierarchicalModel<E extends Entity> extends EntityModel<E> {
+public abstract class ModHierarchicalModel<E extends Entity, S extends EntityRenderState & EntityHolderRenderState<E>> extends EntityModel<S> {
     public static final Vector3f ANIMATION_VECTOR_CACHE = new Vector3f();
     private float movementScale = 1.0F;
 
-    public abstract ModelPart root();
+    protected ModHierarchicalModel(ModelPart root) {
+        super(root);
+    }
 
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-        this.root().render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
+    protected ModHierarchicalModel(ModelPart root, Function<Identifier, RenderType> renderType) {
+        super(root, renderType);
     }
 
     @Override
+    public void setupAnim(S state) {
+        E entity = state.getEntity();
+        if (entity == null) {
+            this.resetToDefaultPose();
+            return;
+        }
+        if (state instanceof LivingEntityRenderState living) {
+            this.setupAnim(entity, living.walkAnimationPos, living.walkAnimationSpeed, living.ageInTicks, living.yRot, living.xRot);
+        } else if (state instanceof EEEABEntityRenderState<?> simple) {
+            this.setupAnim(entity, 0.0F, 0.0F, simple.ageInTicks, simple.yRot, simple.xRot);
+        } else {
+            this.setupAnim(entity, 0.0F, 0.0F, state.ageInTicks, 0.0F, 0.0F);
+        }
+    }
+
     public abstract void setupAnim(E entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch);
 
     /**
@@ -38,7 +56,7 @@ public abstract class ModHierarchicalModel<E extends Entity> extends EntityModel
      * 这是必要的，不加模型动作将会看上去十分夸张
      */
     public void resetToDefaultPose() {
-        this.root().getAllParts().forEach(ModelPart::resetPose);
+        this.allParts().forEach(ModelPart::resetPose);
     }
 
     /**
@@ -144,7 +162,6 @@ public abstract class ModHierarchicalModel<E extends Entity> extends EntityModel
         for (int index = 0; index < boxes.length; ++index) {
             boxes[index].xRot += this.calculateChainRotation(speed, degree, swing, swingAmount, offset, index);
         }
-
     }
 
     /**
@@ -186,14 +203,14 @@ public abstract class ModHierarchicalModel<E extends Entity> extends EntityModel
     /* ↓↓↓ 基于 AnimationDefinition 播放动画方法 ↓↓↓ */
 
     public Optional<ModelPart> getAnyDescendantWithName(String name) {
-        return name.equals("root") ? Optional.of(this.root()) : this.root().getAllParts().filter((part) -> part.hasChild(name)).findFirst().map((part) -> part.getChild(name));
+        return name.equals("root") ? Optional.of(this.root()) : this.allParts().stream().filter((part) -> part.hasChild(name)).findFirst().map((part) -> part.getChild(name));
     }
 
-    public static <E extends Entity & AnimatedEntity> void playAnimation(ModHierarchicalModel<E> model, E entity, Animation animation, AnimationDefinition definition, float ageInTicks) {
+    public static <E extends Entity & AnimatedEntity> void playAnimation(ModHierarchicalModel<E, ?> model, E entity, Animation animation, AnimationDefinition definition, float ageInTicks) {
         if (entity.getAnimation() != animation && !animation.isOverlap()) return;
         AnimationState state = entity.getAnimationState(animation);
-        state.updateTime(ageInTicks, entity.getAnimationSpeed(animation));
-        state.ifStarted((s) -> KeyframeAnimations.animate(model, definition, s.getAccumulatedTime(), entity.getAnimationScale(animation), ANIMATION_VECTOR_CACHE));
+        float speed = entity.getAnimationSpeed(animation);
+        state.ifStarted((s) -> KeyframeAnimations.animate(model, definition, (long) (s.getTimeInMillis(ageInTicks) * speed), entity.getAnimationScale(animation), ANIMATION_VECTOR_CACHE));
     }
 
     protected void animateWalk(AnimationDefinition animationDefinition, float limbSwing, float limbSwingAmount, float maxAnimationSpeed, float animationScaleFactor) {
@@ -202,12 +219,11 @@ public abstract class ModHierarchicalModel<E extends Entity> extends EntityModel
         KeyframeAnimations.animate(this, animationDefinition, i, f, ANIMATION_VECTOR_CACHE);
     }
 
-    public static <T extends Entity> void animate(ModHierarchicalModel<T> model, AnimationState animationState, AnimationDefinition definition, float ageInTicks) {
-        animationState.updateTime(ageInTicks, 1F);
-        animationState.ifStarted((state) -> KeyframeAnimations.animate(model, definition, state.getAccumulatedTime(), 1F, ANIMATION_VECTOR_CACHE));
+    public static void animate(ModHierarchicalModel<?, ?> model, AnimationState animationState, AnimationDefinition definition, float ageInTicks) {
+        animationState.ifStarted((state) -> KeyframeAnimations.animate(model, definition, state.getTimeInMillis(ageInTicks), 1F, ANIMATION_VECTOR_CACHE));
     }
 
-    public static <T extends Entity> void applyStatic(ModHierarchicalModel<T> model, AnimationDefinition definition) {
+    public static void applyStatic(ModHierarchicalModel<?, ?> model, AnimationDefinition definition) {
         KeyframeAnimations.animate(model, definition, 0L, 1F, ANIMATION_VECTOR_CACHE);
     }
 }

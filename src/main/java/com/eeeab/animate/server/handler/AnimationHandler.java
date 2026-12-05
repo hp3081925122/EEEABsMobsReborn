@@ -14,7 +14,7 @@ public enum AnimationHandler {
     INSTANCE;
 
     public <T extends Entity & AnimatedEntity> void sendAnimationMessage(T entity, Animation animation) {
-        if (!entity.level().isClientSide) {
+        if (!entity.level().isClientSide()) {
             entity.setAnimation(animation);
             entity.setAnimationTick(0);
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new MessageAnimation(entity.getId(), ArrayUtils.indexOf(entity.getAnimations(), animation)));
@@ -22,7 +22,7 @@ public enum AnimationHandler {
     }
 
     public <T extends Entity & AnimatedEntity> void sendAnimationMessage(T entity, boolean onlyStopOverlapAnimation) {
-        if (!entity.level().isClientSide) {
+        if (!entity.level().isClientSide()) {
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new MessageStopAnimation(entity.getId(), onlyStopOverlapAnimation));
         }
     }

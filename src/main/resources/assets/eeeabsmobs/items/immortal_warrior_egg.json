@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "eeeabsmobs:item/immortal_warrior_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 4936020
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 9935770
+      }
+    ]
+  }
+}

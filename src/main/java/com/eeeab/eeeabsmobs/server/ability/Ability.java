@@ -134,11 +134,11 @@ public abstract class Ability<T extends LivingEntity> {
         CompoundTag compoundTag = (CompoundTag) nbt;
         boolean inUse = compoundTag.contains("tick");
         if (inUse) {
-            tick = compoundTag.getInt("tick");
-            sectionIndex = compoundTag.getInt("sectionIndex");
-            sectionTick = compoundTag.getInt("sectionTick");
+            tick = compoundTag.getIntOr("tick", 0);
+            sectionIndex = compoundTag.getIntOr("sectionIndex", 0);
+            sectionTick = compoundTag.getIntOr("sectionTick", 0);
         } else {
-            coolingTimer = compoundTag.getInt("coolingTick");
+            coolingTimer = compoundTag.getIntOr("coolingTick", 0);
         }
     }
 }

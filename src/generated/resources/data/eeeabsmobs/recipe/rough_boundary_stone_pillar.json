@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "eeeabsmobs:polished_rough_boundary_stone"
-    }
+    "#": "eeeabsmobs:polished_rough_boundary_stone"
   },
   "pattern": [
     "#",

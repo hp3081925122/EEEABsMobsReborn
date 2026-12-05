@@ -5,6 +5,7 @@ import com.eeeab.eeeabsmobs.server.util.ModTagKey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -19,6 +20,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlocksAttacks;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -104,7 +107,7 @@ public class ModEntityUtils {
      * @return 布尔值
      */
     public static boolean canMobDestroy(Entity entity) {
-        return EventHooks.canEntityGrief(entity.level(), entity);
+        return entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel && EventHooks.canEntityGrief(serverLevel, entity);
     }
 
     /**
@@ -173,7 +176,7 @@ public class ModEntityUtils {
     }
 
     public static @Nullable Vec3 checkSummonEntityPointNullable(Level level, double pX, double pZ, double pMinY, double pMaxY) {
-        if (level.isClientSide) return null;
+        if (level.isClientSide()) return null;
         BlockPos blockpos = BlockPos.containing(pX, pMaxY, pZ);
         boolean flag = false;
         double d0 = 0.0D;
@@ -263,7 +266,7 @@ public class ModEntityUtils {
             strength *= (float) (1.0F - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
         }
         if (strength > 0) {
-            attacker.hasImpulse = true;
+            attacker.needsSync = true;
             if (!optional) target.hurtMarked = true;
             Vec3 vector3d = attacker.getDeltaMovement();
             Vec3 vector3d1 = (new Vec3(ratioX, 0.0D, ratioZ)).normalize().scale(strength);
@@ -310,7 +313,7 @@ public class ModEntityUtils {
      * @return 是否破坏成功
      */
     public static <T extends LivingEntity & IMob> boolean breakBlocksInRect(Level level, T entity, float maxBlockHardness, int destroyRangeX, int destroyRangeY, int destroyRangeZ, int offsetY, float offset, boolean playSound) {
-        if (entity.level().isClientSide || !canMobDestroy(entity) || !entity.mobGriefing()) return false;
+        if (entity.level().isClientSide() || !canMobDestroy(entity) || !entity.mobGriefing()) return false;
         double radians = Math.toRadians(entity.getYRot() + 90);
         int j1 = Mth.floor(entity.getY());
         int i2 = Mth.floor(entity.getX() + Math.cos(radians) * offset);
@@ -346,7 +349,7 @@ public class ModEntityUtils {
      * @param playSound        是否播放破坏方块的音效
      */
     public static <T extends LivingEntity & IMob> void breakBlocksByEntityAABB(T entity, float maxBlockHardness, float extraWidth, float minExtraHeight, float maxExtraHeight, boolean playSound) {
-        if (entity.level().isClientSide || !canMobDestroy(entity) || !entity.mobGriefing()) return;
+        if (entity.level().isClientSide() || !canMobDestroy(entity) || !entity.mobGriefing()) return;
         AABB bb = entity.getBoundingBox();
         BlockPos min = new BlockPos(Mth.floor(bb.minX - extraWidth), Mth.floor(bb.minY + minExtraHeight), Mth.floor(bb.minZ - extraWidth));
         BlockPos max = new BlockPos(Mth.floor(bb.maxX + extraWidth), Mth.floor(bb.maxY + maxExtraHeight), Mth.floor(bb.maxZ + extraWidth));
@@ -360,5 +363,25 @@ public class ModEntityUtils {
             }
         }
         if (flag && playSound) entity.level().levelEvent(null, 1022, entity.blockPosition(), 0);
+    }
+
+    /**
+     * 判断攻击者当前持握武器是否具有破盾能力
+     */
+    public static boolean canDisableShield(LivingEntity attacker) {
+        return attacker.getSecondsToDisableBlocking() > 0.0F;
+    }
+
+    /**
+     * 强制使正在举盾格挡的目标护盾进入指定秒数冷却
+     */
+    public static void disableShield(ServerLevel level, LivingEntity defender, float seconds) {
+        ItemStack blockingWith = defender.getItemBlockingWith();
+        if (blockingWith != null) {
+            BlocksAttacks blocksAttacks = blockingWith.get(DataComponents.BLOCKS_ATTACKS);
+            if (blocksAttacks != null) {
+                blocksAttacks.disable(level, defender, seconds, blockingWith);
+            }
+        }
     }
 }

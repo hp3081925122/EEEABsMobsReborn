@@ -8,7 +8,6 @@ import com.eeeab.eeeabsmobs.client.model.entity.effect.*;
 import com.eeeab.eeeabsmobs.client.model.item.ModelBusterGauntlet;
 import com.eeeab.eeeabsmobs.client.model.item.ModelGuardianBattleaxe;
 import com.eeeab.eeeabsmobs.client.model.item.ModelTheNetherworldKatana;
-import com.eeeab.eeeabsmobs.client.model.util.ModItemModels;
 import com.eeeab.eeeabsmobs.client.model.util.ModModelLayer;
 import com.eeeab.eeeabsmobs.client.particle.*;
 import com.eeeab.eeeabsmobs.client.particle.lib.AdvancedBlockParticle;
@@ -25,20 +24,15 @@ import com.eeeab.eeeabsmobs.server.integration.curios.model.ModelSoulSummoningNe
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.particle.FlameParticle;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.common.Mod;
 
 //渲染处理器
-@EventBusSubscriber(modid = EEEABMobs.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = EEEABMobs.MOD_ID, value = Dist.CLIENT)
 public class RegisterHandler {
 
     @SubscribeEvent
@@ -133,7 +127,6 @@ public class RegisterHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    @OnlyIn(Dist.CLIENT)
     public static void onRegisterParticleProvidersEvent(final RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ParticleInit.SPELL_CASTING.get(), AdvancedParticleBase.Factory::new);
         event.registerSpriteSet(ParticleInit.ADV_ORB.get(), AdvancedParticleBase.Factory::new);
@@ -164,15 +157,9 @@ public class RegisterHandler {
         event.registerSpriteSet(ParticleInit.VOLT_EXPLOSION.get(), ParticleLastingExplosion.Factory::new);
         event.registerSpriteSet(ParticleInit.RING.get(), ParticleRing.Factory::new);
         event.registerSpriteSet(ParticleInit.BIG_RING.get(), ParticleRing.Factory::new);
+        event.registerSpecial(ParticleInit.CUSTOM_BLOCK.get(), new ModTerrainProvider());
         event.registerSpecial(ParticleInit.BLAZE_EXPLOSION_EMITTER.get(), new ParticleBlazeExplosionSeed.Factory());
         event.registerSpecial(ParticleInit.VOLT_EXPLOSION_EMITTER.get(), new ParticleVoltExplosionSeed.Factory());
-    }
-
-    @SubscribeEvent
-    public static void onRegisterModels(ModelEvent.RegisterAdditional event) {
-        for (String item : ModItemModels.HAND_MODEL_ITEMS) {
-            event.register(ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "item/" + item + "_in_hand")));
-        }
     }
 }
 

@@ -10,7 +10,6 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 import javax.annotation.Nullable;
@@ -18,7 +17,7 @@ import java.util.EnumSet;
 
 public class BlockGalacticAlphabet extends Block {
     public static final EnumProperty<SGACharacter> CHARACTER = EnumProperty.create(EEEABMobs.MOD_ID + "_character", SGACharacter.class);
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private final EnumSet<SGACharacter> characters;
 
     public BlockGalacticAlphabet(Properties properties, EnumSet<SGACharacter> characters) {

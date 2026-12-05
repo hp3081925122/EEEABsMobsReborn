@@ -11,7 +11,6 @@ import com.eeeab.eeeabsmobs.server.init.EffectInit;
 import com.eeeab.eeeabsmobs.server.init.EntityInit;
 import com.eeeab.eeeabsmobs.server.init.ParticleInit;
 import com.eeeab.eeeabsmobs.server.init.SoundInit;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -22,22 +21,20 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 public class EntityCrimsonCrack extends EntityMagicEffects {
     public static final float ATTACK_RANGE = 3F;
     private static final EntityDataAccessor<Integer> DATA_PHASE = SynchedEntityData.defineId(EntityCrimsonCrack.class, EntityDataSerializers.INT);
     public final ControlledAnimation phaseControlled = new ControlledAnimation(30);
     public final ControlledAnimation displayControlled = new ControlledAnimation(20);
-    @OnlyIn(Dist.CLIENT)
     public Vec3[] myPos;
 
     public EntityCrimsonCrack(EntityType<?> type, Level level) {
         super(type, level);
-        this.noCulling = true;
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             myPos = new Vec3[]{new Vec3(0, 0, 0)};
         }
         this.displayControlled.setTimer(20);
@@ -81,7 +78,7 @@ public class EntityCrimsonCrack extends EntityMagicEffects {
                 if (this.phaseControlled.increaseTimerChain().isEnd()) {
                     this.displayControlled.decreaseTimer();
                 } else {
-                    if (!this.level().isClientSide) {
+                    if (!this.level().isClientSide()) {
                         for (LivingEntity target : this.getNearByEntities(LivingEntity.class, 5, 5, 5, 5)) {
                             if (target == this.getOwner()) continue;
                             target.setDeltaMovement(target.getDeltaMovement().add(this.position().subtract(target.position()).normalize().scale(0.1F)));
@@ -90,7 +87,7 @@ public class EntityCrimsonCrack extends EntityMagicEffects {
                                 LivingEntity owner = this.getOwner();
                                 if (owner instanceof IMob mob) finalDamage += mob.getDamageAmountByTargetHealthPct(target);
                                 DamageSource magicSource = this.damageSources().indirectMagic(this, owner);
-                                boolean flag = target.hurt(magicSource, finalDamage);
+                                boolean flag = target.hurtOrSimulate(magicSource, finalDamage);
                                 if (flag && target.isAlive()) {
                                     ModEntityUtils.addEffectStackingAmplifier(null, target, EffectInit.ARMOR_LOWER_EFFECT, 300, 5, false, true, true, false);
                                     if (owner != null && this.level() instanceof ServerLevel serverLevel) {
@@ -107,7 +104,7 @@ public class EntityCrimsonCrack extends EntityMagicEffects {
     }
 
     private void doAttractEffect() {
-        if (this.tickCount % 3 == 0 && this.level().isClientSide) {
+        if (this.tickCount % 3 == 0 && this.level().isClientSide()) {
             this.myPos[0] = this.position();
             int particleCount = Mth.clamp(Mth.floor(5 * this.displayControlled.getAnimationFraction()), 1, 5);
             while (--particleCount != 0) {
@@ -163,16 +160,16 @@ public class EntityCrimsonCrack extends EntityMagicEffects {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        this.setPhase(compoundTag.getInt("phase"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.setPhase(input.getIntOr("phase", 0));
         if (this.getPhase() < 3) {
             this.displayControlled.setTimer(20);
         }
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.putInt("phase", this.getPhase());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putInt("phase", this.getPhase());
     }
 
     @Override

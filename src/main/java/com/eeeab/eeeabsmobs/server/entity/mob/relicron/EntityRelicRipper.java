@@ -34,6 +34,7 @@ import com.eeeab.eeeabsmobs.server.init.ParticleInit;
 import com.eeeab.eeeabsmobs.server.init.SoundInit;
 import com.eeeab.eeeabsmobs.server.util.ModResourceKey;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -52,8 +53,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -88,7 +87,6 @@ public class EntityRelicRipper extends AbstractRelicron {
     private Vec3 preSaw = Vec3.ZERO;
     private final OverlapAnimationState sweepAnimationState = new OverlapAnimationState(SWEEP_ANIMATION2);
     private final OverlapAnimationState cuttingEndAnimationState = new OverlapAnimationState(CUTTING_END_ANIMATION);
-    @OnlyIn(Dist.CLIENT)
     public Vec3 saw;
     public final ControlledAnimation sawControlled = new ControlledAnimation(10);
     public final ControlledAnimation glowControlled = new ControlledAnimation(10);
@@ -96,7 +94,7 @@ public class EntityRelicRipper extends AbstractRelicron {
     public EntityRelicRipper(EntityType<? extends EEEABMobLibrary> type, Level level) {
         super(type, level);
         this.active = false;
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             this.saw = new Vec3(0, 0, 0);
         }
     }
@@ -163,7 +161,7 @@ public class EntityRelicRipper extends AbstractRelicron {
 
         this.pushEntitiesAway(1F, getBbHeight(), 1F, 1F);
 
-        if (this.level().isClientSide && this.isActive()) {
+        if (this.level().isClientSide() && this.isActive()) {
             Animation animation = this.getAnimation();
             boolean isNoAnimation = NO_ANIMATION == animation;
             if (isNoAnimation && this.tickCount % 5 == 0 && this.random.nextInt(5) == 0) {
@@ -190,8 +188,8 @@ public class EntityRelicRipper extends AbstractRelicron {
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         ANIMATION_RELEASE_MANAGER.tick(this, this.getCooldownManager());
     }
 
@@ -203,15 +201,11 @@ public class EntityRelicRipper extends AbstractRelicron {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (this.level().isClientSide) {
-            return false;
-        } else {
-            if (source.is(ModResourceKey.OVERLOAD_EXPLODE)) {
-                damage *= 2F;
-            }
-            return super.hurt(source, damage);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if (source.is(ModResourceKey.OVERLOAD_EXPLODE)) {
+            damage *= 2F;
         }
+        return super.hurtServer(level, source, damage);
     }
 
     @Override
@@ -309,7 +303,7 @@ public class EntityRelicRipper extends AbstractRelicron {
                     entity.distractingMovement();
                     entity.sawControlled.incrementOrDecreaseTimer(tick < 25);
                     if (tick == 20) entity.playSound(SoundInit.RELIC_RIPPER_WHOOSH.get(), 2.5F, entity.getVoicePitch());
-                    if (!entity.level().isClientSide) {
+                    if (!entity.level().isClientSide()) {
                         LivingEntity target = entity.getTarget();
                         if (target != null) entity.lookAt(target, 30F, 30F);
                         if (tick == 22) entity.rangeAttack(3, entity.getBbHeight() * 1.5, 3, 3, 90F, 220F, null);
@@ -319,7 +313,7 @@ public class EntityRelicRipper extends AbstractRelicron {
                 .everyTick((entity, animation, tick) -> {
                     entity.sawControlled.incrementOrDecreaseTimer(tick < 60);
                     if (tick == 19 || tick == 36 || tick == 45) entity.playSound(SoundInit.RELIC_RIPPER_WHOOSH.get(), 2.5F, entity.getVoicePitch());
-                    if (!entity.level().isClientSide) {
+                    if (!entity.level().isClientSide()) {
                         LivingEntity target = entity.getTarget();
                         if (target != null) entity.lookAt(target, 30F, 30F);
                         if (tick == 22) entity.rangeAttack(3, entity.getBbHeight() * 1.5, 3, 3, 100F, 200F, null);
@@ -338,7 +332,7 @@ public class EntityRelicRipper extends AbstractRelicron {
                     entity.distractingMovement();
                     if (tick == 17 || tick == 35 || tick == 60) entity.playSound(SoundInit.RELIC_RIPPER_WHOOSH.get(), 2.5F, entity.getVoicePitch());
                     if (tick == 18 || tick == 36 || tick == 62) entity.playSound(SoundInit.RELIC_RIPPER_SHAKE_GROUND.get(), 1F, entity.getVoicePitch());
-                    if (entity.level().isClientSide && entity.saw != null && (tick == 21 || tick == 39 || tick == 65)) {
+                    if (entity.level().isClientSide() && entity.saw != null && (tick == 21 || tick == 39 || tick == 65)) {
                         boolean strong = tick == 65;
                         entity.doGroundSlamEffect(strong);
                     } else {
@@ -355,7 +349,7 @@ public class EntityRelicRipper extends AbstractRelicron {
         builder.forAnimation(CUTTING_KEEP_ANIMATION)
                 .inRange(1, 89, (entity, animation, tick) -> {
                     entity.sawControlled.increaseTimer();
-                    if (entity.level().isClientSide && entity.saw != null) {
+                    if (entity.level().isClientSide() && entity.saw != null) {
                         if (tick == 1 || tick % 5 == 0) entity.doFractalEffect(4 + entity.random.nextInt(2), 0.5);
                         ModParticleUtils.blockParticleDirectionality(entity.level(), entity.saw.x, entity.saw.y - 0.8, entity.saw.z, Math.toRadians(entity.getYRot()), 1, BLOCK_OFFSETS, 0.5F);
                     }

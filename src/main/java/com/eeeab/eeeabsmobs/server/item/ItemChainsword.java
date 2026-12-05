@@ -4,24 +4,25 @@ import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import com.eeeab.eeeabsmobs.server.util.TranslateUtils;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.TooltipDisplay;
 
-import java.util.List;
+import java.util.function.Consumer;
 
-public class ItemChainsword extends SwordItem implements ConfigurableItem, SlidingDoorLockKey {
-    private static final ResourceLocation BASE_ENTITY_REACH_ID = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "chainsword_entity_reach");
+public class ItemChainsword extends Item implements ConfigurableItem, SlidingDoorLockKey {
+    private static final Identifier BASE_ENTITY_REACH_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "chainsword_entity_reach");
     private ItemAttributeModifiers defaultModifiers;
 
-    public ItemChainsword(Tier tier, Properties properties) {
-        super(tier, properties);
+    public ItemChainsword(ToolMaterial material, Properties properties) {
+        super(properties.sword(material, 3.0F, -2.4F));
         this.defaultModifiers = this.creatAttributesFromConfig();
     }
 
@@ -31,9 +32,9 @@ public class ItemChainsword extends SwordItem implements ConfigurableItem, Slidi
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
         ModConfigHandler.Item items = ModConfigHandler.COMMON.items;
-        tooltip.add(TranslateUtils.simpleItemText(this.getDescriptionId(), Component.literal("+" + items.chainswordConfig1.get() + "%"), Component.literal(items.chainswordConfig2.get() + "")));
+        tooltip.accept(TranslateUtils.simpleItemText(this.getDescriptionId(), Component.literal("+" + items.chainswordConfig1.get() + "%"), Component.literal(items.chainswordConfig2.get() + "")));
     }
 
     @Override

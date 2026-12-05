@@ -213,7 +213,7 @@ public class DamageAdaptation {
     }
 
     private static String getPlayerKey(String id, Player player, @Nullable Entity direct) {
-        if (player == direct) return spliceCharacters(id, player.getMainHandItem().getDescriptionId());
+        if (player == direct) return spliceCharacters(id, player.getMainHandItem().getItem().getDescriptionId());
         return spliceCharacters(id, "indirect");
     }
 

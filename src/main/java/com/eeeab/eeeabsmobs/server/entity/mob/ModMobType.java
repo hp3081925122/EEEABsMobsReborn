@@ -13,7 +13,7 @@ public final class ModMobType {
     }
 
     public static boolean isImmortal(Entity entity) {
-        return entity instanceof EntityAbsImmortal || (entity != null && entity.getType().is(ModTagKey.IMMORTAL_ARMY));
+        return entity instanceof EntityAbsImmortal || (entity != null && entity.getType().builtInRegistryHolder().is(ModTagKey.IMMORTAL_ARMY));
     }
 
     public static boolean isPlayerSummons(Entity entity) {

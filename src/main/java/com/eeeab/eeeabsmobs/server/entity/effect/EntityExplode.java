@@ -143,9 +143,9 @@ public class EntityExplode extends EntityMagicEffects {
     }
 
     protected void doExplodeEffect() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             Vec3 pos = this.position();
-            this.level().playLocalSound(pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 3.0F, (1.0F + (this.level().random.nextFloat() - this.level().random.nextFloat()) * 0.2F) * 0.7F, false);
+            this.level().playLocalSound(pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 3.0F, (1.0F + (this.level().getRandom().nextFloat() - this.level().getRandom().nextFloat()) * 0.2F) * 0.7F, false);
             float radius = this.getRadius();
             if (radius >= 2.0F) {
                 this.level().addParticle(ParticleInit.BLAZE_EXPLOSION_EMITTER.get(), pos.x, pos.y, pos.z, radius, radius, 0.0D);
@@ -201,7 +201,7 @@ public class EntityExplode extends EntityMagicEffects {
     }
 
     public static void explode(Level world, Vec3 vec3, DamageSource damageSource, @Nullable Entity owner, float radius, float damage, float baseDamage) {
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             EntityExplode explode = new EntityExplode(world, damageSource, owner, radius, damage, baseDamage);
             explode.setPos(vec3);
             world.addFreshEntity(explode);

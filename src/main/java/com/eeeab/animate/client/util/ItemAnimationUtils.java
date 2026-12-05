@@ -3,8 +3,6 @@ package com.eeeab.animate.client.util;
 import com.eeeab.eeeabsmobs.server.init.DataComponentInit;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -15,7 +13,6 @@ import java.util.UUID;
  *
  * @author EEEAB
  */
-@OnlyIn(Dist.CLIENT)
 public class ItemAnimationUtils {
     private static final Map<UUID, AnimationState> ANIMATIONS = new HashMap<>();
 

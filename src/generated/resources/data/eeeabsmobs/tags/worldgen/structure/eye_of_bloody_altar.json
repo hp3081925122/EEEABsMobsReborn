@@ -1,5 +1,8 @@
 {
   "values": [
-    "eeeabsmobs:bloody_altar"
+    {
+      "id": "eeeabsmobs:bloody_altar",
+      "required": false
+    }
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "eeeabsmobs:item/immortal_golem_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 9872271
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 5923156
+      }
+    ]
+  }
+}

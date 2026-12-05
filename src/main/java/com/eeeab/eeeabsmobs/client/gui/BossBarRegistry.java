@@ -4,22 +4,19 @@ import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.server.init.EntityInit;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
 
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-@OnlyIn(Dist.CLIENT)
 public class BossBarRegistry {
-    private static final Map<ResourceLocation, BossBarConfig> STATIC_CONFIGS = new ConcurrentHashMap<>();
-    private static final Map<ResourceLocation, BossBarConfig> RESOURCEPACK_OVERRIDES = new ConcurrentHashMap<>();
-    private static final Set<ResourceLocation> SCANNED_ENTITIES = ConcurrentHashMap.newKeySet();
+    private static final Map<Identifier, BossBarConfig> STATIC_CONFIGS = new ConcurrentHashMap<>();
+    private static final Map<Identifier, BossBarConfig> RESOURCEPACK_OVERRIDES = new ConcurrentHashMap<>();
+    private static final Set<Identifier> SCANNED_ENTITIES = ConcurrentHashMap.newKeySet();
     private static final BossBarConfig DEFAULT_CONFIG = new BossBarConfig(
-            ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/boss_bar/default_base.png"),
-            ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/boss_bar/default_overlay.png"),
+            Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/boss_bar/default_base.png"),
+            Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/boss_bar/default_overlay.png"),
             6, 12, 3, -4, -5, 256, 16, 23, ChatFormatting.WHITE);
 
     /**
@@ -28,13 +25,13 @@ public class BossBarRegistry {
     public static void init() {
         clear();
         BossBarConfig deathpactHierophantConfig = new BossBarConfig(
-                ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/boss_bar/deathpact_hierophant_base.png"),
-                ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/boss_bar/deathpact_hierophant_overlay.png"),
+                Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/boss_bar/deathpact_hierophant_base.png"),
+                Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/boss_bar/deathpact_hierophant_overlay.png"),
                 6, 12, 3, -4, -5, 256, 16, 23, ChatFormatting.RED);
-        registerSpecialBoss(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "deathpact_hierophant"), deathpactHierophantConfig);
+        registerSpecialBoss(Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "deathpact_hierophant"), deathpactHierophantConfig);
         BossBarConfig relicronConfig = new BossBarConfig(
-                ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/boss_bar/relicron_base.png"),
-                ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/boss_bar/relicron_overlay.png"),
+                Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/boss_bar/relicron_base.png"),
+                Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/gui/boss_bar/relicron_overlay.png"),
                 4, 8, 4, -8, -6, 256, 16, 23, ChatFormatting.WHITE);
         registerSpecialBoss(EntityInit.RELIC_ANNIHILATOR.getId(), relicronConfig);
         registerSpecialBoss(EntityInit.REALM_WARDEN.getId(), relicronConfig);
@@ -43,7 +40,7 @@ public class BossBarRegistry {
     /**
      * 注册特殊Boss配置
      */
-    public static void registerSpecialBoss(ResourceLocation entityId, BossBarConfig config) {
+    public static void registerSpecialBoss(Identifier entityId, BossBarConfig config) {
         STATIC_CONFIGS.put(entityId, config);
     }
 
@@ -51,15 +48,15 @@ public class BossBarRegistry {
      * 懒加载获取Boss血条配置
      * 优先级：资源包覆盖 > 静态配置 > 默认配置
      */
-    public static BossBarConfig getBarForEntity(ResourceLocation entityId) {
+    public static BossBarConfig getBarForEntity(Identifier entityId) {
         BossBarConfig resourcePackConfig = RESOURCEPACK_OVERRIDES.get(entityId);
         if (resourcePackConfig != null) {
             return resourcePackConfig;
         }
         if (!SCANNED_ENTITIES.contains(entityId)) {
             SCANNED_ENTITIES.add(entityId);
-            ResourceLocation customBase = findTextureInResourcePacks(entityId, "base");
-            ResourceLocation customOverlay = findTextureInResourcePacks(entityId, "overlay");
+            Identifier customBase = findTextureInResourcePacks(entityId, "base");
+            Identifier customOverlay = findTextureInResourcePacks(entityId, "overlay");
             if (customBase != null || customOverlay != null) {
                 BossBarConfig customConfig = getConfig(customBase, customOverlay, STATIC_CONFIGS.getOrDefault(entityId, DEFAULT_CONFIG));
                 RESOURCEPACK_OVERRIDES.put(entityId, customConfig);
@@ -73,10 +70,10 @@ public class BossBarRegistry {
         return STATIC_CONFIGS.getOrDefault(entityId, DEFAULT_CONFIG);
     }
 
-    private static BossBarConfig getConfig(ResourceLocation base, ResourceLocation overlay, BossBarConfig templateConfig) {
-        ResourceLocation finalBaseTexture = (base != null) ?
+    private static BossBarConfig getConfig(Identifier base, Identifier overlay, BossBarConfig templateConfig) {
+        Identifier finalBaseTexture = (base != null) ?
                 base : templateConfig.getBaseTexture();
-        ResourceLocation finalOverlayTexture = (overlay != null) ?
+        Identifier finalOverlayTexture = (overlay != null) ?
                 overlay : templateConfig.getOverlayTexture();
         return new BossBarConfig(
                 finalBaseTexture,
@@ -96,9 +93,9 @@ public class BossBarRegistry {
     /**
      * 查找资源包纹理
      */
-    private static ResourceLocation findTextureInResourcePacks(ResourceLocation entityId, String suffix) {
+    private static Identifier findTextureInResourcePacks(Identifier entityId, String suffix) {
         String texturePath = String.format("textures/gui/boss_bar/%s_%s.png", entityId.getPath(), suffix);
-        ResourceLocation targetLocation = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, texturePath);
+        Identifier targetLocation = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, texturePath);
         try {
             var resourceManager = Minecraft.getInstance().getResourceManager();
             if (resourceManager.getResource(targetLocation).isPresent()) return targetLocation;

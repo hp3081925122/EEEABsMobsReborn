@@ -14,8 +14,8 @@ import com.eeeab.eeeabsmobs.server.init.ParticleInit;
 import com.eeeab.eeeabsmobs.server.init.SoundInit;
 import com.eeeab.eeeabsmobs.server.util.ModTagKey;
 import com.eeeab.eeeabsmobs.server.entity.util.damage.ModDamageSource;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -30,6 +30,8 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -50,7 +52,7 @@ public class EntityImmortalShuriken extends Projectile implements IEntity {
     private double preY;
     private double preZ;
     private int difficultyLevel;
-    private final Predicate<LivingEntity> LIVING_ENTITY_SELECTOR = entity -> !entity.getType().is(ModTagKey.IMMORTAL_IGNORE_HUNT_TARGETS) && entity.isAttackable()
+    private final Predicate<LivingEntity> LIVING_ENTITY_SELECTOR = entity -> !entity.getType().builtInRegistryHolder().is(ModTagKey.IMMORTAL_IGNORE_HUNT_TARGETS) && entity.isAttackable()
             && (entity instanceof Enemy || entity instanceof NeutralMob || (entity instanceof Player player && !player.isCreative() && !player.isSpectator())) && (getOwner() == null || !getOwner().isAlliedTo(entity));
 
     public EntityImmortalShuriken(EntityType<EntityImmortalShuriken> type, Level level) {
@@ -83,10 +85,10 @@ public class EntityImmortalShuriken extends Projectile implements IEntity {
 
     @Override
     public void tick() {
-        if (this.level().isClientSide || (getOwner() == null || !getOwner().isRemoved()) && this.level().hasChunkAt(this.blockPosition())) {
+        if (this.level().isClientSide() || (getOwner() == null || !getOwner().isRemoved()) && this.level().hasChunkAt(this.blockPosition())) {
             super.tick();
             this.move(MoverType.SELF, this.getDeltaMovement());
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 if (this.checkCanShoot()) {
                     HitResult hitresult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
                     if (hitresult.getType() != HitResult.Type.MISS && !net.neoforged.neoforge.event.EventHooks.onProjectileImpact(this, hitresult)) {
@@ -114,13 +116,13 @@ public class EntityImmortalShuriken extends Projectile implements IEntity {
             }
 
 
-            this.checkInsideBlocks();
+            this.applyEffectsFromBlocks();
 
             ProjectileUtil.rotateTowardsMovement(this, 0.5F);
 
             if (this.tickCount > MAX_ACTIVE) {
                 this.discard();
-            } else if (!this.level().isClientSide) {
+            } else if (!this.level().isClientSide()) {
                 if (this.checkCanShoot()) {
                     float distanced = this.distanceToPre();
                     if (this.closeFlag || distanced <= TRACKING_DISTANCE_THRESHOLD) {
@@ -218,27 +220,27 @@ public class EntityImmortalShuriken extends Projectile implements IEntity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
         if (this.target != null) {
-            compoundTag.putUUID("target", this.target.getUUID());
+            output.store("target", UUIDUtil.CODEC, this.target.getUUID());
         }
-        compoundTag.putInt("difficultyLevel", this.difficultyLevel);
-        compoundTag.putInt("duration", this.getDuration());
-        compoundTag.putDouble("preX", this.preX);
-        compoundTag.putDouble("preY", this.preY);
-        compoundTag.putDouble("preZ", this.preZ);
+        output.putInt("difficultyLevel", this.difficultyLevel);
+        output.putInt("duration", this.getDuration());
+        output.putDouble("preX", this.preX);
+        output.putDouble("preY", this.preY);
+        output.putDouble("preZ", this.preZ);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        if (compoundTag.hasUUID("target")) {
-            this.targetUUID = compoundTag.getUUID("target");
-        }
-        this.difficultyLevel = compoundTag.getInt("difficultyLevel");
-        this.setDuration(compoundTag.getInt("duration"));
-        this.preX = compoundTag.getDouble("preX");
-        this.preY = compoundTag.getDouble("preY");
-        this.preZ = compoundTag.getDouble("preZ");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.targetUUID = input.read("target", UUIDUtil.CODEC).orElse(null);
+        this.difficultyLevel = input.getIntOr("difficultyLevel", 0);
+        this.setDuration(input.getIntOr("duration", 20));
+        this.preX = input.getDoubleOr("preX", 0.0D);
+        this.preY = input.getDoubleOr("preY", 0.0D);
+        this.preZ = input.getDoubleOr("preZ", 0.0D);
     }
 
     private boolean checkCanShoot() {

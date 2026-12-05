@@ -1,12 +1,14 @@
 package com.eeeab.eeeabsmobs.server;
 
+import com.eeeab.eeeabsmobs.server.entity.EEEABMobEntity;
 import com.eeeab.eeeabsmobs.server.entity.effect.EntityImmortalLaser;
 import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import com.eeeab.eeeabsmobs.server.init.AttributeInit;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -50,10 +52,19 @@ public class ServerProxy {
     public void stopTickableSound(Entity entity) {
     }
 
-    public void updateBossBar(UUID bossId, @Nullable ResourceLocation registryName) {
+    public void updateBossBar(UUID bossId, @Nullable Identifier registryName) {
     }
 
-    public void showPopupNotification(ResourceLocation id, int level) {
+    public void showPopupNotification(Identifier id, int level) {
+    }
+
+    public void sendToServer(CustomPacketPayload payload) {
+    }
+
+    public void playBossMusic(EEEABMobEntity entity) {
+    }
+
+    public void stopBossMusic(EEEABMobEntity entity) {
     }
 
     public void onCommandRegister(RegisterCommandsEvent event) {

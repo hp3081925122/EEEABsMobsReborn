@@ -1,19 +1,20 @@
 package com.eeeab.eeeabsmobs.client.render.layer;
 
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
+import com.eeeab.eeeabsmobs.client.render.ModRenderType;
 import com.eeeab.eeeabsmobs.server.entity.mob.GlowEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * 生物发光图层
@@ -22,34 +23,33 @@ import net.neoforged.api.distmarker.OnlyIn;
  * @param <M> 实体模型
  * @see GlowEntity
  */
-@OnlyIn(Dist.CLIENT)
-public class LayerGlow<T extends LivingEntity & GlowEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
-    protected final ResourceLocation location;
+public class LayerGlow<T extends LivingEntity & GlowEntity, M extends EntityModel<EEEABLivingRenderState<T>>> extends RenderLayer<EEEABLivingRenderState<T>, M> {
+    protected final Identifier location;
     protected final ConditionPredicate<T> predicate;
     protected final GlowAmountSupplier<T> supplier;
     protected final boolean overlayTexture;
 
-    public LayerGlow(RenderLayerParent<T, M> renderLayerParent, ResourceLocation location) {
+    public LayerGlow(RenderLayerParent<EEEABLivingRenderState<T>, M> renderLayerParent, Identifier location) {
         this(renderLayerParent, location, GlowEntity::isGlow, (entity, partialTicks) -> 1, false);
     }
 
-    public LayerGlow(RenderLayerParent<T, M> renderLayerParent, ResourceLocation location, float brightness) {
+    public LayerGlow(RenderLayerParent<EEEABLivingRenderState<T>, M> renderLayerParent, Identifier location, float brightness) {
         this(renderLayerParent, location, GlowEntity::isGlow, (entity, partialTicks) -> brightness, false);
     }
 
-    public LayerGlow(RenderLayerParent<T, M> renderLayerParent, ResourceLocation location, float brightness, ConditionPredicate<T> predicate) {
+    public LayerGlow(RenderLayerParent<EEEABLivingRenderState<T>, M> renderLayerParent, Identifier location, float brightness, ConditionPredicate<T> predicate) {
         this(renderLayerParent, location, predicate, (entity, partialTicks) -> brightness, false);
     }
 
-    public LayerGlow(RenderLayerParent<T, M> renderLayerParent, ResourceLocation location, GlowAmountSupplier<T> supplier) {
+    public LayerGlow(RenderLayerParent<EEEABLivingRenderState<T>, M> renderLayerParent, Identifier location, GlowAmountSupplier<T> supplier) {
         this(renderLayerParent, location, GlowEntity::isGlow, supplier, false);
     }
 
-    public LayerGlow(RenderLayerParent<T, M> renderLayerParent, ResourceLocation location, ConditionPredicate<T> predicate, GlowAmountSupplier<T> supplier) {
+    public LayerGlow(RenderLayerParent<EEEABLivingRenderState<T>, M> renderLayerParent, Identifier location, ConditionPredicate<T> predicate, GlowAmountSupplier<T> supplier) {
         this(renderLayerParent, location, predicate, supplier, false);
     }
 
-    public LayerGlow(RenderLayerParent<T, M> renderLayerParent, ResourceLocation location, ConditionPredicate<T> predicate, GlowAmountSupplier<T> supplier, boolean overlayTexture) {
+    public LayerGlow(RenderLayerParent<EEEABLivingRenderState<T>, M> renderLayerParent, Identifier location, ConditionPredicate<T> predicate, GlowAmountSupplier<T> supplier, boolean overlayTexture) {
         super(renderLayerParent);
         this.location = location;
         this.predicate = predicate;
@@ -58,22 +58,27 @@ public class LayerGlow<T extends LivingEntity & GlowEntity, M extends EntityMode
     }
 
     @Override
-    public void render(PoseStack stack, MultiBufferSource bufferSource, int packedLightIn, T entity, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (predicate.test(entity)) {
-            float brightness = this.supplier.get(entity, partialTicks);
-            this.renderLayer(entity, stack, bufferSource.getBuffer(getRenderType(entity)), packedLightIn, brightness, brightness, brightness, brightness);
+    public void submit(PoseStack stack, SubmitNodeCollector collector, int packedLightIn, EEEABLivingRenderState<T> state, float netHeadYaw, float headPitch) {
+        T entity = state.entity;
+        if (entity != null && predicate.test(entity)) {
+            float brightness = this.supplier.get(entity, state.partialTick);
+            if (brightness > 0.001F) {
+                RenderType renderType = getRenderType(entity);
+                float alpha = (renderType == ModRenderType.getAdditiveEyes(this.location)) ? 1.0F : brightness;
+                this.submitLayer(state, entity, stack, collector, renderType, packedLightIn, brightness, brightness, brightness, alpha);
+            }
         }
     }
 
-    protected void renderLayer(T entity, PoseStack stack, VertexConsumer vertexConsumer, int packedLightIn, float r, float g, float b, float alpha) {
-        int i = overlayTexture ? LivingEntityRenderer.getOverlayCoords(entity, 0F) : OverlayTexture.NO_OVERLAY;
-        int color = net.minecraft.util.FastColor.ARGB32.colorFromFloat(
-                net.minecraft.util.Mth.clamp(alpha, 0F, 1F),
-                net.minecraft.util.Mth.clamp(r, 0F, 1F),
-                net.minecraft.util.Mth.clamp(g, 0F, 1F),
-                net.minecraft.util.Mth.clamp(b, 0F, 1F)
+    protected void submitLayer(EEEABLivingRenderState<T> state, T entity, PoseStack stack, SubmitNodeCollector collector, RenderType renderType, int packedLightIn, float r, float g, float b, float alpha) {
+        int overlay = overlayTexture ? LivingEntityRenderer.getOverlayCoords(state, 0F) : OverlayTexture.NO_OVERLAY;
+        int color = ARGB.colorFromFloat(
+                Mth.clamp(alpha, 0F, 1F),
+                Mth.clamp(r, 0F, 1F),
+                Mth.clamp(g, 0F, 1F),
+                Mth.clamp(b, 0F, 1F)
         );
-        this.getParentModel().renderToBuffer(stack, vertexConsumer, packedLightIn, i, color);
+        collector.order(1).submitModel(this.getParentModel(), state, stack, renderType, packedLightIn, overlay, color, null, state.outlineColor, null);
     }
 
     /**
@@ -83,7 +88,7 @@ public class LayerGlow<T extends LivingEntity & GlowEntity, M extends EntityMode
      * @return 渲染类型
      */
     protected RenderType getRenderType(T entity) {
-        return RenderType.eyes(this.location);
+        return ModRenderType.getAdditiveEyes(this.location);
     }
 
     @FunctionalInterface

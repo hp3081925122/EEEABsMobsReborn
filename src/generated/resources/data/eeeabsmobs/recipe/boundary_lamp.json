@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "B": {
-      "item": "eeeabsmobs:boundary_brick"
-    },
-    "I": {
-      "item": "minecraft:iron_nugget"
-    },
-    "S": {
-      "item": "minecraft:sea_lantern"
-    }
+    "B": "eeeabsmobs:boundary_brick",
+    "I": "minecraft:iron_nugget",
+    "S": "minecraft:sea_lantern"
   },
   "pattern": [
     "IBI",
@@ -18,7 +12,6 @@
     "IBI"
   ],
   "result": {
-    "count": 1,
     "id": "eeeabsmobs:boundary_lamp"
   }
 }

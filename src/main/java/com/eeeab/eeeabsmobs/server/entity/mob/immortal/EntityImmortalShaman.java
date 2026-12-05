@@ -38,9 +38,9 @@ import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.monster.RangedAttackMob;
-import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -143,7 +143,7 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
 
     @Override
     protected void onAnimationFinish(Animation animation) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (animation == SPELLCASTING_FR_ANIMATION) {
                 this.attackTick = 200;
             } else if (animation == SPELLCASTING_HEAL_ANIMATION) {
@@ -167,7 +167,7 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
         super.tick();
         AnimationHandler.INSTANCE.updateAnimations(this);
 
-        if (!this.level().isClientSide && this.isAlive() && !this.isNoAi() && !this.isStunned()) {
+        if (!this.level().isClientSide() && this.isAlive() && !this.isNoAi() && !this.isStunned()) {
             if (this.getTarget() != null) {
                 LivingEntity target = this.getTarget();
                 if (this.isNoAnimation() && this.attackTick <= 0 && ((targetDistance <= 4.5F && ModEntityUtils.checkTargetComingCloser(this, target)) || this.targetDistance < 3.5F)) {
@@ -182,11 +182,11 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
         }
 
         if (this.getAnimation() == SPELLCASTING_WOLOLO_ANIMATION) {
-            if (this.level().isClientSide) this.addParticlesAroundHeart(30);
+            if (this.level().isClientSide()) this.addParticlesAroundHeart(30);
         } else {
             int tick = this.getAnimationTick();
             if (this.getAnimation() == SPELLCASTING_HEAL_ANIMATION) {
-                if (!this.level().isClientSide) {
+                if (!this.level().isClientSide()) {
                     if (tick == 1) this.playSound(SoundInit.IMMORTAL_SHAMAN_SPELL_CASTING.get());
                     if (this.isStunned()) {
                         this.playAnimation(NO_ANIMATION);//在治疗过程中被中断,直接结束
@@ -198,7 +198,7 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
                     this.addParticlesAroundHeart(55);
                 }
             } else if (this.getAnimation() == SPELLCASTING_SUMMON_ANIMATION) {
-                if (this.level().isClientSide) {
+                if (this.level().isClientSide()) {
                     float speed = 0.08f;
                     float yaw = this.random.nextFloat() * (2 * Mth.PI);
                     float ym = this.random.nextFloat() * 0.01f;
@@ -210,14 +210,14 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
             } else if (this.getAnimation() == SPELLCASTING_BOMB_ANIMATION) {
                 if (this.getTarget() != null)
                     this.lookAt(this.getTarget(), 30F, 30F);
-                if (this.level().isClientSide && tick >= 10 && tick <= 12) {
+                if (this.level().isClientSide() && tick >= 10 && tick <= 12) {
                     this.spawnExplosionParticles(5, new ParticleOptions[]{ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.LARGE_SMOKE}, 0.15F);
                 }
-                if (!this.level().isClientSide) this.level().broadcastEntityEvent(this, (byte) 4);
+                if (!this.level().isClientSide()) this.level().broadcastEntityEvent(this, (byte) 4);
             } else if (this.getAnimation() == SPELLCASTING_FR_ANIMATION) {
                 this.setDeltaMovement(0, this.getDeltaMovement().y, 0);
                 if (tick == 12) {
-                    if (this.level().isClientSide) this.spawnExplosionParticles(30, new ParticleOptions[]{ParticleTypes.SOUL_FIRE_FLAME}, 0.2F);
+                    if (this.level().isClientSide()) this.spawnExplosionParticles(30, new ParticleOptions[]{ParticleTypes.SOUL_FIRE_FLAME}, 0.2F);
                     EntityCameraShake.cameraShake(level(), position(), 20, 0.02f, 5, 10);
                 }
             }
@@ -225,8 +225,8 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         if (this.timeUntilHeal > 0 && !this.isStunned()) {
             --this.timeUntilHeal;
         }
@@ -236,20 +236,16 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (this.level().isClientSide) {
-            return false;
-        } else {
-            if ((source.getEntity() != null || source.is(DamageTypes.LAVA)) && this.getAnimation() == SPELLCASTING_HEAL_ANIMATION && !(this.hurtTime > 0)) {
-                this.hurtCountBeforeHeal++;
-            }
-            if (this.isStunned()) {
-                damage *= 1.5F;
-            } else if (ModEntityUtils.isProjectileSource(source)) {
-                damage *= 0.5F;
-            }
-            return super.hurt(source, damage);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if ((source.getEntity() != null || source.is(DamageTypes.LAVA)) && this.getAnimation() == SPELLCASTING_HEAL_ANIMATION && !(this.hurtTime > 0)) {
+            this.hurtCountBeforeHeal++;
         }
+        if (this.isStunned()) {
+            damage *= 1.5F;
+        } else if (ModEntityUtils.isProjectileSource(source)) {
+            damage *= 0.5F;
+        }
+        return super.hurtServer(level, source, damage);
     }
 
 
@@ -265,7 +261,7 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
     }
 
     @Override
-    protected void makePoofParticles() {
+    public void makePoofParticles() {
         for (int i = 0; i < 10; ++i) {
             double d0 = this.random.nextGaussian() * 0.02D;
             double d1 = this.random.nextGaussian() * 0.012D;
@@ -277,7 +273,7 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
     @Nullable
     @Override
     //在初始生成时调用
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
         RandomSource randomsource = worldIn.getRandom();
         this.populateDefaultEquipmentSlots(randomsource, difficultyIn);
         return spawnDataIn;
@@ -361,7 +357,7 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
     }
 
     static class ShamanSummonGoal extends AnimationSpellAI<EntityImmortalShaman> {
-        private static final TargetingConditions TARGETING_CONDITIONS = TargetingConditions.forNonCombat().ignoreLineOfSight().ignoreInvisibilityTesting().selector(e -> !(e instanceof EntityImmortalSkeletonKnight));
+        private static final TargetingConditions TARGETING_CONDITIONS = TargetingConditions.forNonCombat().ignoreLineOfSight().ignoreInvisibilityTesting().selector((e, level) -> !(e instanceof EntityImmortalSkeletonKnight));
 
         public ShamanSummonGoal(EntityImmortalShaman spellCaster) {
             super(spellCaster);
@@ -371,10 +367,11 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
         public boolean canUse() {
             if (!super.canUse()) {
                 return false;
-            } else {
-                int size = this.spellCaster.level().getNearbyEntities(EntityAbsImmortalSkeleton.class, TARGETING_CONDITIONS, this.spellCaster, this.spellCaster.getBoundingBox().inflate(32.0D)).size();
+            } else if (this.spellCaster.level() instanceof ServerLevel serverLevel) {
+                int size = serverLevel.getNearbyEntities(EntityAbsImmortalSkeleton.class, TARGETING_CONDITIONS, this.spellCaster, this.spellCaster.getBoundingBox().inflate(32.0D)).size();
                 return size < this.spellCaster.random.nextInt(6) + 1 && this.spellCaster.getTarget() != null && this.spellCaster.targetDistance > 8.0;
             }
+            return false;
         }
 
         @Override
@@ -406,20 +403,20 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
         }
 
         private void summonEntity(Vec3 vec3) {
-            if (!this.spellCaster.level().isClientSide && vec3 != null) {
+            if (this.spellCaster.level() instanceof ServerLevel serverLevel && vec3 != null) {
                 EntityAbsImmortalSkeleton skeleton;
-                if (this.spellCaster.level().getDifficulty().getId() <= Difficulty.EASY.getId()) {
-                    skeleton = EntityInit.IMMORTAL_SKELETON.get().create(this.spellCaster.level());
+                if (serverLevel.getDifficulty().getId() <= Difficulty.EASY.getId()) {
+                    skeleton = EntityInit.IMMORTAL_SKELETON.get().create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
                 } else {
                     EntityType<EntityAbsImmortalSkeleton> type = SUMMON_SKELETONS[this.spellCaster.getRandom().nextInt(SUMMON_SKELETONS.length)];
-                    skeleton = type.create(this.spellCaster.level());
+                    skeleton = type.create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
                 }
                 if (skeleton != null) {
                     skeleton.setYRot(skeleton.yHeadRot = skeleton.yHeadRotO = skeleton.yRotO = this.spellCaster.getYRot());
-                    skeleton.finalizeSpawn((ServerLevel) this.spellCaster.level(), this.spellCaster.level().getCurrentDifficultyAt(BlockPos.containing(vec3.x, vec3.y, vec3.z)), MobSpawnType.MOB_SUMMONED, null);
+                    skeleton.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(BlockPos.containing(vec3.x, vec3.y, vec3.z)), EntitySpawnReason.MOB_SUMMONED, null);
                     skeleton.setOwner(this.spellCaster);
                     skeleton.setPos(vec3);
-                    this.spellCaster.level().addFreshEntity(skeleton);
+                    serverLevel.addFreshEntity(skeleton);
                     skeleton.afterSpawn();
                 }
             }
@@ -539,7 +536,7 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
 
     //参考自: net.minecraft.world.entity.monster.Evoker.EvokerWololoSpellGoal
     static class ShamanWololoGoal extends AnimationSpellAI<EntityImmortalShaman> {
-        private final TargetingConditions wololoTargeting = TargetingConditions.forNonCombat().range(16.0D).selector((entity) -> ((Sheep) entity).getColor() == DyeColor.RED);
+        private final TargetingConditions wololoTargeting = TargetingConditions.forNonCombat().range(16.0D).selector((entity, level) -> ((Sheep) entity).getColor() == DyeColor.RED);
 
         public ShamanWololoGoal(EntityImmortalShaman spellCaster) {
             super(spellCaster);
@@ -553,8 +550,8 @@ public class EntityImmortalShaman extends EntityAbsImmortal implements RangedAtt
                 return false;
             } else if (!ModEntityUtils.canMobDestroy(this.spellCaster)) {
                 return false;
-            } else if (this.spellCaster.tickCount >= this.nextAttackTickCount) {
-                List<Sheep> sheepList = this.spellCaster.level().getNearbyEntities(Sheep.class, this.wololoTargeting, this.spellCaster, this.spellCaster.getBoundingBox().inflate(16, 4, 16));
+            } else if (this.spellCaster.tickCount >= this.nextAttackTickCount && this.spellCaster.level() instanceof ServerLevel serverLevel) {
+                List<Sheep> sheepList = serverLevel.getNearbyEntities(Sheep.class, this.wololoTargeting, this.spellCaster, this.spellCaster.getBoundingBox().inflate(16, 4, 16));
                 if (sheepList.isEmpty()) {
                     return false;
                 } else {

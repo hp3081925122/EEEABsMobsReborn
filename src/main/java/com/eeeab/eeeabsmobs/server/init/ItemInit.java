@@ -8,21 +8,24 @@ import com.eeeab.eeeabsmobs.server.item.eye.ItemGulingEye;
 import com.eeeab.eeeabsmobs.server.item.util.ModSmithingTemplate;
 import com.eeeab.eeeabsmobs.server.item.util.ModToolsTier;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public class ItemInit {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, EEEABMobs.MOD_ID);
 
-    // 刷怪蛋
+    // 刷怪蛋（颜色定义已迁移至 assets/eeeabsmobs/items/*_egg.json 的 tints 字段）
     public static final DeferredHolder<Item, Item> RELIC_OBSERVER_EGG = registerEgg("relic_observer_egg", EntityInit.RELIC_OBSERVER, rgb2dec(35, 35, 35), rgb2dec(113, 113, 113));
     public static final DeferredHolder<Item, Item> RELIC_RIPPER_EGG = registerEgg("relic_ripper_egg", EntityInit.RELIC_RIPPER, rgb2dec(126, 126, 126), rgb2dec(59, 59, 59));
     public static final DeferredHolder<Item, Item> RELIC_EARTHSHAKER_EGG = registerEgg("relic_earthshaker_egg", EntityInit.RELIC_EARTHSHAKER, rgb2dec(35, 35, 35), rgb2dec(43, 101, 131));
@@ -48,46 +51,50 @@ public class ItemInit {
     public static final DeferredHolder<Item, Item> IMMORTAL_BOSS_EGG = registerEgg("immortal_boss_egg", EntityInit.IMMORTAL_BOSS, rgb2dec(16, 37, 51), rgb2dec(116, 175, 216));
 
     // 物品
-    public static final DeferredHolder<Item, Item> LOGO_ITEM = ITEMS.register("logo_item", ItemLogo::new);
-    public static final DeferredHolder<Item, Item> REMOVE_MOB = ITEMS.register("remove_mob", ItemRemoveMob::new);
-    public static final DeferredHolder<Item, Item> ANIMATION_CONTROLLER = ITEMS.register("animation_controller", ItemAnimationController::new);
-    public static final DeferredHolder<Item, Item> BLOODY_ALTAR_EYE = ITEMS.register("bloody_altar_eye", ItemBloodyAltarEye::new);
-    public static final DeferredHolder<Item, Item> HEART_OF_PAGAN = ITEMS.register("heart_of_pagan", () -> new ItemHeartOfPagan(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).fireResistant()));
-    public static final DeferredHolder<Item, Item> SOUL_SUMMON_NECKLACE = ITEMS.register("soul_summon_necklace", () -> new ItemSoulSummonNecklace(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
-    public static final DeferredHolder<Item, Item> COREFORGE_RUINS_EYE = ITEMS.register("coreforge_ruins_eye", ItemCoreforgeRuinsEye::new);
-    public static final DeferredHolder<Item, Item> GULING_EYE = ITEMS.register("guling_eye", ItemGulingEye::new);
-    public static final DeferredHolder<Item, Item> ANCIENT_DRIVE_CRYSTAL = ITEMS.register("ancient_drive_crystal", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON).fireResistant()));
-    public static final DeferredHolder<Item, Item> BOUNDARY_BRICK = ITEMS.register("boundary_brick", () -> new Item(new Item.Properties()));
-    public static final DeferredHolder<Item, Item> CHAIN_GEAR = ITEMS.register("chain_gear", () -> new ItemSlidingDoorKey(new Item.Properties().rarity(Rarity.EPIC).fireResistant(), 1));
-    public static final DeferredHolder<Item, Item> GUARDIAN_CUBE = ITEMS.register("guardian_cube", () -> new ItemSlidingDoorKey(new Item.Properties().rarity(Rarity.EPIC).fireResistant(), 2));
-    public static final DeferredHolder<Item, Item> GUARDIAN_CORE = ITEMS.register("guardian_core", ItemGuardianCore::new);
-    public static final DeferredHolder<Item, ItemBusterGauntlet> BUSTER_GAUNTLET = ITEMS.register("buster_gauntlet", () -> new ItemBusterGauntlet(ModToolsTier.RELICRON_TIER, new Item.Properties().rarity(Rarity.RARE).fireResistant()));
-    public static final DeferredHolder<Item, ItemChainsword> CHAINSWORD = ITEMS.register("chainsword", () -> new ItemChainsword(ModToolsTier.RELICRON_TIER, new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
-    public static final DeferredHolder<Item, ItemSkyfallHammer> SKYFALL_HAMMER = ITEMS.register("skyfall_hammer", () -> new ItemSkyfallHammer(ModToolsTier.RELICRON_TIER, new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
-    public static final DeferredHolder<Item, ItemDoomboltAxe> DOOMBOLT_AXE = ITEMS.register("doombolt_battleaxe", () -> new ItemDoomboltAxe(ModToolsTier.RELICRON_TIER, new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
-    public static final DeferredHolder<Item, ItemGuardianAxe> GUARDIAN_AXE = ITEMS.register("guardian_axe", () -> new ItemGuardianAxe(ModToolsTier.RELICRON_TIER, new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
-    public static final DeferredHolder<Item, Item> RELICRON_UPGRADE_SMITHING_TEMPLATE = ITEMS.register("relicron_upgrade_smithing_template", ModSmithingTemplate::createRelicronUpgradeTemplate);
-    public static final DeferredHolder<Item, Item> IMMORTAL_BONE = ITEMS.register("immortal_bone", () -> new Item(new Item.Properties()));
-    public static final DeferredHolder<Item, Item> IMMORTAL_STAFF = ITEMS.register("immortal_staff", ItemImmortalStaff::new);
-    public static final DeferredHolder<Item, Item> IMMORTAL_DEBRIS = ITEMS.register("immortal_debris", () -> new Item(new Item.Properties()));
-    public static final DeferredHolder<Item, Item> IMMORTAL_INGOT = ITEMS.register("immortal_ingot", () -> new Item(new Item.Properties()));
-    public static final DeferredHolder<Item, Item> GHOST_STEEL_INGOT = ITEMS.register("ghost_steel_ingot", () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
-    public static final DeferredHolder<Item, Item> GHOST_WARRIOR_HELMET = ITEMS.register("ghost_warrior_helmet", () -> new ItemGhostWarriorArmor(ArmorItem.Type.HELMET));
-    public static final DeferredHolder<Item, Item> GHOST_WARRIOR_CHESTPLATE = ITEMS.register("ghost_warrior_chestplate", () -> new ItemGhostWarriorArmor(ArmorItem.Type.CHESTPLATE));
-    public static final DeferredHolder<Item, Item> GHOST_WARRIOR_BOOTS = ITEMS.register("ghost_warrior_boots", () -> new ItemGhostWarriorArmor(ArmorItem.Type.BOOTS));
-    public static final DeferredHolder<Item, Item> GHOST_WARRIOR_LEGGINGS = ITEMS.register("ghost_warrior_leggings", () -> new ItemGhostWarriorArmor(ArmorItem.Type.LEGGINGS));
-    public static final DeferredHolder<Item, Item> GHOST_WARRIOR_UPGRADE_SMITHING_TEMPLATE = ITEMS.register("ghost_warrior_upgrade_smithing_template", ModSmithingTemplate::createGhostWarriorUpgradeTemplate);
-    public static final DeferredHolder<Item, Item> IMMORTAL_AXE = ITEMS.register("immortal_axe", () -> new AxeItem(ModToolsTier.IMMORTAL_TIER, new Item.Properties().attributes(AxeItem.createAttributes(ModToolsTier.IMMORTAL_TIER, 6.0F, -3.1F))));
-    public static final DeferredHolder<Item, Item> IMMORTAL_SWORD = ITEMS.register("immortal_sword", () -> new ItemImmortalSword(ModToolsTier.IMMORTAL_TIER, 4, -2.4F, new Item.Properties()));
-    public static final DeferredHolder<Item, ItemNetherworldKatana> THE_NETHERWORLD_KATANA = ITEMS.register("netherworld_katana", () -> new ItemNetherworldKatana(ModToolsTier.GHOST_STEEL_TIER, new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+    public static final DeferredHolder<Item, Item> LOGO_ITEM = registerItem("logo_item", ItemLogo::new);
+    public static final DeferredHolder<Item, Item> REMOVE_MOB = registerItem("remove_mob", ItemRemoveMob::new);
+    public static final DeferredHolder<Item, Item> ANIMATION_CONTROLLER = registerItem("animation_controller", ItemAnimationController::new);
+    public static final DeferredHolder<Item, Item> BLOODY_ALTAR_EYE = registerItem("bloody_altar_eye", ItemBloodyAltarEye::new);
+    public static final DeferredHolder<Item, Item> HEART_OF_PAGAN = registerItem("heart_of_pagan", props -> new ItemHeartOfPagan(props.stacksTo(1).rarity(Rarity.UNCOMMON).fireResistant()));
+    public static final DeferredHolder<Item, Item> SOUL_SUMMON_NECKLACE = registerItem("soul_summon_necklace", props -> new ItemSoulSummonNecklace(props.stacksTo(1).rarity(Rarity.RARE).fireResistant()));
+    public static final DeferredHolder<Item, Item> COREFORGE_RUINS_EYE = registerItem("coreforge_ruins_eye", ItemCoreforgeRuinsEye::new);
+    public static final DeferredHolder<Item, Item> GULING_EYE = registerItem("guling_eye", ItemGulingEye::new);
+    public static final DeferredHolder<Item, Item> ANCIENT_DRIVE_CRYSTAL = registerItem("ancient_drive_crystal", props -> new Item(props.rarity(Rarity.UNCOMMON).fireResistant()));
+    public static final DeferredHolder<Item, Item> BOUNDARY_BRICK = registerItem("boundary_brick", Item::new);
+    public static final DeferredHolder<Item, Item> CHAIN_GEAR = registerItem("chain_gear", props -> new ItemSlidingDoorKey(props.rarity(Rarity.EPIC).fireResistant(), 1));
+    public static final DeferredHolder<Item, Item> GUARDIAN_CUBE = registerItem("guardian_cube", props -> new ItemSlidingDoorKey(props.rarity(Rarity.EPIC).fireResistant(), 2));
+    public static final DeferredHolder<Item, Item> GUARDIAN_CORE = registerItem("guardian_core", ItemGuardianCore::new);
+    public static final DeferredHolder<Item, ItemBusterGauntlet> BUSTER_GAUNTLET = registerItem("buster_gauntlet", props -> new ItemBusterGauntlet(ModToolsTier.RELICRON_TIER, props.rarity(Rarity.RARE).fireResistant()));
+    public static final DeferredHolder<Item, ItemChainsword> CHAINSWORD = registerItem("chainsword", props -> new ItemChainsword(ModToolsTier.RELICRON_TIER, props.rarity(Rarity.EPIC).fireResistant()));
+    public static final DeferredHolder<Item, ItemSkyfallHammer> SKYFALL_HAMMER = registerItem("skyfall_hammer", props -> new ItemSkyfallHammer(ModToolsTier.RELICRON_TIER, props.rarity(Rarity.EPIC).fireResistant()));
+    public static final DeferredHolder<Item, ItemDoomboltAxe> DOOMBOLT_AXE = registerItem("doombolt_battleaxe", props -> new ItemDoomboltAxe(ModToolsTier.RELICRON_TIER, props.rarity(Rarity.EPIC).fireResistant()));
+    public static final DeferredHolder<Item, ItemGuardianAxe> GUARDIAN_AXE = registerItem("guardian_axe", props -> new ItemGuardianAxe(ModToolsTier.RELICRON_TIER, props.rarity(Rarity.EPIC).fireResistant()));
+    public static final DeferredHolder<Item, Item> RELICRON_UPGRADE_SMITHING_TEMPLATE = registerItem("relicron_upgrade_smithing_template", ModSmithingTemplate::createRelicronUpgradeTemplate);
+    public static final DeferredHolder<Item, Item> IMMORTAL_BONE = registerItem("immortal_bone", Item::new);
+    public static final DeferredHolder<Item, Item> IMMORTAL_STAFF = registerItem("immortal_staff", ItemImmortalStaff::new);
+    public static final DeferredHolder<Item, Item> IMMORTAL_DEBRIS = registerItem("immortal_debris", Item::new);
+    public static final DeferredHolder<Item, Item> IMMORTAL_INGOT = registerItem("immortal_ingot", Item::new);
+    public static final DeferredHolder<Item, Item> GHOST_STEEL_INGOT = registerItem("ghost_steel_ingot", props -> new Item(props.rarity(Rarity.EPIC).fireResistant()));
+    public static final DeferredHolder<Item, Item> GHOST_WARRIOR_HELMET = registerItem("ghost_warrior_helmet", props -> new ItemGhostWarriorArmor(ArmorType.HELMET, props));
+    public static final DeferredHolder<Item, Item> GHOST_WARRIOR_CHESTPLATE = registerItem("ghost_warrior_chestplate", props -> new ItemGhostWarriorArmor(ArmorType.CHESTPLATE, props));
+    public static final DeferredHolder<Item, Item> GHOST_WARRIOR_BOOTS = registerItem("ghost_warrior_boots", props -> new ItemGhostWarriorArmor(ArmorType.BOOTS, props));
+    public static final DeferredHolder<Item, Item> GHOST_WARRIOR_LEGGINGS = registerItem("ghost_warrior_leggings", props -> new ItemGhostWarriorArmor(ArmorType.LEGGINGS, props));
+    public static final DeferredHolder<Item, Item> GHOST_WARRIOR_UPGRADE_SMITHING_TEMPLATE = registerItem("ghost_warrior_upgrade_smithing_template", ModSmithingTemplate::createGhostWarriorUpgradeTemplate);
+    public static final DeferredHolder<Item, Item> IMMORTAL_AXE = registerItem("immortal_axe", props -> new AxeItem(ModToolsTier.IMMORTAL_TIER, 6.0F, -3.1F, props));
+    public static final DeferredHolder<Item, Item> IMMORTAL_SWORD = registerItem("immortal_sword", props -> new ItemImmortalSword(ModToolsTier.IMMORTAL_TIER, 4.0F, -2.4F, props));
+    public static final DeferredHolder<Item, ItemNetherworldKatana> THE_NETHERWORLD_KATANA = registerItem("netherworld_katana", props -> new ItemNetherworldKatana(ModToolsTier.GHOST_STEEL_TIER, props.rarity(Rarity.EPIC).fireResistant()));
 
-    // 唱片（1.21.1 数据驱动 jukebox_song）
-    public static final DeferredHolder<Item, Item> GUARDIANS_MUSIC_DISC = ITEMS.register("nameless_guardian_theme_music_disc", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant().jukeboxPlayable(ModJukeboxSongs.NAMELESS_GUARDIAN_THEME)));
-    public static final DeferredHolder<Item, Item> THE_ONLY_EDICT_MUSIC_DISC = ITEMS.register("realm_warden_theme_music_disc", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant().jukeboxPlayable(ModJukeboxSongs.REALM_WARDEN_THEME)));
-    public static final DeferredHolder<Item, Item> THE_ARMY_OF_MINOTAUR_MUSIC_DISC = ITEMS.register("the_immortal_theme_music_disc", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant().jukeboxPlayable(ModJukeboxSongs.THE_IMMORTAL_THEME)));
+    // 唱片（数据驱动 jukebox_song）
+    public static final DeferredHolder<Item, Item> GUARDIANS_MUSIC_DISC = registerItem("nameless_guardian_theme_music_disc", props -> new Item(props.stacksTo(1).rarity(Rarity.RARE).fireResistant().jukeboxPlayable(ModJukeboxSongs.NAMELESS_GUARDIAN_THEME)));
+    public static final DeferredHolder<Item, Item> THE_ONLY_EDICT_MUSIC_DISC = registerItem("realm_warden_theme_music_disc", props -> new Item(props.stacksTo(1).rarity(Rarity.RARE).fireResistant().jukeboxPlayable(ModJukeboxSongs.REALM_WARDEN_THEME)));
+    public static final DeferredHolder<Item, Item> THE_ARMY_OF_MINOTAUR_MUSIC_DISC = registerItem("the_immortal_theme_music_disc", props -> new Item(props.stacksTo(1).rarity(Rarity.RARE).fireResistant().jukeboxPlayable(ModJukeboxSongs.THE_IMMORTAL_THEME)));
+
+    private static <T extends Item> DeferredHolder<Item, T> registerItem(String name, Function<Item.Properties, T> factory) {
+        return ITEMS.register(name, id -> factory.apply(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
+    }
 
     public static DeferredHolder<Item, Item> registerEgg(String name, Supplier<? extends EntityType<? extends Mob>> eggObject, int backgroundColor, int highlightColor) {
-        return ITEMS.register(name, () -> new DeferredSpawnEggItem(eggObject, backgroundColor, highlightColor, new Item.Properties()));
+        return ITEMS.register(name, id -> new SpawnEggItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).spawnEgg(eggObject.get())));
     }
 
     public static ItemStack findBlockItemToStack(Supplier<? extends Block> block) {

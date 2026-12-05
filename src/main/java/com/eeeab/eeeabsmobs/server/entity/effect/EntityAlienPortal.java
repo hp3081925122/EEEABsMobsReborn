@@ -15,7 +15,6 @@ public class EntityAlienPortal extends EntityMagicEffects {
 
     public EntityAlienPortal(EntityType<EntityAlienPortal> type, Level level) {
         super(type, level);
-        this.noCulling = true;
     }
 
     //public EntityAlienPortal(Level level, LivingEntity caster) {
@@ -37,7 +36,7 @@ public class EntityAlienPortal extends EntityMagicEffects {
     @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide && this.caster == null) {
+        if (!this.level().isClientSide() && this.caster == null) {
             this.discard();
         }
         this.phaseControlled.updatePrevTimer();

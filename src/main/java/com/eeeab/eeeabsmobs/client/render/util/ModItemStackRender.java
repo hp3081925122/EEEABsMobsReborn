@@ -5,71 +5,225 @@ import com.eeeab.eeeabsmobs.client.model.item.ModelBusterGauntlet;
 import com.eeeab.eeeabsmobs.client.model.item.ModelGuardianBattleaxe;
 import com.eeeab.eeeabsmobs.client.model.item.ModelTheNetherworldKatana;
 import com.eeeab.eeeabsmobs.client.model.util.ModModelLayer;
-import com.eeeab.eeeabsmobs.server.init.ItemInit;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.special.NoDataSpecialModelRenderer;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3fc;
 
-@OnlyIn(Dist.CLIENT)
-public class ModItemStackRender extends BlockEntityWithoutLevelRenderer {
-    private static boolean init;
-    private static ModelBusterGauntlet BUSTER_GAUNTLET;
-    private static ModelGuardianBattleaxe THE_GUARDIAN_BATTLEAXE;
-    private static ModelTheNetherworldKatana THE_NETHERWORLD_KATANA;
-    private static final ResourceLocation BUSTER_GAUNTLET_TEX = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/item/buster_gauntlet.png");
-    private static final ResourceLocation THE_GUARDIAN_BATTLEAXE_TEX = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/nameless_guardian.png");
-    private static final ResourceLocation THE_NETHERWORLD_KATANA_TEX = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_netherworld_katana.png");
+import java.util.function.Consumer;
 
-    public static void initStaticModel() {
-        init = true;
-        THE_NETHERWORLD_KATANA = new ModelTheNetherworldKatana(Minecraft.getInstance().getEntityModels().bakeLayer(ModModelLayer.THE_NETHERWORLD_KATANA));
-        THE_GUARDIAN_BATTLEAXE = new ModelGuardianBattleaxe(Minecraft.getInstance().getEntityModels().bakeLayer(ModModelLayer.THE_GUARDIAN_BATTLEAXE));
-        BUSTER_GAUNTLET = new ModelBusterGauntlet(Minecraft.getInstance().getEntityModels().bakeLayer(ModModelLayer.BUSTER_GAUNTLET));
+/**
+ * 26.1.2 3D 自定义手持物品渲染器（基于 SpecialModelRenderer 管线完整保留冥界太刀、守卫者战斧与爆裂护手动画渲染）
+ */
+public final class ModItemStackRender {
+    public static final Identifier BUSTER_GAUNTLET_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "buster_gauntlet");
+    public static final Identifier GUARDIAN_AXE_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guardian_axe");
+    public static final Identifier NETHERWORLD_KATANA_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "netherworld_katana");
+
+    private static final Identifier BUSTER_GAUNTLET_TEX = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/item/buster_gauntlet.png");
+    private static final Identifier THE_GUARDIAN_BATTLEAXE_TEX = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/nameless_guardian.png");
+    private static final Identifier THE_NETHERWORLD_KATANA_TEX = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_netherworld_katana.png");
+
+    private ModItemStackRender() {
     }
 
-    public ModItemStackRender() {
-        super(null, null);
+    public static void registerSpecialRenderers(RegisterSpecialModelRendererEvent event) {
+        event.register(BUSTER_GAUNTLET_ID, BusterGauntletSpecialRenderer.Unbaked.MAP_CODEC);
+        event.register(GUARDIAN_AXE_ID, GuardianAxeSpecialRenderer.Unbaked.MAP_CODEC);
+        event.register(NETHERWORLD_KATANA_ID, NetherworldKatanaSpecialRenderer.Unbaked.MAP_CODEC);
     }
 
+    /**
+     * 冥界太刀 3D 特殊渲染器
+     */
+    public static final class NetherworldKatanaSpecialRenderer implements NoDataSpecialModelRenderer {
+        private final ModelTheNetherworldKatana model;
 
-    @Override
-    public void renderByItem(ItemStack itemStackIn, ItemDisplayContext transformType, PoseStack matrixStackIn, MultiBufferSource bufferIn, int combinedLightIn, int combinedOverlayIn) {
-        if (!init) {
-            initStaticModel();
+        public NetherworldKatanaSpecialRenderer(ModelTheNetherworldKatana model) {
+            this.model = model;
         }
-        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-        if (itemStackIn.is(ItemInit.THE_NETHERWORLD_KATANA.get())) {
-            matrixStackIn.pushPose();
-            matrixStackIn.translate(0.5F, 0.5F, 0.5F);
-            matrixStackIn.scale(0.5F, -0.5F, -0.5F);
-            VertexConsumer vertexConsumer = ItemRenderer.getArmorFoilBuffer(bufferIn, RenderType.armorCutoutNoCull(THE_NETHERWORLD_KATANA_TEX), itemStackIn.hasFoil());
-            THE_NETHERWORLD_KATANA.renderToBuffer(matrixStackIn, vertexConsumer, combinedLightIn, combinedOverlayIn, -1);
-            matrixStackIn.popPose();
-        } else if (itemStackIn.is(ItemInit.GUARDIAN_AXE.get())) {
-            matrixStackIn.pushPose();
-            matrixStackIn.translate(0.5F, 0.5F, 0.5F);
-            matrixStackIn.scale(0.5F, -0.5F, -0.5F);
-            VertexConsumer vertexConsumer = ItemRenderer.getArmorFoilBuffer(bufferIn, RenderType.armorCutoutNoCull(THE_GUARDIAN_BATTLEAXE_TEX), itemStackIn.hasFoil());
-            THE_GUARDIAN_BATTLEAXE.renderToBuffer(matrixStackIn, vertexConsumer, combinedLightIn, combinedOverlayIn, -1);
-            matrixStackIn.popPose();
-        } else if (itemStackIn.is(ItemInit.BUSTER_GAUNTLET.get())) {
+
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, int overlayCoords, boolean hasFoil, int outlineColor) {
+            poseStack.pushPose();
+            poseStack.translate(0.5F, 0.5F, 0.5F);
+            poseStack.scale(0.5F, -0.5F, -0.5F);
+            collector.submitModelPart(
+                    this.model.root(),
+                    poseStack,
+                    RenderTypes.armorCutoutNoCull(THE_NETHERWORLD_KATANA_TEX),
+                    lightCoords,
+                    overlayCoords,
+                    null,
+                    false,
+                    hasFoil,
+                    -1,
+                    null,
+                    outlineColor
+            );
+            poseStack.popPose();
+        }
+
+        @Override
+        public void getExtents(Consumer<Vector3fc> output) {
+            PoseStack poseStack = new PoseStack();
+            poseStack.translate(0.5F, 0.5F, 0.5F);
+            poseStack.scale(0.5F, -0.5F, -0.5F);
+            this.model.root().getExtentsForGui(poseStack, output);
+        }
+
+        public record Unbaked() implements NoDataSpecialModelRenderer.Unbaked {
+            public static final MapCodec<Unbaked> MAP_CODEC = MapCodec.unit(new Unbaked());
+
+            @Override
+            public MapCodec<Unbaked> type() {
+                return MAP_CODEC;
+            }
+
+            @Override
+            public NetherworldKatanaSpecialRenderer bake(SpecialModelRenderer.BakingContext context) {
+                return new NetherworldKatanaSpecialRenderer(new ModelTheNetherworldKatana(context.entityModelSet().bakeLayer(ModModelLayer.THE_NETHERWORLD_KATANA)));
+            }
+        }
+    }
+
+    /**
+     * 守卫者战斧 3D 特殊渲染器
+     */
+    public static final class GuardianAxeSpecialRenderer implements NoDataSpecialModelRenderer {
+        private final ModelGuardianBattleaxe model;
+
+        public GuardianAxeSpecialRenderer(ModelGuardianBattleaxe model) {
+            this.model = model;
+        }
+
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, int overlayCoords, boolean hasFoil, int outlineColor) {
+            poseStack.pushPose();
+            poseStack.translate(0.5F, 0.5F, 0.5F);
+            poseStack.scale(0.5F, -0.5F, -0.5F);
+            collector.submitModelPart(
+                    this.model.root(),
+                    poseStack,
+                    RenderTypes.armorCutoutNoCull(THE_GUARDIAN_BATTLEAXE_TEX),
+                    lightCoords,
+                    overlayCoords,
+                    null,
+                    false,
+                    hasFoil,
+                    -1,
+                    null,
+                    outlineColor
+            );
+            poseStack.popPose();
+        }
+
+        @Override
+        public void getExtents(Consumer<Vector3fc> output) {
+            PoseStack poseStack = new PoseStack();
+            poseStack.translate(0.5F, 0.5F, 0.5F);
+            poseStack.scale(0.5F, -0.5F, -0.5F);
+            this.model.root().getExtentsForGui(poseStack, output);
+        }
+
+        public record Unbaked() implements NoDataSpecialModelRenderer.Unbaked {
+            public static final MapCodec<Unbaked> MAP_CODEC = MapCodec.unit(new Unbaked());
+
+            @Override
+            public MapCodec<Unbaked> type() {
+                return MAP_CODEC;
+            }
+
+            @Override
+            public GuardianAxeSpecialRenderer bake(SpecialModelRenderer.BakingContext context) {
+                return new GuardianAxeSpecialRenderer(new ModelGuardianBattleaxe(context.entityModelSet().bakeLayer(ModModelLayer.THE_GUARDIAN_BATTLEAXE)));
+            }
+        }
+    }
+
+    /**
+     * 爆裂护手 3D 动态骨骼动画渲染器
+     */
+    public static final class BusterGauntletSpecialRenderer implements SpecialModelRenderer<ItemStack> {
+        private final ModelBusterGauntlet model;
+
+        public BusterGauntletSpecialRenderer(ModelBusterGauntlet model) {
+            this.model = model;
+        }
+
+        @Override
+        public @Nullable ItemStack extractArgument(ItemStack stack) {
+            return stack;
+        }
+
+        @Override
+        public void submit(@Nullable ItemStack itemStack, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, int overlayCoords, boolean hasFoil, int outlineColor) {
+            float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
             float ageInTicks = Minecraft.getInstance().player == null ? 0F : Minecraft.getInstance().player.tickCount + partialTick;
-            matrixStackIn.pushPose();
-            matrixStackIn.translate(0.5F, 1F, 0.5F);
-            matrixStackIn.scale(-1F, -1F, 1F);
-            BUSTER_GAUNTLET.setupAnim(itemStackIn, ageInTicks);
-            VertexConsumer vertexConsumer = ItemRenderer.getArmorFoilBuffer(bufferIn, RenderType.armorCutoutNoCull(BUSTER_GAUNTLET_TEX), itemStackIn.hasFoil());
-            BUSTER_GAUNTLET.renderToBuffer(matrixStackIn, vertexConsumer, combinedLightIn, combinedOverlayIn, -1);
-            matrixStackIn.popPose();
+            RenderType baseType = RenderTypes.armorCutoutNoCull(BUSTER_GAUNTLET_TEX);
+
+            poseStack.pushPose();
+            poseStack.translate(0.5F, 1.0F, 0.5F);
+            poseStack.scale(-1F, -1F, 1F);
+
+            collector.order(0).submitCustomGeometry(poseStack, baseType, (pose, consumer) -> {
+                PoseStack localStack = new PoseStack();
+                localStack.last().pose().set(pose.pose());
+                localStack.last().normal().set(pose.normal());
+                if (itemStack != null) {
+                    this.model.setupAnim(itemStack, ageInTicks);
+                } else {
+                    this.model.resetToDefaultPose();
+                }
+                this.model.renderToBuffer(localStack, consumer, lightCoords, overlayCoords, -1);
+            });
+            if (hasFoil) {
+                collector.order(1).submitCustomGeometry(poseStack, ItemFeatureRenderer.getFoilRenderType(baseType, false), (pose, consumer) -> {
+                    PoseStack localStack = new PoseStack();
+                    localStack.last().pose().set(pose.pose());
+                    localStack.last().normal().set(pose.normal());
+                    if (itemStack != null) {
+                        this.model.setupAnim(itemStack, ageInTicks);
+                    } else {
+                        this.model.resetToDefaultPose();
+                    }
+                    this.model.renderToBuffer(localStack, consumer, lightCoords, overlayCoords, -1);
+                });
+            }
+            poseStack.popPose();
+        }
+
+        @Override
+        public void getExtents(Consumer<Vector3fc> output) {
+            PoseStack poseStack = new PoseStack();
+            poseStack.translate(0.5F, 1.0F, 0.5F);
+            poseStack.scale(-1F, -1F, 1F);
+            this.model.resetToDefaultPose();
+            this.model.root().getExtentsForGui(poseStack, output);
+        }
+
+        public record Unbaked() implements SpecialModelRenderer.Unbaked<ItemStack> {
+            public static final MapCodec<Unbaked> MAP_CODEC = MapCodec.unit(new Unbaked());
+
+            @Override
+            public MapCodec<Unbaked> type() {
+                return MAP_CODEC;
+            }
+
+            @Override
+            public BusterGauntletSpecialRenderer bake(SpecialModelRenderer.BakingContext context) {
+                return new BusterGauntletSpecialRenderer(new ModelBusterGauntlet(context.entityModelSet().bakeLayer(ModModelLayer.BUSTER_GAUNTLET)));
+            }
         }
     }
 }

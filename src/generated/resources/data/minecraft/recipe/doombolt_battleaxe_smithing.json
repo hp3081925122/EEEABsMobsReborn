@@ -1,16 +1,9 @@
 {
   "type": "minecraft:smithing_transform",
-  "addition": {
-    "item": "eeeabsmobs:guardian_cube"
-  },
-  "base": {
-    "item": "minecraft:netherite_axe"
-  },
+  "addition": "eeeabsmobs:guardian_cube",
+  "base": "minecraft:netherite_axe",
   "result": {
-    "count": 1,
     "id": "eeeabsmobs:doombolt_battleaxe"
   },
-  "template": {
-    "item": "eeeabsmobs:relicron_upgrade_smithing_template"
-  }
+  "template": "eeeabsmobs:relicron_upgrade_smithing_template"
 }

@@ -3,21 +3,24 @@ package com.eeeab.eeeabsmobs.server.entity.mob.corpse;
 import com.eeeab.eeeabsmobs.server.entity.EEEABMobLibrary;
 import com.eeeab.eeeabsmobs.server.entity.mob.GlowEntity;
 import com.eeeab.eeeabsmobs.server.entity.mob.SummoningEntity;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.monster.AbstractIllager;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.monster.illager.AbstractIllager;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.monster.ZombifiedPiglin;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,12 +45,12 @@ public abstract class EntityAbsCorpse extends EEEABMobLibrary implements Enemy, 
 
     protected void registerCorpseGoals() {
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, 5, false, false, null));
-        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Zombie.class, 5, false, false, (zombie) -> !(zombie instanceof ZombifiedPiglin)));
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Zombie.class, 5, false, false, (zombie, level) -> !(zombie instanceof ZombifiedPiglin)));
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, AbstractIllager.class, 5, false, false, null));
     }
 
     @Override
-    protected void makePoofParticles() {
+    public void makePoofParticles() {
         for (int i = 0; i < 10; ++i) {
             double d0 = this.random.nextGaussian() * 0.02D;
             double d1 = this.random.nextGaussian() * 0.02D;
@@ -57,8 +60,8 @@ public abstract class EntityAbsCorpse extends EEEABMobLibrary implements Enemy, 
     }
 
     @Override
-    public boolean isAlliedTo(Entity entity) {
-        if (super.isAlliedTo(entity)) {
+    protected boolean considersEntityAsAlly(Entity entity) {
+        if (super.considersEntityAsAlly(entity)) {
             return true;
         } else return entity instanceof LivingEntity && entity == getOwner();
     }
@@ -70,29 +73,29 @@ public abstract class EntityAbsCorpse extends EEEABMobLibrary implements Enemy, 
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
         if (this.owner != null && this.owner.getHealth() > 0F) {
-            compound.putUUID("owner", owner.getUUID());
+            output.store("owner", UUIDUtil.CODEC, owner.getUUID());
         }
-        compound.putBoolean("isSummon", this.isSummon());
+        output.putBoolean("isSummon", this.isSummon());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        this.setOwnerUUID(compound.hasUUID("owner") ? compound.getUUID("owner") : null);
-        this.isSummon = compound.getBoolean("isSummon");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.setOwnerUUID(input.read("owner", UUIDUtil.CODEC).orElse(null));
+        this.isSummon = input.getBooleanOr("isSummon", false);
     }
 
     @Override
-    protected boolean shouldDropLoot() {
-        return super.shouldDropLoot() && !this.isSummon();
+    protected boolean shouldDropLoot(ServerLevel level) {
+        return super.shouldDropLoot(level) && !this.isSummon();
     }
 
     @Nullable
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, EntitySpawnReason spawnType, @Nullable SpawnGroupData groupData) {
         return groupData;
     }
 

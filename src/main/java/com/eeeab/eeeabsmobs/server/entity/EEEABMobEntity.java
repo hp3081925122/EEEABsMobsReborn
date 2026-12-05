@@ -2,7 +2,6 @@ package com.eeeab.eeeabsmobs.server.entity;
 
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.client.sound.BossMusic;
-import com.eeeab.eeeabsmobs.client.sound.BossMusicPlayer;
 import com.eeeab.eeeabsmobs.server.capability.StunCapability;
 import com.eeeab.eeeabsmobs.server.capability.ThreatMemoryCapability;
 import com.eeeab.eeeabsmobs.server.entity.mob.IMob;
@@ -13,8 +12,7 @@ import com.eeeab.eeeabsmobs.server.init.EffectInit;
 import com.eeeab.eeeabsmobs.server.util.ModTagKey;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -24,6 +22,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
@@ -38,9 +37,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -50,8 +49,8 @@ import java.util.function.Consumer;
  * <b>EEEABMobEntity</b><br/>
  */
 public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
-    private static final ResourceLocation HEALTH_MODIFIER_ID = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "config_health_multiplier");
-    private static final ResourceLocation ATTACK_MODIFIER_ID = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "config_attack_multiplier");
+    private static final Identifier HEALTH_MODIFIER_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "config_health_multiplier");
+    private static final Identifier ATTACK_MODIFIER_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "config_attack_multiplier");
     private static final String TAG_CONFIG_APPLIED = "eeeabsmobs_config_applied";
     private static final byte MAKE_POOF_ID = 60;
     private static final byte PLAY_BOSS_MUSIC_ID = 77;
@@ -64,7 +63,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
     public int killDataRecentlyHit;
     public boolean active;
     public boolean dropAfterDeathAnim = true;// 死亡掉落动画
-    public Player killDataAttackingPlayer;
+    public @Nullable EntityReference<Player> killDataAttackingPlayer;
     public LivingEntity blockEntity = null;
     private int destroyBlocksTick;
     public DamageSource lastDamageSource;// 受到的伤害源
@@ -80,7 +79,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
      * 仅在实体首次生效时按配置倍率应用一次生命与攻击力修改，写入 NBT 标记后再次加载不再覆盖
      */
     protected void applyConfigAttributesOnce() {
-        if (this.configAttributesApplied || this.level().isClientSide) {
+        if (this.configAttributesApplied || this.level().isClientSide()) {
             return;
         }
         this.configAttributesApplied = true;
@@ -105,15 +104,28 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putBoolean(TAG_CONFIG_APPLIED, this.configAttributesApplied);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean(TAG_CONFIG_APPLIED, this.configAttributesApplied);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        this.configAttributesApplied = compound.getBoolean(TAG_CONFIG_APPLIED);
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.configAttributesApplied = input.getBooleanOr(TAG_CONFIG_APPLIED, false);
+    }
+
+    @Override
+    public void checkDespawn() {
+        if (this.level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && this.shouldDespawnInPeaceful()) {
+            this.discard();
+            return;
+        }
+        super.checkDespawn();
+    }
+
+    protected boolean shouldDespawnInPeaceful() {
+        return false;
     }
 
     @Override
@@ -131,7 +143,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
             targetAngle = (float) getAngleBetweenEntities(this, target);
             if (!target.isAlive()) setTarget(null);
         }
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (!this.configAttributesApplied) {
                 this.applyConfigAttributesOnce();
             }
@@ -146,8 +158,8 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         bossInfo.setVisible(canLoadBossBar());
         if (tickCount % 4 == 0) bossInfo.update();
         if (this.destroyBlocksTick > 0) {
@@ -161,8 +173,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (this.level().isClientSide) return false;
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         int currentTick = this.tickCount;
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             ModConfigHandler.BossConfig config = this.getBossConfig();
@@ -188,7 +199,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
         if (this.destroyBlocksTick <= 0) {
             this.destroyBlocksTick = 20;
         }
-        boolean flag = super.hurt(source, amount);
+        boolean flag = super.hurtServer(level, source, amount);
         if (flag) this.lastHurtTime = currentTick;
         return flag;
     }
@@ -211,7 +222,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
         int deathDuration = getDeathDuration();
         if (this.deathTime >= deathDuration && this.level() instanceof ServerLevel serverLevel) {
             lastHurtByPlayer = killDataAttackingPlayer;
-            lastHurtByPlayerTime = killDataRecentlyHit;
+            lastHurtByPlayerMemoryTime = killDataRecentlyHit;
             if (dropAfterDeathAnim && killDataCause != null) {
                 this.dropAllDeathLoot(serverLevel, killDataCause);
             }
@@ -231,7 +242,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
     public void die(DamageSource source) {
         if (!this.dead) {
             killDataCause = source;
-            killDataRecentlyHit = this.lastHurtByPlayerTime;
+            killDataRecentlyHit = this.lastHurtByPlayerMemoryTime;
             killDataAttackingPlayer = lastHurtByPlayer;
         }
         super.die(source);
@@ -252,6 +263,10 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
     }
 
     @Override
+    public boolean doHurtTarget(ServerLevel level, Entity entity) {
+        return doHurtTarget(entity, 1.0F, 1.0F);
+    }
+
     public boolean doHurtTarget(Entity entity) {
         return doHurtTarget(entity, 1.0F, 1.0F);
     }
@@ -264,7 +279,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
         return doHurtTarget(this.damageSources().mobAttack(this), entity, damageMultiplier, knockBackMultiplier, canDisableShield ? 100 : 0);
     }
 
-    // 基于原版 Mob.doHurtTarget 适配 1.21.1 附魔与击退体系
+    // 基于原版 Mob.doHurtTarget 适配 26.1.2 附魔与击退体系
     public boolean doHurtTarget(DamageSource damageSource, Entity entity, float damageMultiplier, float knockBackMultiplier, int disableShieldTime) {
         float f = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * damageMultiplier;
         if (this.level() instanceof ServerLevel serverLevel) {
@@ -274,7 +289,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
             f += getDamageAmountByTargetHealthPct(livingEntity);
         }
 
-        boolean flag = entity.hurt(damageSource, f);
+        boolean flag = entity.hurtOrSimulate(damageSource, f);
         if (flag) {
             float f1 = this.getKnockback(entity, damageSource) * knockBackMultiplier;
             if (f1 > 0.0F && entity instanceof LivingEntity livingEntity) {
@@ -291,7 +306,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
             }
             this.setLastHurtMob(entity);
         } else if (disableShieldTime > 0 && entity instanceof Player player && player.isBlocking()) {
-            player.getCooldowns().addCooldown(player.getUseItem().getItem(), disableShieldTime);
+            player.getCooldowns().addCooldown(player.getUseItem(), disableShieldTime);
             player.stopUsingItem();
             player.level().broadcastEntityEvent(player, (byte) 30);
         }
@@ -306,7 +321,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
                     .orElse(0);
             float f = 0.25F + (float) efficiency * 0.05F;
             if (this.random.nextFloat() < f) {
-                player.getCooldowns().addCooldown(Items.SHIELD, 100);
+                player.getCooldowns().addCooldown(playerItemStack, 100);
                 this.level().broadcastEntityEvent(player, (byte) 30);
             }
         }
@@ -315,9 +330,9 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
     @Override
     public void handleEntityEvent(byte id) {
         if (id == PLAY_BOSS_MUSIC_ID) {
-            BossMusicPlayer.requestBossMusic(this);
+            EEEABMobs.PROXY.playBossMusic(this);
         } else if (id == STOP_BOSS_MUSIC_ID) {
-            BossMusicPlayer.stopBossMusic(this);
+            EEEABMobs.PROXY.stopBossMusic(this);
         } else if (id == MAKE_POOF_ID) {
             makePoofParticles();
         } else {
@@ -325,7 +340,8 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
         }
     }
 
-    protected void makePoofParticles() {
+    @Override
+    public void makePoofParticles() {
         for (int i = 0; i < 20; ++i) {
             double d0 = this.random.nextGaussian() * 0.02D;
             double d1 = this.random.nextGaussian() * 0.02D;
@@ -410,7 +426,7 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
     }
 
     public void rangeAttack(double rangeX, double height, double rangeZ, double radius, float leftArc, float rightArc, @Nullable Consumer<LivingEntity> hitMethodProvider) {
-        if (this.level().isClientSide) return;
+        if (this.level().isClientSide()) return;
         float attackArc = leftArc + rightArc;
         for (LivingEntity hitEntity : getNearByEntities(LivingEntity.class, rangeX, height, rangeZ, radius)) {
             float entityRelativeAngle = ModEntityUtils.getTargetRelativeAngle(this, hitEntity.position());
@@ -550,7 +566,6 @@ public abstract class EEEABMobEntity extends PathfinderMob implements IMob {
         return false;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public BossMusic getBossMusic() {
         return null;
     }

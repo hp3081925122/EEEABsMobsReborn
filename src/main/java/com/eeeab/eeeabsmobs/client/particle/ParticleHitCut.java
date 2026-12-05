@@ -1,18 +1,19 @@
 package com.eeeab.eeeabsmobs.client.particle;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.*;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.util.RandomSource;
 
-@OnlyIn(Dist.CLIENT)
-public class ParticleHitCut extends TextureSheetParticle {
+public class ParticleHitCut extends SingleQuadParticle {
     private final SpriteSet sprites;
 
     ParticleHitCut(ClientLevel pLevel, double pX, double pY, double pZ, double pQuadSizeMultiplier, SpriteSet pSprites) {
-        super(pLevel, pX, pY, pZ, 0.0D, 0.0D, 0.0D);
+        super(pLevel, pX, pY, pZ, 0.0D, 0.0D, 0.0D, pSprites.first());
         this.sprites = pSprites;
         this.lifetime = 5;
         float f = this.random.nextFloat() * 0.3F + 0.7F;
@@ -26,7 +27,7 @@ public class ParticleHitCut extends TextureSheetParticle {
     }
 
     @Override
-    public int getLightColor(float pPartialTick) {
+    protected int getLightCoords(float pPartialTick) {
         return 15728880;
     }
 
@@ -43,11 +44,10 @@ public class ParticleHitCut extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_LIT;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static class Factory implements ParticleProvider<SimpleParticleType> {
         private final SpriteSet sprites;
 
@@ -55,7 +55,8 @@ public class ParticleHitCut extends TextureSheetParticle {
             this.sprites = sprites;
         }
 
-        public Particle createParticle(SimpleParticleType pType, ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed) {
+        @Override
+        public Particle createParticle(SimpleParticleType pType, ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed, RandomSource random) {
             return new ParticleHitCut(pLevel, pX, pY, pZ, pXSpeed, this.sprites);
         }
     }

@@ -3,39 +3,40 @@ package com.eeeab.eeeabsmobs.client.particle.lib;
 import com.eeeab.eeeabsmobs.client.particle.lib.component.ParticleComponent;
 import com.eeeab.eeeabsmobs.client.particle.lib.data.AdvancedBlockParticleData;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import javax.annotation.Nullable;
 
-@OnlyIn(Dist.CLIENT)
 public class AdvancedBlockParticle extends AdvancedParticleBase {
     private final BlockPos pos;
     private final float uo, vo;
+    private final SingleQuadParticle.Layer layer;
 
     public AdvancedBlockParticle(ClientLevel world, double x, double y, double z, double motionX, double motionY, double motionZ,
                                  double scale, double r, double g, double b, double a,
                                  double airDiffusionSpeed, double duration, boolean emissive, boolean canCollide,
                                  ParticleComponent[] components, BlockState state, BlockPos blockPos) {
-        super(world, x, y, z, motionX, motionY, motionZ, new ParticleRotation.FaceCamera((float) 0), scale,
+        super(world, x, y, z, motionX, motionY, motionZ, new ParticleRotation.FaceCamera(0), scale,
                 r, g, b, a, airDiffusionSpeed, duration, emissive, canCollide,
-                components, null);
-        this.setSprite(Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state));
+                components, null, getBlockParticleSprite(world, state, blockPos));
         this.pos = blockPos != null ? blockPos : BlockPos.containing(x, y, z);
         this.rCol = 0.6F;
         this.gCol = 0.6F;
         this.bCol = 0.6F;
-        if (net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions.of(state).areBreakingParticlesTinted(state, world, pos)) {
-            int tint = Minecraft.getInstance().getBlockColors().getColor(state, world, pos, 0);
+        BlockTintSource tintSource = Minecraft.getInstance().getBlockColors().getTintSource(state, 0);
+        if (tintSource != null) {
+            int tint = tintSource.colorAsTerrainParticle(state, world, this.pos);
             this.rCol *= (float) (tint >> 16 & 255) / 255.0F;
             this.gCol *= (float) (tint >> 8 & 255) / 255.0F;
             this.bCol *= (float) (tint & 255) / 255.0F;
@@ -46,6 +47,15 @@ public class AdvancedBlockParticle extends AdvancedParticleBase {
         this.gravity = 1F;
         this.uo = this.random.nextFloat() * 3.0F;
         this.vo = this.random.nextFloat() * 3.0F;
+        this.layer = SingleQuadParticle.Layer.bySprite(this.sprite);
+    }
+
+    private static TextureAtlasSprite getBlockParticleSprite(ClientLevel world, BlockState state, @Nullable BlockPos pos) {
+        var modelSet = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
+        if (pos != null) {
+            return modelSet.getParticleMaterial(state, world, pos).sprite();
+        }
+        return modelSet.getParticleMaterial(state).sprite();
     }
 
     @Override
@@ -69,13 +79,13 @@ public class AdvancedBlockParticle extends AdvancedParticleBase {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.TERRAIN_SHEET;
+    protected SingleQuadParticle.Layer getLayer() {
+        return this.layer;
     }
 
     @Override
-    public int getLightColor(float partialTick) {
-        int light = this.level.hasChunkAt(this.pos) ? LevelRenderer.getLightColor(this.level, this.pos) : 0;
+    protected int getLightCoords(float partialTick) {
+        int light = this.level.hasChunkAt(this.pos) ? LevelRenderer.getLightCoords(this.level, this.pos) : 0;
         if (this.emissive) {
             int skyLight = (light >> 16) & 0xFF;
             return 240 | (skyLight << 16);
@@ -83,13 +93,12 @@ public class AdvancedBlockParticle extends AdvancedParticleBase {
         return light;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static final class Factory implements ParticleProvider<AdvancedBlockParticleData> {
         public Factory(SpriteSet sprite) {
         }
 
         @Override
-        public Particle createParticle(AdvancedBlockParticleData data, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(AdvancedBlockParticleData data, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             return new AdvancedBlockParticle(
                     level, x, y, z, xSpeed, ySpeed, zSpeed, data.getScale(),
                     data.getRed(), data.getGreen(), data.getBlue(), data.getAlpha(),

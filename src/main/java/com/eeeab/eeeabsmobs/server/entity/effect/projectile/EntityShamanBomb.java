@@ -10,7 +10,6 @@ import com.eeeab.eeeabsmobs.server.init.EffectInit;
 import com.eeeab.eeeabsmobs.server.init.EntityInit;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -23,9 +22,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -57,7 +58,7 @@ public class EntityShamanBomb extends AbstractHurtingProjectile implements IEnti
             else this.scaleControlled.increaseTimer();
         }
         if (this.tickCount >= (!this.isDangerous() ? NO_DANGEROUS_TIMER : DANGEROUS_TIMER)) {
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 this.level().explode(this, this.getX(), this.getY(), this.getZ(), 0.0F, false, Level.ExplosionInteraction.NONE);
                 this.discard();
             }
@@ -67,7 +68,7 @@ public class EntityShamanBomb extends AbstractHurtingProjectile implements IEnti
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             Entity resultEntity = result.getEntity();//被击中的实体
             Entity ownerEntity = this.getOwner();//(发射|反弹)弹射物的实体
             boolean flag;
@@ -76,12 +77,12 @@ public class EntityShamanBomb extends AbstractHurtingProjectile implements IEnti
                 if (isDangerous()) finalDamage *= 1.2F;
                 if (owner instanceof IMob mob) finalDamage += mob.getDamageAmountByTargetHealthPct(target);
                 DamageSource projectileSource = ownerEntity.damageSources().mobProjectile(this, owner);
-                flag = resultEntity.hurt(projectileSource, finalDamage);
+                flag = resultEntity.hurtOrSimulate(projectileSource, finalDamage);
                 if (flag && resultEntity.isAlive() && this.level() instanceof ServerLevel serverLevel) {
                     EnchantmentHelper.doPostAttackEffects(serverLevel, resultEntity, projectileSource);
                 }
             } else {
-                flag = resultEntity.hurt(this.damageSources().magic(), getDamage());
+                flag = resultEntity.hurtOrSimulate(this.damageSources().magic(), getDamage());
             }
 
             if (flag && resultEntity instanceof LivingEntity livingEntity) {
@@ -94,7 +95,7 @@ public class EntityShamanBomb extends AbstractHurtingProjectile implements IEnti
                 }
 
                 if (!isDangerous()) {
-                    livingEntity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * duration, amplifier));
+                    livingEntity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20 * duration, amplifier));
                 } else {
                     livingEntity.addEffect(new MobEffectInstance(EffectInit.ERODE_EFFECT, 20 * duration, amplifier));
                 }
@@ -106,14 +107,14 @@ public class EntityShamanBomb extends AbstractHurtingProjectile implements IEnti
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        return this.reboundFlag = !this.level().isClientSide && super.hurt(source, damage) && source.getEntity() != this.getOwner();
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return this.reboundFlag = super.hurtServer(level, source, damage) && source.getEntity() != this.getOwner();
     }
 
     @Override
     protected void onHitBlock(BlockHitResult hitResult) {
         super.onHitBlock(hitResult);
-        if (!this.level().isClientSide)
+        if (!this.level().isClientSide())
             this.level().explode(this, this.getX(), this.getY(), this.getZ(), 0.0F, false, Level.ExplosionInteraction.NONE);
         this.discard();
     }
@@ -172,17 +173,17 @@ public class EntityShamanBomb extends AbstractHurtingProjectile implements IEnti
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
-        super.readAdditionalSaveData(compoundTag);
-        setIsPlayer(compoundTag.getBoolean("isPlayer"));
-        this.tickCount = compoundTag.getInt("tickTimer");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        setIsPlayer(input.getBooleanOr("isPlayer", false));
+        this.tickCount = input.getIntOr("tickTimer", 0);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compoundTag) {
-        super.addAdditionalSaveData(compoundTag);
-        compoundTag.putBoolean("isPlayer", entityData.get(IS_PLAYER));
-        compoundTag.putInt("tickTimer", this.tickCount);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("isPlayer", entityData.get(IS_PLAYER));
+        output.putInt("tickTimer", this.tickCount);
     }
 
     public boolean isDangerous() {

@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -20,11 +20,11 @@ public class BlockSteppingSkeletonTrap extends BlockStepOnTrap {
     @Override
     protected void active(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (!state.getValue(OPEN) && checkStepOnEntity(entity)) {
-            EntityMagicGolem golem = EntityInit.MAGIC_GOLEM.get().create(level);
+            EntityMagicGolem golem = EntityInit.MAGIC_GOLEM.get().create(level, EntitySpawnReason.TRIGGERED);
             if (level instanceof ServerLevel server && golem != null) {
-                golem.finalizeSpawn(server, level.getCurrentDifficultyAt(BlockPos.containing(pos.getX(), pos.getY(), pos.getZ())), MobSpawnType.TRIGGERED, null);
-                golem.setDangerous(level.random.nextBoolean());
-                golem.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0.0F, 0.0F);
+                golem.finalizeSpawn(server, server.getCurrentDifficultyAt(BlockPos.containing(pos.getX(), pos.getY(), pos.getZ())), EntitySpawnReason.TRIGGERED, null);
+                golem.setDangerous(level.getRandom().nextBoolean());
+                golem.snapTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0.0F, 0.0F);
                 server.addFreshEntity(golem);
                 golem.afterSpawn();
             }

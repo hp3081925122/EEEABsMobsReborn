@@ -3,8 +3,6 @@ package com.eeeab.animate.client.animation;
 import com.eeeab.animate.client.model.ModHierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 import java.util.List;
@@ -12,9 +10,8 @@ import java.util.Map;
 import java.util.Optional;
 
 //参考自: 1.20.1 KeyframeAnimations
-@OnlyIn(Dist.CLIENT)
 public class KeyframeAnimations {
-    public static void animate(ModHierarchicalModel<?> model, AnimationDefinition animationDefinition, long accumulatedTime, float scale, Vector3f animationVecCache) {
+    public static void animate(ModHierarchicalModel<?, ?> model, AnimationDefinition animationDefinition, long accumulatedTime, float scale, Vector3f animationVecCache) {
         float f = getElapsedSeconds(animationDefinition, accumulatedTime);
         for (Map.Entry<String, List<AnimationChannel>> entry : animationDefinition.boneAnimations().entrySet()) {
             Optional<ModelPart> optional = model.getAnyDescendantWithName(entry.getKey());

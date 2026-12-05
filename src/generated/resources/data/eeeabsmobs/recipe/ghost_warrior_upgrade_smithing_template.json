@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "#": {
-      "item": "eeeabsmobs:immortal_ingot"
-    },
-    "N": {
-      "item": "minecraft:netherite_upgrade_smithing_template"
-    },
-    "X": {
-      "item": "minecraft:diamond"
-    }
+    "#": "eeeabsmobs:immortal_ingot",
+    "N": "minecraft:netherite_upgrade_smithing_template",
+    "X": "minecraft:diamond"
   },
   "pattern": [
     "X#X",
@@ -18,7 +12,6 @@
     "X#X"
   ],
   "result": {
-    "count": 1,
     "id": "eeeabsmobs:ghost_warrior_upgrade_smithing_template"
   }
 }

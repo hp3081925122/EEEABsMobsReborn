@@ -6,11 +6,8 @@ import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 //复制自: https://github.com/BobMowzie/MowziesMobs-Public/blob/main/src/main/java/com/bobmowzie/mowziesmobs/client/sound/BossMusicSound.java
-@OnlyIn(Dist.CLIENT)
 public class BossMusicSound extends AbstractTickableSoundInstance {
     private EEEABMobEntity boss;
     private BossMusic music;

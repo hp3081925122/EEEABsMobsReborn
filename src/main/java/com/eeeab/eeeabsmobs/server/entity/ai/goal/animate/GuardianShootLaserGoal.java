@@ -27,7 +27,7 @@ public class GuardianShootLaserGoal extends AnimationSimpleAI<EntityNamelessGuar
         LivingEntity entityTarget = this.entity.getTarget();
         this.entity.setDeltaMovement(0, this.entity.onGround() ? 0 : this.entity.getDeltaMovement().y, 0);
         int tick = this.entity.getAnimationTick();
-        if (tick == 4 && !this.entity.level().isClientSide) {
+        if (tick == 4 && !this.entity.level().isClientSide()) {
             double px = this.entity.getX();
             double py = this.entity.getY() + 1.4;
             double pz = this.entity.getZ();

@@ -1,6 +1,6 @@
 package com.eeeab.eeeabsmobs.client.model.entity;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModLivingModel;
 import com.eeeab.animate.server.animation.AnimatedEntity;
 import com.eeeab.animate.server.animation.Animation;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationRelicAnnihilator;
@@ -10,12 +10,8 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelRelicAnnihilator extends ModHierarchicalModel<EntityRelicAnnihilator> {
-    private final ModelPart root;
+public class ModelRelicAnnihilator extends ModLivingModel<EntityRelicAnnihilator> {
     private final ModelPart head;
     private final ModelPart upper;
     private final ModelPart leftArm;
@@ -31,7 +27,7 @@ public class ModelRelicAnnihilator extends ModHierarchicalModel<EntityRelicAnnih
     private final ModelPart rightExhaust;
 
     public ModelRelicAnnihilator(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
         this.upper = this.root.getChild("upper");
         this.head = this.upper.getChild("head");
         this.leftArm = this.upper.getChild("leftArm");
@@ -112,11 +108,6 @@ public class ModelRelicAnnihilator extends ModHierarchicalModel<EntityRelicAnnih
         PartDefinition rightWheelJoint = rightLegUnder.addOrReplaceChild("rightWheelJoint", CubeListBuilder.create().texOffs(28, 49).mirror().addBox(-2.5F, -1.0F, -1.5F, 2.0F, 10.0F, 3.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(-2.0F, 6.5F, 2.0F));
         rightWheelJoint.addOrReplaceChild("rightWheel", CubeListBuilder.create().texOffs(24, 62).mirror().addBox(-0.5F, -4.5F, -4.5F, 5.0F, 9.0F, 9.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(0.0F, 8.5F, 0.0F));
         return LayerDefinition.create(meshdefinition, 128, 128);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override

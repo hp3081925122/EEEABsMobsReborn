@@ -5,8 +5,8 @@ import com.eeeab.eeeabsmobs.server.util.ModTagKey;
 import net.minecraft.core.particles.ParticleOptions;
 
 public class ItemBloodyAltarEye extends ItemFindStructureEye {
-    public ItemBloodyAltarEye() {
-        super(new Properties().stacksTo(16).fireResistant(), ModTagKey.EYE_OF_BLOODY_ALTAR);
+    public ItemBloodyAltarEye(Properties properties) {
+        super(properties.stacksTo(16).fireResistant(), ModTagKey.EYE_OF_BLOODY_ALTAR);
     }
 
     @Override

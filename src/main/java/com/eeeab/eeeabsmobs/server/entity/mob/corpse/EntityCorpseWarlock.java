@@ -25,8 +25,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -52,15 +50,15 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.RangedAttackMob;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -97,7 +95,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
     private static final int MAX_HURT_COUNT = 3;
     private static final int[] SPAWN_COUNT = new int[]{2, 4, 6};
     private static final UniformInt NEXT_HEAL_TIME = TimeUtil.rangeOfSeconds(15, 25);
-    private final TargetingConditions IGNORE_ALLIES = TargetingConditions.forCombat().selector(e -> {
+    private final TargetingConditions IGNORE_ALLIES = TargetingConditions.forCombat().selector((e, level) -> {
         if (e instanceof EntityAbsCorpse corpse) {
             return this.isAlliedTo(corpse);
         }
@@ -110,14 +108,13 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
     private int hurtCount;
     private int nextHealTick;
     private List<EntityCorpse> entities = new ArrayList<>();
-    @OnlyIn(Dist.CLIENT)
     public Vec3[] myPos;
     public final ControlledAnimation glowControlled = new ControlledAnimation(10);
 
     public EntityCorpseWarlock(EntityType<? extends EntityAbsCorpse> type, Level level) {
         super(type, level);
         this.active = true;
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             myPos = new Vec3[]{new Vec3(0, 0, 0), new Vec3(0, 0, 0)};
         }
     }
@@ -172,7 +169,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
 
     @Override
     protected void onAnimationFinish(Animation animation) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (animation == TELEPORT_ANIMATION) {
                 this.addEffect(new MobEffectInstance(MobEffects.GLOWING, 50, 0, false, false));
             }
@@ -233,7 +230,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
         super.tick();
         this.glowControlled.updatePrevTimer();
         AnimationHandler.INSTANCE.updateAnimations(this);
-        if (!this.level().isClientSide && !this.isNoAi() && !this.isStunned()) {
+        if (this.level() instanceof ServerLevel serverLevel && !this.isNoAi() && !this.isStunned()) {
             if (this.isNoAnimation() && this.getTarget() == null && this.tickCount % 2 == 0 && this.random.nextInt(400) == 0) {
                 this.playAnimation(BABBLE_ANIMATION);
             }
@@ -241,12 +238,12 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
                 this.nextDPTick = 1200;
                 this.playAnimation(RESET_POS_ANIMATION);
             }
-            if (this.isNoAnimation() && this.hurtCount >= MAX_HURT_COUNT && this.getTarget() != null && this.tickCount % 2 == 0 && (!this.level().getNearbyEntities(LivingEntity.class, IGNORE_ALLIES, this, this.getBoundingBox().inflate(2)).isEmpty() || targetDistance <= 4.0F && ModEntityUtils.checkTargetComingCloser(this, this.getTarget()) || this.targetDistance < 3.5F)) {
+            if (this.isNoAnimation() && this.hurtCount >= MAX_HURT_COUNT && this.getTarget() != null && this.tickCount % 2 == 0 && (!serverLevel.getNearbyEntities(LivingEntity.class, IGNORE_ALLIES, this, this.getBoundingBox().inflate(2)).isEmpty() || targetDistance <= 4.0F && ModEntityUtils.checkTargetComingCloser(this, this.getTarget()) || this.targetDistance < 3.5F)) {
                 this.hurtCount = 0;
                 this.playAnimation(ATTACK_ANIMATION);
             }
             if (this.isNoAnimation() && this.tickCount % 40 == 0 && (this.getTarget() != null || this.getHealthPercentage() != 1) && this.nextHealTick <= 0) {
-                this.entities = this.level().getNearbyEntities(EntityCorpse.class, TargetingConditions.forNonCombat().selector(e -> this.getTarget() == null || (e instanceof EntityCorpse c && (!c.hasEffect(EffectInit.FRENZY_EFFECT) || this.getHealthPercentage() < 0.5F) && !c.valuable)), this, this.getBoundingBox().inflate(32, 16, 32))
+                this.entities = serverLevel.getNearbyEntities(EntityCorpse.class, TargetingConditions.forNonCombat().selector((e, lvl) -> this.getTarget() == null || (e instanceof EntityCorpse c && (!c.hasEffect(EffectInit.FRENZY_EFFECT) || this.getHealthPercentage() < 0.5F) && !c.valuable)), this, this.getBoundingBox().inflate(32, 16, 32))
                         .stream()
                         .filter(e -> this == e.getOwner() || e instanceof EntityCorpseToPlayer)
                         .limit(10)
@@ -260,7 +257,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
         Animation animation = this.getAnimation();
         if (animation == VAMPIRE_ANIMATION) {
             int tick = this.getAnimationTick();
-            if (!this.level().isClientSide) {
+            if (this.level() instanceof ServerLevel serverLevel) {
                 for (EntityCorpse corps : this.entities) {
                     if (corps == null || !corps.isActive()) continue;
                     Vec3 diff = corps.position().subtract(this.position().add(0F, 5F, 0F));
@@ -275,7 +272,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
                 LivingEntity target = this.getTarget();
                 if (tick == 50) {
                     boolean isNotEmpty = this.entities.stream().anyMatch(LivingEntity::isAlive);
-                    this.entities.forEach(LivingEntity::kill);
+                    this.entities.forEach(c -> c.kill(serverLevel));
                     this.setIsHeal(isNotEmpty && ((target != null && this.getHealthPercentage() < 0.5F) || (target == null && this.getHealthPercentage() != 1)));
                     if (!isNotEmpty) this.level().broadcastEntityEvent(this, (byte) 13);
                     this.performRangedAttack(target, !isNotEmpty ? 5F : this.entities.size());
@@ -327,7 +324,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
             this.doCrimsonEyeEffect(2.5F);
         } else if (animation == ATTACK_ANIMATION) {
             this.setDeltaMovement(0, this.getDeltaMovement().y, 0);
-            if (this.level().isClientSide && this.getAnimationTick() == 5) {
+            if (this.level().isClientSide() && this.getAnimationTick() == 5) {
                 ModParticleUtils.annularParticleOutburst(this.level(), 30, ParticleTypes.SMOKE, this.getX(), this.getY(), this.getZ(), 0.2, 0);
             }
         } else if (animation == ROBUST_ANIMATION) {
@@ -350,7 +347,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
 
 
     private void doCrimsonEyeEffect(float offset) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             int tick = this.getAnimationTick();
             if (tick % 20 == 0) {
                 this.myPos[0] = this.getPosOffset(false, offset, 0F, getBbHeight() * 1.5F);
@@ -372,7 +369,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
 
     private void doTeleportEffect() {
         this.setDeltaMovement(0, 0, 0);
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             this.myPos[0] = this.position().add(0, this.getBbHeight() * 0.6, 0);
             AnimData.KeyTrack keyTrack1 = AnimData.KeyTrack.oscillate(0, 2, 24);
             AnimData.KeyTrack keyTrack2 = new AnimData.KeyTrack(new float[]{0, 40, 40, 0}, new float[]{0, 0.2f, 0.8f, 1});
@@ -390,7 +387,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (this.nextDPTick > 0) this.nextDPTick--;
             if (this.nextHealTick > 0) this.nextHealTick--;
         }
@@ -398,11 +395,9 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         Entity entity = source.getEntity();
-        if (this.level().isClientSide) {
-            return false;
-        } else if (this.isInvulnerableTo(source)) {
+        if (this.isInvulnerableTo(level, source)) {
             return false;
         }
         Animation animation = this.getAnimation();
@@ -415,7 +410,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
             if (checkAttackDistance(source, 576D, entity)) return false;
             if (animation == BABBLE_ANIMATION) this.playAnimation(TELEPORT_ANIMATION);
         }
-        boolean flag = super.hurt(source, damage);
+        boolean flag = super.hurtServer(level, source, damage);
         if (flag && entity != null && this.random.nextFloat() < 0.6F) this.hurtCount++;
         return flag;
     }
@@ -442,7 +437,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
     }
 
     @Override
-    protected void makePoofParticles() {
+    public void makePoofParticles() {
         for (int j = 0; j < 64; ++j) {
             double d0 = (double) j / 63.0D;
             float f = (this.random.nextFloat() - 0.5F) * 0.2F;
@@ -457,7 +452,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
     }
 
     @Override
-    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
+    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, EntitySpawnReason spawnType, @Nullable SpawnGroupData groupData) {
         //this.setRestPos(this.blockPosition());
         return super.finalizeSpawn(level, instance, spawnType, groupData);
     }
@@ -478,7 +473,8 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
             d1 = restPos.getY();
             d2 = restPos.getZ() + 0.5F;
         }
-        EntityTeleportEvent event = EventHooks.onEntityTeleportCommand(this, d0, d1, d2);
+        if (!(this.level() instanceof ServerLevel serverLevel)) return false;
+        EntityTeleportEvent event = EventHooks.onEntityTeleportCommand(this, serverLevel, d0, d1, d2);
         if (event.isCanceled()) return false;
         boolean flag = this.randomTeleport(event.getTargetX(), event.getTargetY(), event.getTargetZ(), false);
         if (flag) {
@@ -493,10 +489,10 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
 
     public void tryTeleportToRestPosition() {
         Optional<BlockPos> restPos = this.getRestPos();
-        if (restPos.isPresent()) {
+        if (restPos.isPresent() && this.level() instanceof ServerLevel serverLevel) {
             BlockPos pos = restPos.get();
             if (this.getTarget() != null) return;
-            EntityTeleportEvent event = EventHooks.onEntityTeleportCommand(this, pos.getX(), pos.getY(), pos.getZ());
+            EntityTeleportEvent event = EventHooks.onEntityTeleportCommand(this, serverLevel, pos.getX(), pos.getY(), pos.getZ());
             if (event.isCanceled()) return;
             boolean flag = this.randomTeleport(pos.getX() + 0.5F, pos.getY(), pos.getZ() + 0.5F, false);
             if (flag) {
@@ -513,14 +509,14 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
     }
 
     public void summonCorpse(Vec3 vec3) {
-        EntityType<? extends EntityCorpse> entityType = this.random.nextBoolean() ? EntityInit.CORPSE.get() : EntityInit.CORPSE_VILLAGER.get();
-        EntityCorpse entity = entityType.create(this.level());
-        if (entity != null && vec3 != null) {
-            if (!this.level().isClientSide) {
-                entity.finalizeSpawn((ServerLevel) this.level(), this.level().getCurrentDifficultyAt(BlockPos.containing(vec3.x, vec3.y, vec3.z)), MobSpawnType.MOB_SUMMONED, null);
+        if (this.level() instanceof ServerLevel serverLevel && vec3 != null) {
+            EntityType<? extends EntityCorpse> entityType = this.random.nextBoolean() ? EntityInit.CORPSE.get() : EntityInit.CORPSE_VILLAGER.get();
+            EntityCorpse entity = entityType.create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
+            if (entity != null) {
+                entity.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(BlockPos.containing(vec3.x, vec3.y, vec3.z)), EntitySpawnReason.MOB_SUMMONED, null);
                 entity.setOwner(this);
-                entity.moveTo(vec3);
-                this.level().addFreshEntity(entity);
+                entity.snapTo(vec3);
+                serverLevel.addFreshEntity(entity);
                 entity.afterSpawn();
             }
         }
@@ -587,7 +583,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
 
     @Override
     public void setTarget(@Nullable LivingEntity target) {
-        if (!this.level().isClientSide && target == null && this.isStunned()) {
+        if (!this.level().isClientSide() && target == null && this.isStunned()) {
             this.resetHealTick();
         }
         super.setTarget(target);
@@ -608,8 +604,8 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean pRecentlyHit) {
         super.dropCustomDeathLoot(level, source, pRecentlyHit);
         if (source.getEntity() != null || this.getTarget() != null) {
-            ItemEntity itementity = this.spawnAtLocation(ItemInit.HEART_OF_PAGAN.get());
-            ItemEntity itementity2 = this.spawnAtLocation(ItemInit.SOUL_SUMMON_NECKLACE.get());
+            ItemEntity itementity = this.spawnAtLocation(level, ItemInit.HEART_OF_PAGAN.get());
+            ItemEntity itementity2 = this.spawnAtLocation(level, ItemInit.SOUL_SUMMON_NECKLACE.get());
             if (itementity != null && itementity2 != null) {
                 itementity.setExtendedLifetime();
                 itementity.setGlowingTag(true);
@@ -639,17 +635,15 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        this.getRestPos().ifPresent(pos -> compound.put("spawnPos", NbtUtils.writeBlockPos(pos)));
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        this.getRestPos().ifPresent(pos -> output.store("spawnPos", BlockPos.CODEC, pos));
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        if (compound.contains("spawnPos")) {
-            NbtUtils.readBlockPos(compound, "spawnPos").ifPresent(this::setRestPos);
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        input.read("spawnPos", BlockPos.CODEC).ifPresent(this::setRestPos);
     }
 
     @Override
@@ -806,8 +800,8 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
             if (!super.canUse()) {
                 return false;
             }
-            if (this.spellCaster.tickCount % 5 != 0) return false;
-            this.list = this.spellCaster.level().getNearbyEntities(EntityCorpse.class, this.reinforceConditions, this.spellCaster, this.spellCaster.getBoundingBox().inflate(32, 16, 32));
+            if (this.spellCaster.tickCount % 5 != 0 || !(this.spellCaster.level() instanceof ServerLevel serverLevel)) return false;
+            this.list = serverLevel.getNearbyEntities(EntityCorpse.class, this.reinforceConditions, this.spellCaster, this.spellCaster.getBoundingBox().inflate(32, 16, 32));
             return !this.list.isEmpty();
         }
 
@@ -936,7 +930,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
 
         @Override
         protected void inSpellCasting() {
-            if (!this.spellCaster.level().isClientSide) {
+            if (!this.spellCaster.level().isClientSide()) {
                 double radians = 0, targetWidth = 0;
                 if (this.target != null) {
                     radians = Math.toRadians(this.target.yBodyRot + 180);
@@ -1018,7 +1012,7 @@ public class EntityCorpseWarlock extends EntityAbsCorpse implements RangedAttack
         }
 
         private void spawnRay(double x, double z, double minY, double maxY) {
-            if (!this.spellCaster.level().isClientSide) {
+            if (!this.spellCaster.level().isClientSide()) {
                 Vec3 sPos = ModEntityUtils.checkSummonEntityPoint(this.spellCaster, x, z, minY, maxY);
                 EntityCrimsonRay.PreAttack ray = new EntityCrimsonRay.PreAttack(this.spellCaster.level(), sPos, this.spellCaster, 16 + this.spellCaster.getRandom().nextInt(5));
                 ray.setPos(sPos);

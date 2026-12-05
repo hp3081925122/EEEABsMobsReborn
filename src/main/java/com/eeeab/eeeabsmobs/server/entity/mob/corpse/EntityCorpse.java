@@ -27,19 +27,20 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerData;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
@@ -119,7 +120,7 @@ public class EntityCorpse extends EntityAbsCorpse {
     @Override
     public void baseTick() {
         super.baseTick();
-        if (level().isClientSide && getAnimation() == SPAWN_ANIMATION) {
+        if (level().isClientSide() && getAnimation() == SPAWN_ANIMATION) {
             setSpawnParticle(4);
         }
     }
@@ -128,10 +129,10 @@ public class EntityCorpse extends EntityAbsCorpse {
     public void tick() {
         super.tick();
         AnimationHandler.INSTANCE.updateAnimations(this);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.setClimbing(this.horizontalCollision);
         }
-        if (!level().isClientSide && active && !isActive()) setActive(true);
+        if (!level().isClientSide() && active && !isActive()) setActive(true);
         active = isActive();
         if (!active) {
             getNavigation().stop();
@@ -161,7 +162,7 @@ public class EntityCorpse extends EntityAbsCorpse {
 
     @Override
     public void die(DamageSource source) {
-        if (this.belongsToMob() && !this.level().isClientSide && this.getOwner() != null && this.getOwner().isAlive()) {
+        if (this.belongsToMob() && !this.level().isClientSide() && this.getOwner() != null && this.getOwner().isAlive()) {
             if (source.getEntity() == this.getOwner()) {
                 this.getOwner().heal(this.getOwner().getMaxHealth() * 0.01F);
                 this.getOwner().level().broadcastEntityEvent(this.getOwner(), (byte) 14);
@@ -172,8 +173,8 @@ public class EntityCorpse extends EntityAbsCorpse {
     }
 
     @Override
-    public boolean killedEntity(ServerLevel level, LivingEntity entity) {
-        boolean flag = super.killedEntity(level, entity);
+    public boolean killedEntity(ServerLevel level, LivingEntity entity, DamageSource source) {
+        boolean flag = super.killedEntity(level, entity, source);
         if (!ModConfigHandler.COMMON.mobs.corpses.corpse.enableConvertToCorpse.get() || !this.belongsToMob()) return flag;
         if ((level.getDifficulty() == Difficulty.NORMAL || level.getDifficulty() == Difficulty.HARD)) {
             if (level.getDifficulty() != Difficulty.HARD && this.random.nextBoolean()) {
@@ -182,7 +183,7 @@ public class EntityCorpse extends EntityAbsCorpse {
             if (entity instanceof Zombie zombie && !zombie.isBaby()) {
                 return this.convertToCorpse(level, EntityInit.CORPSE.get(), zombie);
             }
-            if (entity instanceof Villager villager && !villager.isBaby() && villager.getVillagerData().getLevel() == VillagerData.MIN_VILLAGER_LEVEL) {
+            if (entity instanceof Villager villager && !villager.isBaby() && villager.getVillagerData().level() == VillagerData.MIN_VILLAGER_LEVEL) {
                 return this.convertToCorpse(level, EntityInit.CORPSE_VILLAGER.get(), villager);
             }
         }
@@ -190,20 +191,18 @@ public class EntityCorpse extends EntityAbsCorpse {
     }
 
     private <T extends EntityAbsCorpse> boolean convertToCorpse(ServerLevel level, EntityType<T> entityType, Mob sourceEntity) {
-        T convertEntity = sourceEntity.convertTo(entityType, false);
-        if (convertEntity != null) {
-            convertEntity.finalizeSpawn(level, level.getCurrentDifficultyAt(convertEntity.blockPosition()), MobSpawnType.CONVERSION, null);
-            net.neoforged.neoforge.event.EventHooks.onLivingConvert(sourceEntity, convertEntity);
+        T convertEntity = sourceEntity.convertTo(entityType, ConversionParams.single(sourceEntity, false, false), converted -> {
+            converted.finalizeSpawn(level, level.getCurrentDifficultyAt(converted.blockPosition()), EntitySpawnReason.CONVERSION, null);
+            net.neoforged.neoforge.event.EventHooks.onLivingConvert(sourceEntity, converted);
             if (!this.isSilent()) {
                 level.levelEvent(null, 1026, this.blockPosition(), 0);
             }
             if (this.isSummon() && this.getOwner() != null && this.getOwner().isAlive()) {
-                convertEntity.afterSpawn();
-                convertEntity.setOwner(this.getOwner());
+                converted.afterSpawn();
+                converted.setOwner(this.getOwner());
             }
-            return false;
-        }
-        return true;
+        });
+        return convertEntity == null;
     }
 
     public static AttributeSupplier.Builder setAttributes() {

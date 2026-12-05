@@ -1,7 +1,7 @@
 package com.eeeab.eeeabsmobs.client.render.util;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
@@ -22,7 +22,7 @@ public class MultiLineTextRenderer {
      * @param color       文本颜色（ARGB格式）
      * @param lineSpacing 行间距
      */
-    public static void drawWordWrapWithNewlines(GuiGraphics guiGraphics, Font font,
+    public static void drawWordWrapWithNewlines(GuiGraphicsExtractor guiGraphics, Font font,
                                                 Component text, int x, int y,
                                                 int maxWidth, int color, int lineSpacing) {
         String textString = text.getString();
@@ -34,7 +34,7 @@ public class MultiLineTextRenderer {
             List<FormattedCharSequence> wrappedLines = font.split(lineComponent, maxWidth);
             for (int j = 0; j < wrappedLines.size(); j++) {
                 FormattedCharSequence wrappedLine = wrappedLines.get(j);
-                guiGraphics.drawString(font, wrappedLine, x, currentY, color, false);
+                guiGraphics.text(font, wrappedLine, x, currentY, color, false);
                 currentY += font.lineHeight;
                 if (j < wrappedLines.size() - 1) {
                     currentY += lineSpacing;

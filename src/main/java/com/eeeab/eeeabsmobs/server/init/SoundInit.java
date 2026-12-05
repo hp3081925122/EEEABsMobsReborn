@@ -2,7 +2,7 @@ package com.eeeab.eeeabsmobs.server.init;
 
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -187,6 +187,6 @@ public class SoundInit {
     }
 
     public static DeferredHolder<SoundEvent, SoundEvent> create(String name) {
-        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, name)));
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, name)));
     }
 }

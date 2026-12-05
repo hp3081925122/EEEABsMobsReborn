@@ -39,7 +39,7 @@ public class EntityCorpseToPlayer extends EntityCorpse implements GlowEntity {
     private final ReFindPlayerGoal reFindPlayerGoal = new ReFindPlayerGoal(this);
     private final PlayerHatredRedirectionGoal playerHatredRedirectionGoal = new PlayerHatredRedirectionGoal(this, 16F);
     private final WhenOwnerDeadGoal whenOwnerDeadGoal = new WhenOwnerDeadGoal(this);
-    private final NearestAttackableTargetGoal<Mob> attackEnemyGoal = new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false, (entity) -> entity instanceof Enemy && !ModMobType.isPlayerSummons(entity));
+    private final NearestAttackableTargetGoal<Mob> attackEnemyGoal = new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false, (entity, level) -> entity instanceof Enemy && !ModMobType.isPlayerSummons(entity));
     private int countdown = -1;
 
 
@@ -58,7 +58,7 @@ public class EntityCorpseToPlayer extends EntityCorpse implements GlowEntity {
     }
 
     @Override
-    protected boolean shouldDropLoot() {
+    protected boolean shouldDropLoot(ServerLevel level) {
         return false;
     }
 
@@ -95,7 +95,7 @@ public class EntityCorpseToPlayer extends EntityCorpse implements GlowEntity {
 
     @Override
     public void die(DamageSource source) {
-        if (!this.level().isClientSide && this.getOwner() != null) {
+        if (!this.level().isClientSide() && this.getOwner() != null) {
             float healAmount = ModConfigHandler.COMMON.mobs.minions.CORPSE_MINION.minionDeathHealAmount.get().floatValue();
             this.getOwner().heal(healAmount);
             if (healAmount > 0 && this.level() instanceof ServerLevel serverLevel) {
@@ -109,7 +109,7 @@ public class EntityCorpseToPlayer extends EntityCorpse implements GlowEntity {
     }
 
     @Override
-    protected void makePoofParticles() {
+    public void makePoofParticles() {
         for (int i = 0; i < 10; ++i) {
             double d0 = this.random.nextGaussian() * 0.015D;
             double d1 = this.random.nextGaussian() * 0.015D;
@@ -138,7 +138,7 @@ public class EntityCorpseToPlayer extends EntityCorpse implements GlowEntity {
 
     @Nullable
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, EntitySpawnReason spawnType, @Nullable SpawnGroupData groupData) {
         this.countdown = MAX_ACTIVE;
         return groupData;
     }

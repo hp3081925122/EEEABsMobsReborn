@@ -36,7 +36,7 @@ public class EntityCrimsonRay extends EntityAbsBeam {
         this.setPos(pos);
         this.setAttackHeight(attackHeight);
         this.calculateEndPos(16);
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             setCasterId(caster.getId());
         }
     }
@@ -50,7 +50,7 @@ public class EntityCrimsonRay extends EntityAbsBeam {
             this.calculateEndPos(this.getAttackHeight());
             List<LivingEntity> hit = raytraceEntities(level(), new Vec3(getX(), getY(), getZ()), new Vec3(endPosX, endPosY, endPosZ)).getEntities();
             if (blockSide != null) {
-                if (!level().isClientSide) {
+                if (!level().isClientSide()) {
                     this.getBeamPathBlocks().forEach(pos -> {
                         if (ModEntityUtils.canMobDestroy(this) && ModConfigHandler.COMMON.others.enableMobGriefing.get() && ModEntityUtils.canDestroyBlock(this.level(), pos, this, 50)) {
                             this.level().destroyBlock(pos, ModConfigHandler.COMMON.others.enableItemDropsWhenBreakBlocks.get());
@@ -58,7 +58,7 @@ public class EntityCrimsonRay extends EntityAbsBeam {
                     });
                 } else this.spawnExplosionParticles();
             }
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 for (LivingEntity target : hit) {
                     LivingEntity owner = this.getOwner();
                     if (target == owner) continue;
@@ -119,7 +119,6 @@ public class EntityCrimsonRay extends EntityAbsBeam {
         public PreAttack(Level level, Vec3 pos, LivingEntity caster, int attackHeight) {
             this(EntityInit.CRIMSON_RAY_PRE.get(), level);
             this.setOwner(caster);
-            this.noCulling = true;
             this.pos = pos;
             this.attackHeight = attackHeight;
         }
@@ -133,7 +132,7 @@ public class EntityCrimsonRay extends EntityAbsBeam {
         @Override
         public void tick() {
             super.tick();
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 if (this.pos == null || this.getOwner() == null) {
                     this.discard();
                     return;

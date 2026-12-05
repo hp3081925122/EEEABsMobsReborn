@@ -6,9 +6,7 @@
     "###"
   ],
   "key": {
-    "#": {
-      "item": "eeeabsmobs:immortal_ingot"
-    }
+    "#": "eeeabsmobs:immortal_ingot"
   },
   "result": {
     "id": "eeeabsmobs:immortal_block"

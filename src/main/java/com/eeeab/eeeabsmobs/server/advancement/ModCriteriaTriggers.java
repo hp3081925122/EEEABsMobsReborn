@@ -2,7 +2,7 @@ package com.eeeab.eeeabsmobs.server.advancement;
 
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import net.minecraft.advancements.CriterionTrigger;
-import net.minecraft.advancements.critereon.KilledTrigger;
+import net.minecraft.advancements.criterion.KilledTrigger;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;

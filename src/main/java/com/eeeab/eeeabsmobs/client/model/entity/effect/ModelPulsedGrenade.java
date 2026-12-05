@@ -1,19 +1,17 @@
 package com.eeeab.eeeabsmobs.client.model.entity.effect;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModEntityModel;
 import com.eeeab.eeeabsmobs.server.entity.effect.projectile.EntityPulsedGrenade;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelPulsedGrenade extends ModHierarchicalModel<EntityPulsedGrenade> {
+public class ModelPulsedGrenade extends ModEntityModel<EntityPulsedGrenade> {
     public final ModelPart ball;
 
     public ModelPulsedGrenade(ModelPart root) {
-        this.ball = root.getChild("ball");
+        super(root.getChild("ball"));
+        this.ball = this.root;
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -24,10 +22,6 @@ public class ModelPulsedGrenade extends ModHierarchicalModel<EntityPulsedGrenade
     }
 
     @Override
-    public ModelPart root() {
-        return this.ball;
-    }
-
     public void setupAnim(EntityPulsedGrenade entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.ball.yRot = toRadians(netHeadYaw);
         this.ball.xRot = toRadians(headPitch);

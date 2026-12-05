@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.client.render.entity;
 
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.eeeab.animate.client.util.ModelPartUtils;
 import com.eeeab.animate.server.animation.AnimatedEntity;
 import com.eeeab.animate.server.animation.Animation;
@@ -10,23 +11,21 @@ import com.eeeab.eeeabsmobs.client.render.ModRenderType;
 import com.eeeab.eeeabsmobs.client.render.layer.LayerGlow;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityRealmWarden;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.Nullable;
 
-@OnlyIn(Dist.CLIENT)
-public class RenderRealmWarden extends MobRenderer<EntityRealmWarden, ModelRealmWarden> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/realm_warden.png");
-    private static final ResourceLocation GLOW_LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/realm_warden_glow.png");
-    private static final ResourceLocation FLAME_LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/realm_warden_exhaust.png");
+public class RenderRealmWarden extends ModMobRenderer<EntityRealmWarden, ModelRealmWarden> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/realm_warden.png");
+    private static final Identifier GLOW_LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/realm_warden_glow.png");
+    private static final Identifier FLAME_LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/realm_warden_exhaust.png");
     private static final String[] LEFT_GLOVE = new String[]{"upper", "leftArm", "leftArmUnder", "leftGlove", "lGloveJoint"};
     private static final String[] RIGHT_GLOVE = new String[]{"upper", "rightArm", "rightArmUnder", "rightGlove", "rGloveJoint"};
     private static final String[] LEFT_BLADE = new String[]{"upper", "mainBooster", "axe_back", "leftSocket", "leftBlade"};
@@ -43,70 +42,76 @@ public class RenderRealmWarden extends MobRenderer<EntityRealmWarden, ModelRealm
             }
 
             @Override
-            protected void renderLayer(EntityRealmWarden entity, PoseStack stack, VertexConsumer vertexConsumer, int packedLightIn, float r, float g, float b, float alpha) {
-                super.renderLayer(entity, stack, vertexConsumer, packedLightIn, r, g, b, 0.4F);
+            protected void submitLayer(EEEABLivingRenderState<EntityRealmWarden> state, EntityRealmWarden entity, PoseStack stack, SubmitNodeCollector collector, RenderType renderType, int packedLightIn, float r, float g, float b, float alpha) {
+                super.submitLayer(state, entity, stack, collector, renderType, packedLightIn, r, g, b, 0.4F);
             }
         });
     }
 
     @Override
-    protected void scale(EntityRealmWarden entity, PoseStack matrixStack, float partialTickTime) {
+    protected void scale(EEEABLivingRenderState<EntityRealmWarden> state, PoseStack matrixStack) {
         matrixStack.scale(1.1F, 1.1F, 1.1F);
     }
 
     @Override
-    protected float getFlipDegrees(EntityRealmWarden entity) {
-        return 0;//获取死亡翻转角度
+    protected float getFlipDegrees() {
+        return 0;
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityRealmWarden sentinelHeavy) {
+    public Identifier getTextureLocation(EEEABLivingRenderState<EntityRealmWarden> state) {
         return TEXTURE;
     }
 
     @Override
-    public void render(EntityRealmWarden entity, float entityYaw, float partialTicks, PoseStack matrixStack, MultiBufferSource buffer, int packedLight) {
-        if (!entity.alphaControlled.isStop()) {
-            render(entity, partialTicks, matrixStack, buffer, packedLight);
-        } else super.render(entity, entityYaw, partialTicks, matrixStack, buffer, packedLight);
-        Animation animation = entity.getAnimation();
-        if (animation != AnimatedEntity.NO_ANIMATION) {
-            ModelPart root = this.model.root();
-            String[] lParts = LEFT_GLOVE;
-            String[] rParts = RIGHT_GLOVE;
-            if (animation == EntityRealmWarden.BACKSTEP_LANDING_ANIMATION) {
-                rParts = RIGHT_BLADE;
-                lParts = LEFT_BLADE;
-            }
-            entity.modelParts[0] = ModelPartUtils.getWorldPosition(entity, entity.getYRot(), root, lParts);
-            entity.modelParts[1] = ModelPartUtils.getWorldPosition(entity, entity.getYRot(), root, rParts);
+    protected @Nullable RenderType getRenderType(EEEABLivingRenderState<EntityRealmWarden> state, boolean isBodyVisible, boolean forceTransparent, boolean appearGlowing) {
+        EntityRealmWarden entity = state.entity;
+        if (entity != null && !entity.alphaControlled.isStop()) {
+            return RenderTypes.entityTranslucentCullItemTarget(TEXTURE);
         }
+        return super.getRenderType(state, isBodyVisible, forceTransparent, appearGlowing);
     }
 
-    private void render(EntityRealmWarden entity, float partialTicks, PoseStack matrixStack, MultiBufferSource buffer, int packedLight) {
-        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<>(entity, this, partialTicks, matrixStack, buffer, packedLight)).isCanceled()) return;
-        matrixStack.pushPose();
-        this.model.attackTime = this.getAttackAnim(entity, partialTicks);
-        this.model.riding = entity.isPassenger() && (entity.getVehicle() != null && entity.getVehicle().shouldRiderSit());
-        this.model.young = entity.isBaby();
-        float f = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
-        float f1 = Mth.rotLerp(partialTicks, entity.yHeadRotO, entity.yHeadRot);
-        float f2 = f1 - f;
-        float f6 = Mth.lerp(partialTicks, entity.xRotO, entity.getXRot());
-        float f7 = this.getBob(entity, partialTicks);
-        float entityScale = entity.getScale();
-        matrixStack.scale(entityScale, entityScale, entityScale);
-        this.setupRotations(entity, matrixStack, f7, f, partialTicks, entityScale);
-        matrixStack.scale(-1.0F, -1.0F, 1.0F);
-        this.scale(entity, matrixStack, partialTicks);
-        matrixStack.translate(0.0F, -1.501F, 0.0F);
-        float alpha = Mth.clamp(1 - entity.alphaControlled.getAnimationProgressSinSqrt(partialTicks), 0.0F, 1.0F);
-        int color = net.minecraft.util.FastColor.ARGB32.colorFromFloat(alpha, alpha, alpha, alpha);
-        this.model.prepareMobModel(entity, 0, 0, partialTicks);
-        this.model.setupAnim(entity, 0, 0, f7, f2, f6);
-        VertexConsumer vertexconsumer = buffer.getBuffer(ModRenderType.entityTranslucentCull(TEXTURE));
-        this.model.renderToBuffer(matrixStack, vertexconsumer, packedLight, OverlayTexture.NO_OVERLAY, color);
-        matrixStack.popPose();
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.RenderLivingEvent.Post<>(entity, this, partialTicks, matrixStack, buffer, packedLight));
+    @Override
+    protected int getModelTint(EEEABLivingRenderState<EntityRealmWarden> state) {
+        EntityRealmWarden entity = state.entity;
+        if (entity != null && !entity.alphaControlled.isStop()) {
+            float alpha = Mth.clamp(1 - entity.alphaControlled.getAnimationProgressSinSqrt(state.partialTick), 0.0F, 1.0F);
+            return ARGB.colorFromFloat(alpha, alpha, alpha, alpha);
+        }
+        return super.getModelTint(state);
+    }
+
+    @Override
+    protected boolean shouldRenderLayers(EEEABLivingRenderState<EntityRealmWarden> state) {
+        EntityRealmWarden entity = state.entity;
+        if (entity != null && !entity.alphaControlled.isStop()) {
+            return false;
+        }
+        return super.shouldRenderLayers(state);
+    }
+
+    @Override
+    public void submit(EEEABLivingRenderState<EntityRealmWarden> state, PoseStack matrixStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        EntityRealmWarden entity = state.entity;
+        if (entity != null && !entity.alphaControlled.isStop()) {
+            state.hasRedOverlay = false;
+        }
+        super.submit(state, matrixStack, collector, camera);
+        if (entity != null) {
+            Animation animation = entity.getAnimation();
+            if (animation != AnimatedEntity.NO_ANIMATION) {
+                this.model.setupAnim(state);
+                ModelPart root = this.model.root();
+                String[] lParts = LEFT_GLOVE;
+                String[] rParts = RIGHT_GLOVE;
+                if (animation == EntityRealmWarden.BACKSTEP_LANDING_ANIMATION) {
+                    rParts = RIGHT_BLADE;
+                    lParts = LEFT_BLADE;
+                }
+                entity.modelParts[0] = ModelPartUtils.getWorldPosition(entity, entity.getYRot(), root, lParts);
+                entity.modelParts[1] = ModelPartUtils.getWorldPosition(entity, entity.getYRot(), root, rParts);
+            }
+        }
     }
 }

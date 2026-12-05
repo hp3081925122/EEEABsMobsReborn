@@ -61,7 +61,7 @@ public class ModDamageSource {
     }
 
     public static DamageSource source(RegistryAccess registryAccess, ResourceKey<DamageType> resourceKey, @Nullable Entity directEntity, @Nullable Entity causingEntity) {
-        var registry = registryAccess.registryOrThrow(Registries.DAMAGE_TYPE);
-        return new DamageSource(registry.getHolderOrThrow(resourceKey), directEntity, causingEntity);
+        var registry = registryAccess.lookupOrThrow(Registries.DAMAGE_TYPE);
+        return new DamageSource(registry.getOrThrow(resourceKey), directEntity, causingEntity);
     }
 }

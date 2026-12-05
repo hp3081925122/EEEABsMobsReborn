@@ -1,18 +1,18 @@
 package com.eeeab.eeeabsmobs.client.render.layer;
 
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * 生物模型外图层
@@ -20,21 +20,20 @@ import net.neoforged.api.distmarker.OnlyIn;
  * @param <T> 实体
  * @param <M> 实体模型
  */
-@OnlyIn(Dist.CLIENT)
-public class LayerOuter<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
-    protected final ResourceLocation resourceLocation;
+public class LayerOuter<T extends LivingEntity, M extends EntityModel<EEEABLivingRenderState<T>>> extends RenderLayer<EEEABLivingRenderState<T>, M> {
+    protected final Identifier resourceLocation;
     protected final OuterPredicate<T> predicate;
     protected final boolean overlayTexture;
 
-    public LayerOuter(RenderLayerParent<T, M> parent, ResourceLocation resourceLocation) {
+    public LayerOuter(RenderLayerParent<EEEABLivingRenderState<T>, M> parent, Identifier resourceLocation) {
         this(parent, resourceLocation, true, t -> true);
     }
 
-    public LayerOuter(RenderLayerParent<T, M> parent, ResourceLocation resourceLocation, boolean overlayTexture) {
+    public LayerOuter(RenderLayerParent<EEEABLivingRenderState<T>, M> parent, Identifier resourceLocation, boolean overlayTexture) {
         this(parent, resourceLocation, overlayTexture, t -> true);
     }
 
-    public LayerOuter(RenderLayerParent<T, M> parent, ResourceLocation resourceLocation, boolean overlayTexture, OuterPredicate<T> predicate) {
+    public LayerOuter(RenderLayerParent<EEEABLivingRenderState<T>, M> parent, Identifier resourceLocation, boolean overlayTexture, OuterPredicate<T> predicate) {
         super(parent);
         this.resourceLocation = resourceLocation;
         this.overlayTexture = overlayTexture;
@@ -42,15 +41,21 @@ public class LayerOuter<T extends LivingEntity, M extends EntityModel<T>> extend
     }
 
     @Override
-    public void render(PoseStack stack, MultiBufferSource bufferSource, int packedLightIn, T entity, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (predicate.outer(entity)) renderLayer(stack, bufferSource.getBuffer(RenderType.entityTranslucent(resourceLocation)), packedLightIn, partialTicks, entity, this.overlayTexture);
+    public void submit(PoseStack stack, SubmitNodeCollector collector, int packedLightIn, EEEABLivingRenderState<T> state, float netHeadYaw, float headPitch) {
+        T entity = state.entity;
+        if (entity != null && predicate.outer(entity)) {
+            int overlay = shouldUseOverlay(entity) ? LivingEntityRenderer.getOverlayCoords(state, 0F) : OverlayTexture.NO_OVERLAY;
+            float alpha = Mth.clamp(getAlpha(entity, state.partialTick), 0F, 1F);
+            int color = ARGB.colorFromFloat(alpha, alpha, alpha, alpha);
+            collector.order(1).submitModel(getParentModel(), state, stack, RenderTypes.entityTranslucent(resourceLocation), packedLightIn, overlay, color, null, state.outlineColor, null);
+        }
     }
 
-    protected void renderLayer(PoseStack stack, VertexConsumer vertexConsumer, int packedLightIn, float partialTicks, T entity, boolean overlayTexture) {
-        int i = overlayTexture ? LivingEntityRenderer.getOverlayCoords(entity, 0F) : OverlayTexture.NO_OVERLAY;
-        float alpha = net.minecraft.util.Mth.clamp(getAlpha(entity, partialTicks), 0F, 1F);
-        int color = net.minecraft.util.FastColor.ARGB32.colorFromFloat(alpha, alpha, alpha, alpha);
-        getParentModel().renderToBuffer(stack, vertexConsumer, packedLightIn, i, color);
+    /**
+     * 是否使用受击红闪覆盖层
+     */
+    protected boolean shouldUseOverlay(T entity) {
+        return this.overlayTexture;
     }
 
     /**

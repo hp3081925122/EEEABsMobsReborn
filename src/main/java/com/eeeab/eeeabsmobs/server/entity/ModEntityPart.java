@@ -1,15 +1,17 @@
 package com.eeeab.eeeabsmobs.server.entity;
 
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerEntity;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.entity.PartEntity;
 
 public class ModEntityPart<T extends LivingEntity> extends PartEntity<T> {
@@ -30,11 +32,11 @@ public class ModEntityPart<T extends LivingEntity> extends PartEntity<T> {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput input) {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput output) {
     }
 
     @Override
@@ -49,8 +51,8 @@ public class ModEntityPart<T extends LivingEntity> extends PartEntity<T> {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        return !this.isInvulnerableTo(source) && this.entity.hurt(source, damage);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return !this.isPartInvulnerable(source) && this.entity.hurtServer(level, source, damage);
     }
 
     @Override
@@ -73,8 +75,7 @@ public class ModEntityPart<T extends LivingEntity> extends PartEntity<T> {
         return false;
     }
 
-    @Override
-    public boolean isInvulnerableTo(DamageSource source) {
-        return super.isInvulnerableTo(source) || (source.getEntity() != null && entity.isAlliedTo(source.getEntity()));
+    protected boolean isPartInvulnerable(DamageSource source) {
+        return this.isInvulnerableToBase(source) || (source.getEntity() != null && entity.isAlliedTo(source.getEntity()));
     }
 }

@@ -1,6 +1,6 @@
 package com.eeeab.eeeabsmobs.client.model.entity;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModLivingModel;
 import com.eeeab.animate.server.animation.AnimatedEntity;
 import com.eeeab.animate.server.animation.Animation;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationImmortal;
@@ -11,12 +11,8 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelImmortal extends ModHierarchicalModel<EntityImmortalBoss> {
-    private final ModelPart root;
+public class ModelImmortal extends ModLivingModel<EntityImmortalBoss> {
     private final ModelPart upper;
     private final ModelPart lower;
     private final ModelPart head;
@@ -36,8 +32,8 @@ public class ModelImmortal extends ModHierarchicalModel<EntityImmortalBoss> {
     private final ModelPart[] spine;
 
     public ModelImmortal(ModelPart root) {
+        super(root.getChild("root"));
         this.setMovementScale(1.2F);
-        this.root = root.getChild("root");
         this.upper = this.root.getChild("upper");
         this.lower = this.root.getChild("lower");
         ModelPart body = this.upper.getChild("body");
@@ -180,11 +176,6 @@ public class ModelImmortal extends ModHierarchicalModel<EntityImmortalBoss> {
         lower.addOrReplaceChild("cube_r75", CubeListBuilder.create().texOffs(38, 186).mirror().addBox(-16.3677F, -1.2821F, -0.8157F, 15.0F, 12.0F, 3.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offsetAndRotation(0.0F, -2.6178F, -15.7229F, -0.4998F, 0.1958F, 0.0779F));
         lower.addOrReplaceChild("cube_r76", CubeListBuilder.create().texOffs(38, 186).addBox(1.3677F, -1.2821F, -0.8157F, 15.0F, 12.0F, 3.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, -2.6178F, -15.7229F, -0.4998F, -0.1958F, -0.0779F));
         return LayerDefinition.create(meshdefinition, 256, 256);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override

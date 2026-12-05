@@ -6,7 +6,7 @@ import com.eeeab.eeeabsmobs.server.handler.CapabilityHandler;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -18,7 +18,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.function.Supplier;
 
 public record ICapabilityMessage(int entityID, int capIndex, boolean flag) implements CustomPacketPayload {
-    public static final Type<ICapabilityMessage> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "capability"));
+    public static final Type<ICapabilityMessage> TYPE = new Type<>(Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "capability"));
     public static final StreamCodec<FriendlyByteBuf, ICapabilityMessage> STREAM_CODEC = StreamCodec.of(
             (buf, msg) -> {
                 buf.writeVarInt(msg.entityID);

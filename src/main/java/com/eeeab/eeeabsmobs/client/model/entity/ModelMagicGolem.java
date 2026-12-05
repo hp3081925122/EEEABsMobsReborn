@@ -1,6 +1,7 @@
 package com.eeeab.eeeabsmobs.client.model.entity;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModLivingModel;
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.eeeab.animate.server.animation.Animation;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationCommon;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationMagicGolem;
@@ -11,12 +12,8 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.world.entity.HumanoidArm;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelMagicGolem extends ModHierarchicalModel<EntityMagicGolem> implements ArmedModel {
-    private final ModelPart root;
+public class ModelMagicGolem extends ModLivingModel<EntityMagicGolem> implements ArmedModel<EEEABLivingRenderState<EntityMagicGolem>> {
     private final ModelPart head;
     private final ModelPart body;
     private final ModelPart rightArm;
@@ -25,7 +22,7 @@ public class ModelMagicGolem extends ModHierarchicalModel<EntityMagicGolem> impl
     private final ModelPart leftLeg;
 
     public ModelMagicGolem(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
         ModelPart upper = this.root.getChild("upper");
         this.head = upper.getChild("head");
         this.body = upper.getChild("body");
@@ -49,11 +46,6 @@ public class ModelMagicGolem extends ModHierarchicalModel<EntityMagicGolem> impl
         PartDefinition leftLeg = lower.addOrReplaceChild("leftLeg", CubeListBuilder.create().texOffs(42, 0).addBox(-1.0F, 1.0F, -1.1F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(2.0F, -9.0F, 0.1F));
         PartDefinition rightLeg = lower.addOrReplaceChild("rightLeg", CubeListBuilder.create().texOffs(42, 0).mirror().addBox(-1.0F, 1.0F, -1.1F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(-2.0F, -9.0F, 0.1F));
         return LayerDefinition.create(meshdefinition, 64, 32);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override
@@ -93,7 +85,7 @@ public class ModelMagicGolem extends ModHierarchicalModel<EntityMagicGolem> impl
     }
 
     @Override
-    public void translateToHand(HumanoidArm humanoidArm, PoseStack poseStack) {
+    public void translateToHand(EEEABLivingRenderState<EntityMagicGolem> state, HumanoidArm humanoidArm, PoseStack poseStack) {
         boolean flag = humanoidArm == HumanoidArm.RIGHT;
         ModelPart model$part = flag ? this.rightArm : this.leftArm;
         this.root.translateAndRotate(poseStack);

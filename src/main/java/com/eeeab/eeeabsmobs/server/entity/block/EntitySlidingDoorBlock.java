@@ -24,7 +24,7 @@ public class EntitySlidingDoorBlock extends BlockEntity {
 
     public static void tick(Level level, BlockPos pos, BlockState state, EntitySlidingDoorBlock be) {
         be.tickCount++;
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             if (state.getBlock() instanceof BlockSlidingDoor) {
                 be.openingAnimationState.animateWhen(state.getValue(BlockSlidingDoor.LIT), be.tickCount);
             }

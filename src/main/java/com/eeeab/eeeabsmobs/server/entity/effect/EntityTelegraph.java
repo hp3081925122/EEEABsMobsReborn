@@ -2,13 +2,16 @@ package com.eeeab.eeeabsmobs.server.entity.effect;
 
 import com.eeeab.eeeabsmobs.client.ControlledAnimation;
 import com.eeeab.eeeabsmobs.server.init.EntityInit;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Explosion;
 
@@ -21,7 +24,6 @@ public class EntityTelegraph extends Entity implements IEntity {
 
     public EntityTelegraph(EntityType<?> type, Level level) {
         super(type, level);
-        this.noCulling = true;
         this.setNoGravity(true);
     }
 
@@ -57,11 +59,16 @@ public class EntityTelegraph extends Entity implements IEntity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return false;
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
+    protected void readAdditionalSaveData(ValueInput input) {
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
     }
 
     @Override
@@ -83,7 +90,7 @@ public class EntityTelegraph extends Entity implements IEntity {
     }
 
     public static void spawn(Level level, Vec3 pos, int duration, int color, float radius) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             EntityTelegraph telegraph = new EntityTelegraph(level, pos, duration, color, radius);
             level.addFreshEntity(telegraph);
         }

@@ -62,14 +62,14 @@ public class EntityElectromagnetic extends EntityMagicEffects implements Trigger
             if (this.tickCount % 5 == 0) {
                 SoundType soundtype = blockState.getSoundType(this.level(), pos, this);
                 this.playSound(soundtype.getStepSound(), 1.0F, soundtype.getPitch());
-                if (!this.level().isClientSide) {
+                if (!this.level().isClientSide()) {
                     blockState.getBlock().stepOn(this.level(), pos, blockState, this);
                 }
             }
 
             for (int p = 0; p < 4 * Mth.clamp((int) Math.pow((double) this.entityData.get(DATA_SIZE), 1.5), 1, 30); ++p) {
                 if (this.random.nextFloat() < 0.8F) {
-                    this.level().addParticle((new BlockParticleOption(ParticleTypes.BLOCK, blockState)).setPos(pos), this.getX() + ((double) this.random.nextFloat() - 0.5) * (double) this.entityData.get(DATA_SIZE), this.getY(), this.getZ() + ((double) this.random.nextFloat() - 0.5) * (double) this.entityData.get(DATA_SIZE), 4.0 * ((double) this.random.nextFloat() - 0.5), (double) this.random.nextFloat() * 5.0 + 0.5, ((double) this.random.nextFloat() - 0.5) * 4.0);
+                    this.level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, blockState, pos), this.getX() + ((double) this.random.nextFloat() - 0.5) * (double) this.entityData.get(DATA_SIZE), this.getY(), this.getZ() + ((double) this.random.nextFloat() - 0.5) * (double) this.entityData.get(DATA_SIZE), 4.0 * ((double) this.random.nextFloat() - 0.5), (double) this.random.nextFloat() * 5.0 + 0.5, ((double) this.random.nextFloat() - 0.5) * 4.0);
                 } else {
                     ParticleOptions options = this.entityData.get(DATA_FIRE) ? ParticleTypes.SOUL_FIRE_FLAME : ParticleInit.GUARDIAN_SPARK.get();
                     this.level().addParticle(options, this.getX() + ((double) this.random.nextFloat() - 0.5) * (double) this.entityData.get(DATA_SIZE), this.getY() + 0.2, this.getZ() + ((double) this.random.nextFloat() - 0.5) * (double) this.entityData.get(DATA_SIZE), 0, 0, 0);
@@ -77,20 +77,20 @@ public class EntityElectromagnetic extends EntityMagicEffects implements Trigger
             }
         }
 
-        if (!this.level().isClientSide && this.tickCount % this.shockSpeed == 0) {
+        if (!this.level().isClientSide() && this.tickCount % this.shockSpeed == 0) {
             Vec3 lookVec = this.calculateViewVector(0.0F, this.yaw);
             this.setPos(this.getX() + lookVec.x, this.getY(), this.getZ() + lookVec.z);
             AABB attackRange = ModEntityUtils.makeAABBWithSize(this.getX(), this.getY(), this.getZ(), 0.0, (double) this.entityData.get(DATA_SIZE), 0.6, (double) this.entityData.get(DATA_SIZE));
             for (LivingEntity hitEntity : this.level().getEntitiesOfClass(LivingEntity.class, attackRange)) {
                 LivingEntity owner = this.getOwner();
                 if (owner == null) {
-                    if (hitEntity.hurt(this.damageSources().magic(), this.getDamage())) {
+                    if (hitEntity.hurtOrSimulate(this.damageSources().magic(), this.getDamage())) {
                         this.strongKnockBlock(hitEntity);
                     }
                 } else {
                     float finalDamage = this.getDamage();
                     if (owner instanceof IMob mob) finalDamage += mob.getDamageAmountByTargetHealthPct(hitEntity);
-                    if (hitEntity != owner && !owner.isAlliedTo(hitEntity) && hitEntity.hurt(this.damageSources().mobAttack(owner), finalDamage)) {
+                    if (hitEntity != owner && !owner.isAlliedTo(hitEntity) && hitEntity.hurtOrSimulate(this.damageSources().mobAttack(owner), finalDamage)) {
                         if (this.entityData.get(DATA_FIRE) && !hitEntity.fireImmune()) hitEntity.igniteForSeconds(5);
                         else hitEntity.addEffect(new MobEffectInstance(EffectInit.ELECTRIFIED_EFFECT, 200, 0, false, false, true), this);
                         this.strongKnockBlock(hitEntity);
@@ -147,7 +147,7 @@ public class EntityElectromagnetic extends EntityMagicEffects implements Trigger
 
     public static void shoot(Level world, LivingEntity caster, Vec3 pos, float size, int range, int speed, float yaw, boolean fire) {
         EntityElectromagnetic entity = new EntityElectromagnetic(world, caster);
-        entity.moveTo(pos);
+        entity.snapTo(pos);
         entity.setSize(size);
         entity.setFire(fire);
         entity.shockRange = range;

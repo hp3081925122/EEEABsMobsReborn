@@ -5,14 +5,13 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.PortalParticle;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.util.RandomSource;
 
-@OnlyIn(Dist.CLIENT)
 public class ParticlePoison extends PortalParticle {
-    ParticlePoison(ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed) {
-        super(pLevel, pX, pY, pZ, pXSpeed, pYSpeed, pZSpeed);
+    ParticlePoison(ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed, TextureAtlasSprite sprite) {
+        super(pLevel, pX, pY, pZ, pXSpeed, pYSpeed, pZSpeed, sprite);
         this.quadSize *= 1.5F;
         this.lifetime = (int) (Math.random() * 2.0D) + 60;
         float f = this.random.nextFloat() * 0.6F + 0.4F;
@@ -21,11 +20,13 @@ public class ParticlePoison extends PortalParticle {
         this.bCol = f * 0.3F;
     }
 
+    @Override
     public float getQuadSize(float pScaleFactor) {
         float f = 1.0F - ((float) this.age + pScaleFactor) / ((float) this.lifetime * 1.5F);
         return this.quadSize * f;
     }
 
+    @Override
     public void tick() {
         this.xo = this.x;
         this.yo = this.y;
@@ -41,7 +42,6 @@ public class ParticlePoison extends PortalParticle {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static class Factory implements ParticleProvider<SimpleParticleType> {
         private final SpriteSet sprite;
 
@@ -49,10 +49,9 @@ public class ParticlePoison extends PortalParticle {
             this.sprite = pSprites;
         }
 
-        public Particle createParticle(SimpleParticleType pType, ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed) {
-            ParticlePoison particlePoison = new ParticlePoison(pLevel, pX, pY, pZ, pXSpeed, pYSpeed, pZSpeed);
-            particlePoison.pickSprite(this.sprite);
-            return particlePoison;
+        @Override
+        public Particle createParticle(SimpleParticleType pType, ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed, RandomSource random) {
+            return new ParticlePoison(pLevel, pX, pY, pZ, pXSpeed, pYSpeed, pZSpeed, this.sprite.get(random));
         }
     }
 }

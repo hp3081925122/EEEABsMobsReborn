@@ -2,17 +2,16 @@ package com.eeeab.eeeabsmobs.server.capability;
 
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.server.init.ParticleInit;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.common.util.INBTSerializable;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.common.util.ValueIOSerializable;
 
 public class ElectricityCapability {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "electricity_cap");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "electricity_cap");
 
-    public interface IElectricityCapability extends GeneralCapability, INBTSerializable<CompoundTag> {
+    public interface IElectricityCapability extends GeneralCapability, ValueIOSerializable {
     }
 
     public static class IElectricityCapabilityImpl implements IElectricityCapability {
@@ -26,7 +25,7 @@ public class ElectricityCapability {
         @Override
         public void tick(LivingEntity entity) {
             if (this.isElectrified) {
-                if (entity.level().isClientSide) {
+                if (entity.level().isClientSide()) {
                     int count = entity.getRandom().nextInt(5);
                     if (entity.tickCount % 3 == 0) {
                         for (int i = 0; i < count; i++) {
@@ -49,15 +48,13 @@ public class ElectricityCapability {
         }
 
         @Override
-        public @NotNull CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
-            CompoundTag nbt = new CompoundTag();
-            nbt.putBoolean("isElectrified", this.isElectrified);
-            return nbt;
+        public void serialize(ValueOutput output) {
+            output.putBoolean("isElectrified", this.isElectrified);
         }
 
         @Override
-        public void deserializeNBT(HolderLookup.@NotNull Provider provider, @NotNull CompoundTag nbt) {
-            this.isElectrified = nbt.getBoolean("isElectrified");
+        public void deserialize(ValueInput input) {
+            this.isElectrified = input.getBooleanOr("isElectrified", false);
         }
     }
 }

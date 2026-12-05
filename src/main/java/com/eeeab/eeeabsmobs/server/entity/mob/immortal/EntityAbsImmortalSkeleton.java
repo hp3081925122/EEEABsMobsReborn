@@ -15,7 +15,7 @@ import com.eeeab.eeeabsmobs.server.init.ItemInit;
 import com.eeeab.eeeabsmobs.server.init.SoundInit;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -34,7 +34,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ChargedProjectiles;
@@ -46,7 +46,7 @@ import javax.annotation.Nullable;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
 
-public abstract class EntityAbsImmortalSkeleton extends EntityAbsImmortal implements VariantHolder<EntityAbsImmortalSkeleton.ClassType> {
+public abstract class EntityAbsImmortalSkeleton extends EntityAbsImmortal {
     public static final Animation SWINGARM_ANIMATION = Animation.create(15);
     public static final Animation MELEE_ANIMATION1 = Animation.create(15);
     public static final Animation MELEE_ANIMATION2 = Animation.create(15);
@@ -118,8 +118,8 @@ public abstract class EntityAbsImmortalSkeleton extends EntityAbsImmortal implem
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         if (this.attackTick > 0) {
             this.attackTick--;
         }
@@ -129,7 +129,7 @@ public abstract class EntityAbsImmortalSkeleton extends EntityAbsImmortal implem
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         Entity entity = source.getEntity();
         boolean hitFlag = true;
         byte pierceLevel = 0;
@@ -141,20 +141,20 @@ public abstract class EntityAbsImmortalSkeleton extends EntityAbsImmortal implem
         if (source.getDirectEntity() instanceof AbstractArrow arrow) pierceLevel = arrow.getPierceLevel();
         if (hitFlag && this.checkHoldItemCanBlock() && entity instanceof LivingEntity livingEntity && !source.is(DamageTypeTags.BYPASSES_ARMOR) && !source.is(DamageTypeTags.BYPASSES_SHIELD) && (this.isNoAnimation() || this.getAnimation() == BLOCK_ANIMATION)) {
             this.blockEntity = livingEntity;
-            if (livingEntity.canDisableShield() || damage >= this.getMaxHealth()) {
-                this.playSound(SoundEvents.SHIELD_BREAK);
+            if (ModEntityUtils.canDisableShield(livingEntity) || damage >= this.getMaxHealth()) {
+                this.playSound(SoundEvents.SHIELD_BREAK.value());
                 this.timeUntilBlock = 100;
             } else if (pierceLevel == 0) {
-                this.playSound(SoundEvents.SHIELD_BLOCK);
+                this.playSound(SoundEvents.SHIELD_BLOCK.value());
             }
             if (this.getAnimation() != BLOCK_ANIMATION) this.playAnimation(BLOCK_ANIMATION);
             if (pierceLevel > 0) {
                 damage *= 0.6F + Math.min(pierceLevel * 0.1F, 0.4F);
-                return super.hurt(source, damage);
+                return super.hurtServer(level, source, damage);
             }
             return false;
         }
-        return super.hurt(source, damage);
+        return super.hurtServer(level, source, damage);
     }
 
     @Override
@@ -193,7 +193,7 @@ public abstract class EntityAbsImmortalSkeleton extends EntityAbsImmortal implem
     @Nullable
     @Override
     //在初始生成时调用
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
         RandomSource inRandom = worldIn.getRandom();
         this.populateDefaultEquipmentSlots(inRandom, difficultyIn);
         this.populateDefaultEquipmentEnchantments(worldIn, inRandom, difficultyIn);
@@ -228,12 +228,10 @@ public abstract class EntityAbsImmortalSkeleton extends EntityAbsImmortal implem
         return SPAWN_ANIMATION;
     }
 
-    @Override
     public @NotNull EntityAbsImmortalSkeleton.ClassType getVariant() {
         return ClassType.byId(getClassId());
     }
 
-    @Override
     public void setVariant(ClassType classType) {
     }
 
@@ -248,7 +246,7 @@ public abstract class EntityAbsImmortalSkeleton extends EntityAbsImmortal implem
     }
 
     protected void doEnhanceEffect() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             for (int i = 0; i < 9; i++) {
                 this.level().addParticle(new ParticleOrb.OrbData(1F, 0.78F, 0F, 2F, 30), this.getRandomX(1.5), this.getY(this.random.nextDouble() * 0.2), this.getRandomZ(1.5), 0, 0.2 + this.random.nextDouble() * 0.05, 0);
             }
@@ -324,7 +322,7 @@ public abstract class EntityAbsImmortalSkeleton extends EntityAbsImmortal implem
                         if (!isLoaded && this.entity.isHolding(is -> is.getItem() instanceof CrossbowItem)) {
                             ItemStack useItem = this.entity.getUseItem();
                             if (!useItem.isEmpty()) {
-                                useItem.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
+                                useItem.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(ItemStackTemplate.fromNonEmptyStack(new ItemStack(Items.ARROW))));
                             }
                         }
                         this.entity.playAnimation(CROSSBOW_HOLD_ANIMATION);

@@ -7,30 +7,27 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
-@OnlyIn(Dist.CLIENT)
 public class RenderInfraredRay extends RenderAbsBeam<EntityInfraredRay> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/infrared_ray.png");
-    private static final ResourceLocation FLASH_TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/infrared_ray_flash.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/infrared_ray.png");
+    private static final Identifier FLASH_TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/infrared_ray_flash.png");
 
     public RenderInfraredRay(EntityRendererProvider.Context mgr) {
         super(mgr, 0.15F, 0.15F);
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityInfraredRay entity) {
+    public Identifier getTextureLocation(EntityInfraredRay entity) {
         return entity.isBlinking() ? FLASH_TEXTURE : TEXTURE;
     }
 
     @Override
-    protected void renderEnd(EntityInfraredRay entity, int frame, Direction side, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn) {
-        side = null;
-        super.renderEnd(entity, frame, side, matrixStackIn, builder, delta, packedLightIn);
+    protected void renderEnd(EntityInfraredRay entity, int frame, Direction side, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn, Quaternionf camOrientation) {
+        super.renderEnd(entity, frame, null, matrixStackIn, builder, delta, packedLightIn, camOrientation);
     }
 
     @Override

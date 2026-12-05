@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "eeeabsmobs:item/immortal_mage_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 6384756
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 3028539
+      }
+    ]
+  }
+}

@@ -1,22 +1,20 @@
 package com.eeeab.eeeabsmobs.client.render.entity.effect;
 
+import com.eeeab.animate.client.render.EEEABEntityRenderState;
 import com.eeeab.eeeabsmobs.server.entity.effect.EntityTelegraph;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import org.joml.Matrix3f;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 
-@OnlyIn(Dist.CLIENT)
-public class RendererTelegraph extends EntityRenderer<EntityTelegraph> {
-    private static final ResourceLocation WHITE_TEXTURE = ResourceLocation.parse("minecraft:textures/block/white_concrete.png");
+public class RendererTelegraph extends EntityRenderer<EntityTelegraph, EEEABEntityRenderState<EntityTelegraph>> {
+    private static final Identifier WHITE_TEXTURE = Identifier.parse("minecraft:textures/block/white_concrete.png");
     private static final float GROUND_LEVEL = 0.05F;
     private static final float OUTER_BOTTOM_ALPHA = 0.4F;
     private static final float INNER_BOTTOM_ALPHA = 0.3F;
@@ -30,8 +28,26 @@ public class RendererTelegraph extends EntityRenderer<EntityTelegraph> {
     }
 
     @Override
-    public void render(EntityTelegraph entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        if (entity.controlled == null) return;
+    protected boolean affectedByCulling(EntityTelegraph entity) {
+        return false;
+    }
+
+    @Override
+    public EEEABEntityRenderState<EntityTelegraph> createRenderState() {
+        return new EEEABEntityRenderState<>();
+    }
+
+    @Override
+    public void extractRenderState(EntityTelegraph entity, EEEABEntityRenderState<EntityTelegraph> state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.entity = entity;
+    }
+
+    @Override
+    public void submit(EEEABEntityRenderState<EntityTelegraph> state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        EntityTelegraph entity = state.entity;
+        if (entity == null || entity.controlled == null) return;
+        float partialTick = state.partialTick;
         float progress = entity.controlled.getAnimationProgressSinSqrt(partialTick);
         float interimProgress = entity.interimControlled.getAnimationProgressSinSqrt(partialTick);
         float radius = entity.getRadius();
@@ -57,22 +73,26 @@ public class RendererTelegraph extends EntityRenderer<EntityTelegraph> {
         float interimFadeOut = Math.min(remaining / 3.0f, 1.0f);
         float fadeFactor = controlledFadeIn * interimFadeOut;
 
-        VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucentEmissive(WHITE_TEXTURE));
-        //外圈
+        float finalRed = red;
+        float finalGreen = green;
+        float finalBlue = blue;
         float outerBottomAlpha = OUTER_BOTTOM_ALPHA * fadeFactor;
-        renderSquare(poseStack, consumer, packedLight, radius, GROUND_LEVEL, red, green, blue, outerBottomAlpha);
-
-        //外圈垂直面
         float wallHeight = WALL_BASE_HEIGHT + (WALL_MAX_HEIGHT - WALL_BASE_HEIGHT) * progress;
         float wallAlphaBottom = WALL_BASE_ALPHA + (WALL_MAX_ALPHA - WALL_BASE_ALPHA) * progress;
         float wallAlpha = wallAlphaBottom * fadeFactor;
-        renderOuterWalls(poseStack, consumer, packedLight, radius, GROUND_LEVEL, wallHeight, wallAlpha, red, green, blue);
-
-        //内圈
         float innerRadius = radius * progress;
-        if (innerRadius > 0.01F) {
-            renderSquare(poseStack, consumer, packedLight, innerRadius, GROUND_LEVEL, red, green, blue, INNER_BOTTOM_ALPHA);
-        }
+        int packedLight = state.lightCoords;
+
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(WHITE_TEXTURE), (pose, consumer) -> {
+            // 外圈
+            renderSquare(pose, consumer, packedLight, radius, GROUND_LEVEL, finalRed, finalGreen, finalBlue, outerBottomAlpha);
+            // 外圈垂直面
+            renderOuterWalls(pose, consumer, packedLight, radius, GROUND_LEVEL, wallHeight, wallAlpha, finalRed, finalGreen, finalBlue);
+            // 内圈
+            if (innerRadius > 0.01F) {
+                renderSquare(pose, consumer, packedLight, innerRadius, GROUND_LEVEL, finalRed, finalGreen, finalBlue, INNER_BOTTOM_ALPHA);
+            }
+        });
     }
 
     private static float[] extractRgb(int color) {
@@ -82,11 +102,9 @@ public class RendererTelegraph extends EntityRenderer<EntityTelegraph> {
         return new float[]{r / 255.0f, g / 255.0f, b / 255.0f};
     }
 
-
-    //渲染平面的方形底面
-    private static void renderSquare(PoseStack poseStack, VertexConsumer consumer, int packedLight,
+    // 渲染平面的方形底面
+    private static void renderSquare(PoseStack.Pose pose, VertexConsumer consumer, int packedLight,
                                      float size, float y, float red, float green, float blue, float alpha) {
-        PoseStack.Pose pose = poseStack.last();
         Matrix4f matrix = pose.pose();
         float nx = 0, ny = 1, nz = 0;
         consumer.addVertex(matrix, -size, y, -size).setColor(red, green, blue, alpha).setUv(0, 0)
@@ -99,9 +117,8 @@ public class RendererTelegraph extends EntityRenderer<EntityTelegraph> {
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(packedLight).setNormal(pose, nx, ny, nz);
     }
 
-
-    //渲染四个垂直面
-    private static void renderOuterWalls(PoseStack poseStack, VertexConsumer consumer, int packedLight,
+    // 渲染四个垂直面
+    private static void renderOuterWalls(PoseStack.Pose pose, VertexConsumer consumer, int packedLight,
                                          float radius, float yBase, float height, float alphaBottom,
                                          float red, float green, float blue) {
         float[][] faceNormals = {{-1, 0, 0}, {1, 0, 0}, {0, 0, -1}, {0, 0, 1}};
@@ -138,17 +155,16 @@ public class RendererTelegraph extends EntityRenderer<EntityTelegraph> {
                 default:
                     continue;
             }
-            renderVerticalFace(poseStack, consumer, packedLight, x1, z1, x2, z2, nx, ny, nz, yBase, height, alphaBottom, red, green, blue);
+            renderVerticalFace(pose, consumer, packedLight, x1, z1, x2, z2, nx, ny, nz, yBase, height, alphaBottom, red, green, blue);
         }
     }
 
-    //渲染单个垂直矩形面
-    private static void renderVerticalFace(PoseStack poseStack, VertexConsumer consumer, int packedLight,
+    // 渲染单个垂直矩形面
+    private static void renderVerticalFace(PoseStack.Pose pose, VertexConsumer consumer, int packedLight,
                                            float x1, float z1, float x2, float z2,
                                            float nx, float ny, float nz,
                                            float yBase, float height, float alphaBottom,
                                            float red, float green, float blue) {
-        PoseStack.Pose pose = poseStack.last();
         Matrix4f matrix = pose.pose();
         float alphaTop = 0F;
         consumer.addVertex(matrix, x1, yBase, z1).setColor(red, green, blue, alphaBottom).setUv(0, 1)
@@ -159,10 +175,5 @@ public class RendererTelegraph extends EntityRenderer<EntityTelegraph> {
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(packedLight).setNormal(pose, nx, ny, nz);
         consumer.addVertex(matrix, x1, yBase + height, z1).setColor(red, green, blue, alphaTop).setUv(0, 0)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(packedLight).setNormal(pose, nx, ny, nz);
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(EntityTelegraph entity) {
-        return WHITE_TEXTURE;
     }
 }

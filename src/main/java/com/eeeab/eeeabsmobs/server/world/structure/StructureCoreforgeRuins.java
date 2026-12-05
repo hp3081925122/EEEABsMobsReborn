@@ -8,10 +8,10 @@ import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
@@ -31,11 +31,11 @@ import java.util.Optional;
 
 public class StructureCoreforgeRuins extends Structure {
     public static final MapCodec<StructureCoreforgeRuins> CODEC = simpleCodec(StructureCoreforgeRuins::new);
-    private static final ResourceLocation ANCIENT_TOMB_1 = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "coreforge_ruins1");
-    private static final ResourceLocation ANCIENT_TOMB_2 = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "coreforge_ruins2");
-    private static final ResourceLocation ANCIENT_TOMB_3 = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "coreforge_ruins3");
-    private static final ResourceLocation ANCIENT_TOMB_4 = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "coreforge_ruins4");
-    private static final Map<ResourceLocation, BlockPos> OFFSET = new ImmutableMap.Builder<ResourceLocation, BlockPos>()
+    private static final Identifier ANCIENT_TOMB_1 = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "coreforge_ruins1");
+    private static final Identifier ANCIENT_TOMB_2 = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "coreforge_ruins2");
+    private static final Identifier ANCIENT_TOMB_3 = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "coreforge_ruins3");
+    private static final Identifier ANCIENT_TOMB_4 = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "coreforge_ruins4");
+    private static final Map<Identifier, BlockPos> OFFSET = new ImmutableMap.Builder<Identifier, BlockPos>()
             .put(ANCIENT_TOMB_1, new BlockPos(0, 1, 0))
             .put(ANCIENT_TOMB_2, new BlockPos(0, 1, 0))
             .put(ANCIENT_TOMB_3, new BlockPos(0, 1, 0))
@@ -92,12 +92,12 @@ public class StructureCoreforgeRuins extends Structure {
     }
 
     public static class Piece extends TemplateStructurePiece {
-        public Piece(StructureTemplateManager manager, ResourceLocation location, Rotation rotation, BlockPos blockPos) {
+        public Piece(StructureTemplateManager manager, Identifier location, Rotation rotation, BlockPos blockPos) {
             super(StructuresInit.GUL.get(), 0, manager, location, location.toString(), makeSettings(rotation), makePosition(location, blockPos));
         }
 
         public Piece(StructureTemplateManager templateManagerIn, CompoundTag tagCompound) {
-            super(StructuresInit.GUL.get(), tagCompound, templateManagerIn, (location) -> makeSettings(Rotation.valueOf(tagCompound.getString("Rot"))));
+            super(StructuresInit.GUL.get(), tagCompound, templateManagerIn, (location) -> makeSettings(Rotation.valueOf(tagCompound.getStringOr("Rot", "NONE"))));
         }
 
         public Piece(StructurePieceSerializationContext context, CompoundTag tag) {
@@ -109,7 +109,7 @@ public class StructureCoreforgeRuins extends Structure {
             return (new StructurePlaceSettings()).setRotation(rotation).setMirror(Mirror.NONE).addProcessor(blockignoreprocessor).addProcessor(new ProtectedBlockProcessor(BlockTags.FEATURES_CANNOT_REPLACE)).setLiquidSettings(net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.IGNORE_WATERLOGGING);
         }
 
-        private static BlockPos makePosition(ResourceLocation location, BlockPos blockPos) {
+        private static BlockPos makePosition(Identifier location, BlockPos blockPos) {
             return blockPos.offset(StructureCoreforgeRuins.OFFSET.get(location));
         }
 
@@ -122,31 +122,31 @@ public class StructureCoreforgeRuins extends Structure {
         @Override
         protected void handleDataMarker(String function, BlockPos blockPos, ServerLevelAccessor levelAccessor, RandomSource source, BoundingBox box) {
             if ("realm_warden_spawn".equals(function)) {
-                spawnRelicronEntity(EntityInit.REALM_WARDEN.get().create(levelAccessor.getLevel()), blockPos, levelAccessor);
+                spawnRelicronEntity(EntityInit.REALM_WARDEN.get().create(levelAccessor.getLevel(), EntitySpawnReason.STRUCTURE), blockPos, levelAccessor);
             }
 
             if ("annihilator_spawn".equals(function)) {
-                spawnRelicronEntity(EntityInit.RELIC_ANNIHILATOR.get().create(levelAccessor.getLevel()), blockPos, levelAccessor);
+                spawnRelicronEntity(EntityInit.RELIC_ANNIHILATOR.get().create(levelAccessor.getLevel(), EntitySpawnReason.STRUCTURE), blockPos, levelAccessor);
             }
 
             if ("earthshaker_spawn".equals(function)) {
-                spawnRelicronEntity(EntityInit.RELIC_EARTHSHAKER.get().create(levelAccessor.getLevel()), blockPos, levelAccessor);
+                spawnRelicronEntity(EntityInit.RELIC_EARTHSHAKER.get().create(levelAccessor.getLevel(), EntitySpawnReason.STRUCTURE), blockPos, levelAccessor);
             }
 
             if ("ripper_spawn".equals(function)) {
-                spawnRelicronEntity(EntityInit.RELIC_RIPPER.get().create(levelAccessor.getLevel()), blockPos, levelAccessor);
+                spawnRelicronEntity(EntityInit.RELIC_RIPPER.get().create(levelAccessor.getLevel(), EntitySpawnReason.STRUCTURE), blockPos, levelAccessor);
             }
 
             if ("observer_spawn".equals(function)) {
-                spawnRelicronEntity(EntityInit.RELIC_OBSERVER.get().create(levelAccessor.getLevel()), blockPos, levelAccessor);
+                spawnRelicronEntity(EntityInit.RELIC_OBSERVER.get().create(levelAccessor.getLevel(), EntitySpawnReason.STRUCTURE), blockPos, levelAccessor);
             }
         }
 
         private static void spawnRelicronEntity(AbstractRelicron relicron, BlockPos blockPos, ServerLevelAccessor levelAccessor) {
             levelAccessor.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 2);
             if (relicron != null) {
-                relicron.moveTo(blockPos, 0, 0);
-                relicron.finalizeSpawn(levelAccessor, levelAccessor.getCurrentDifficultyAt(blockPos), MobSpawnType.STRUCTURE, null);
+                relicron.snapTo(blockPos, 0, 0);
+                relicron.finalizeSpawn(levelAccessor, levelAccessor.getCurrentDifficultyAt(blockPos), EntitySpawnReason.STRUCTURE, null);
                 relicron.setActive(false);
                 relicron.setAlwaysActive(false);
                 levelAccessor.addFreshEntity(relicron);

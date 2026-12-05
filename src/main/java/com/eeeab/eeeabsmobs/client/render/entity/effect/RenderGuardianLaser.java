@@ -1,21 +1,21 @@
 package com.eeeab.eeeabsmobs.client.render.entity.effect;
 
+import com.eeeab.animate.client.render.EEEABEntityRenderState;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.server.entity.effect.EntityGuardianLaser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import org.joml.Quaternionf;
 
-@OnlyIn(Dist.CLIENT)
 public class RenderGuardianLaser extends RenderAbsBeam<EntityGuardianLaser> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/guardian_laser.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/guardian_laser.png");
     private static final float TEXTURE_WIDTH = 256;
     private static final float TEXTURE_HEIGHT = 32;
     private boolean playerView;
@@ -25,12 +25,14 @@ public class RenderGuardianLaser extends RenderAbsBeam<EntityGuardianLaser> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityGuardianLaser entity) {
+    public Identifier getTextureLocation(EntityGuardianLaser entity) {
         return TEXTURE;
     }
 
     @Override
-    public void render(EntityGuardianLaser laser, float entityYaw, float delta, PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn) {
+    public void submit(EEEABEntityRenderState<EntityGuardianLaser> state, PoseStack matrixStackIn, SubmitNodeCollector collector, CameraRenderState camera) {
+        EntityGuardianLaser laser = state.entity;
+        if (laser == null) return;
         playerView = laser.getOwner() instanceof Player && Minecraft.getInstance().player == laser.getOwner() && Minecraft.getInstance().options.getCameraType() == CameraType.FIRST_PERSON;
         EntityGuardianLaser.UserType type = laser.getUserType();
         if (type == EntityGuardianLaser.UserType.RELIC_ANNIHILATOR && !laser.scaleControlled.isEnd() && laser.displayControlled.isEnd()) {
@@ -40,7 +42,7 @@ public class RenderGuardianLaser extends RenderAbsBeam<EntityGuardianLaser> {
             quadRadius = type.radius;
             beamRadius = type.beamRadius;
         }
-        super.render(laser, entityYaw, delta, matrixStackIn, bufferIn, packedLightIn);
+        super.submit(state, matrixStackIn, collector, camera);
     }
 
     @Override
@@ -54,9 +56,9 @@ public class RenderGuardianLaser extends RenderAbsBeam<EntityGuardianLaser> {
     }
 
     @Override
-    protected void renderStart(EntityGuardianLaser laser, int frame, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn) {
+    protected void renderStart(EntityGuardianLaser laser, int frame, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn, Quaternionf camOrientation) {
         if (playerView) return;
-        super.renderStart(laser, frame, matrixStackIn, builder, delta, packedLightIn);
+        super.renderStart(laser, frame, matrixStackIn, builder, delta, packedLightIn, camOrientation);
     }
 
     @Override

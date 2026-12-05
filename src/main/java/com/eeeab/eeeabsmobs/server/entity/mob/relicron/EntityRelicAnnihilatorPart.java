@@ -3,6 +3,7 @@ package com.eeeab.eeeabsmobs.server.entity.mob.relicron;
 import com.eeeab.animate.server.animation.Animation;
 import com.eeeab.eeeabsmobs.server.entity.ModEntityPart;
 import com.eeeab.eeeabsmobs.server.entity.util.ModEntityUtils;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 
@@ -12,12 +13,12 @@ public class EntityRelicAnnihilatorPart extends ModEntityPart<EntityRelicAnnihil
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (!this.isInvulnerableTo(source) && (ModEntityUtils.isProjectileSource(source) || !source.isDirect())) {
-            if (damage > 1F && this.enabled() && this.entity.hurt(source, damage, true)) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if (!this.isPartInvulnerable(source) && (ModEntityUtils.isProjectileSource(source) || !source.isDirect())) {
+            if (damage > 1F && this.enabled() && this.entity.hurt(level, source, damage, true)) {
                 boolean flag = !this.entity.isBlinded();
                 if (flag) this.entity.setBlind(true);
-                //非困难模式下可在弱点击破期间打断招式
+                // 非困难模式下可在弱点击破期间打断招式
                 if (flag || this.level().getDifficulty() != Difficulty.HARD) this.entity.playAnimation(EntityRelicAnnihilator.STUN_ANIMATION);
                 return true;
             }

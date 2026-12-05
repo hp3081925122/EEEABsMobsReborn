@@ -26,6 +26,6 @@ public class ModDamageSourceProvider {
     }
 
     private static String getMsgId(ResourceKey<DamageType> key) {
-        return key.location().toLanguageKey();
+        return key.identifier().toLanguageKey();
     }
 }

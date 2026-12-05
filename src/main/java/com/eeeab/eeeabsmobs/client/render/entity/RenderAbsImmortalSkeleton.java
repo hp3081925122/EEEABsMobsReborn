@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.client.render.entity;
 
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.client.model.entity.ModelAbsImmortalSkeleton;
 import com.eeeab.eeeabsmobs.client.model.util.ModModelLayer;
@@ -10,40 +11,38 @@ import com.eeeab.eeeabsmobs.server.entity.mob.immortal.EntityAbsImmortalSkeleton
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
 
 import java.util.Map;
 
-@OnlyIn(Dist.CLIENT)
-public class RenderAbsImmortalSkeleton extends MobRenderer<EntityAbsImmortalSkeleton, ModelAbsImmortalSkeleton> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_skeleton.png");
-    private static final ResourceLocation GLOW_LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_skeleton_eyes.png");
-    private static final Map<ClassType, ResourceLocation> RESOURCE_LOCATION_MAP = ImmutableMap.of(
-            ClassType.ARCHER, ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_skeleton/archer.png"),
-            ClassType.KNIGHT, ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_skeleton/knight.png"),
-            ClassType.MAGE, ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_skeleton/mage.png"),
-            ClassType.WARRIOR, ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_skeleton/warrior.png")
+public class RenderAbsImmortalSkeleton extends ModMobRenderer<EntityAbsImmortalSkeleton, ModelAbsImmortalSkeleton> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_skeleton.png");
+    private static final Identifier GLOW_LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_skeleton_eyes.png");
+    private static final Map<ClassType, Identifier> RESOURCE_LOCATION_MAP = ImmutableMap.of(
+            ClassType.ARCHER, Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_skeleton/archer.png"),
+            ClassType.KNIGHT, Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_skeleton/knight.png"),
+            ClassType.MAGE, Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_skeleton/mage.png"),
+            ClassType.WARRIOR, Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_skeleton/warrior.png")
     );
 
     public RenderAbsImmortalSkeleton(EntityRendererProvider.Context context) {
         super(context, new ModelAbsImmortalSkeleton(context.bakeLayer(ModModelLayer.IMMORTAL_SKELETON)), 0.5F);
-        this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+        this.addLayer(new ItemInHandLayer<>(this));
         this.addLayer(new LayerGlow<>(this, GLOW_LAYER));
-        this.addLayer(new LayerVariantHolder<>(this, RESOURCE_LOCATION_MAP));
+        this.addLayer(new LayerVariantHolder<>(this, RESOURCE_LOCATION_MAP, EntityAbsImmortalSkeleton::getVariant));
     }
 
     @Override
-    protected void scale(EntityAbsImmortalSkeleton entity, PoseStack poseStack, float partialTickTime) {
-        float scale = entity.getVariant().scale;
-        poseStack.scale(scale, scale, scale);
+    protected void scale(EEEABLivingRenderState<EntityAbsImmortalSkeleton> state, PoseStack poseStack) {
+        if (state.entity != null) {
+            float scale = state.entity.getVariant().scale;
+            poseStack.scale(scale, scale, scale);
+        }
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityAbsImmortalSkeleton entity) {
+    public Identifier getTextureLocation(EEEABLivingRenderState<EntityAbsImmortalSkeleton> state) {
         return TEXTURE;
     }
 }

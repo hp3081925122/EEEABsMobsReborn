@@ -5,7 +5,7 @@ import com.eeeab.animate.server.animation.AnimationNotification;
 import com.eeeab.animate.server.event.AnimationEvent;
 import com.eeeab.eeeabsmobs.server.entity.EEEABMobLibrary;
 import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
@@ -20,9 +20,9 @@ public final class CombatTriggerEvent {
     //@SubscribeEvent
     //public void onEntityJoinLevel(EntityJoinLevelEvent event) {
     //    if (!ModConfigHandler.COMMON.others.enableCombatPrompts.get()) return;
-    //    if (event.getLevel().isClientSide || event.loadedFromDisk()) return;
+    //    if (event.getLevel().isClientSide() || event.loadedFromDisk()) return;
     //    if (event.getEntity() instanceof LivingEntity entity) {
-    //        ResourceLocation entityId = EntityType.getKey(entity.getType());
+    //        Identifier entityId = EntityType.getKey(entity.getType());
     //        if (CombatTriggerHandler.canTriggerEntityType(entityId)) {
     //            List<ServerPlayer> nearbyPlayers = event.getLevel().getEntitiesOfClass(
     //                    ServerPlayer.class,
@@ -40,9 +40,9 @@ public final class CombatTriggerEvent {
     public void onAnimationStart(AnimationEvent.Start<EEEABMobLibrary> event) {
         if (!ModConfigHandler.COMMON.others.enableCombatPrompts.get()) return;
         EEEABMobLibrary entity = event.getEntity();
-        if (entity.level().isClientSide) return;
+        if (entity.level().isClientSide()) return;
         if (!(event.getAnimation() instanceof AnimationNotification)) return;
-        ResourceLocation entityId = EntityType.getKey(entity.getType());
+        Identifier entityId = EntityType.getKey(entity.getType());
         if (CombatTriggerHandler.canTriggerEntityType(entityId)) {
             double range = entity.getAttributeValue(Attributes.FOLLOW_RANGE);
             List<ServerPlayer> nearbyPlayers = entity.level().getEntitiesOfClass(

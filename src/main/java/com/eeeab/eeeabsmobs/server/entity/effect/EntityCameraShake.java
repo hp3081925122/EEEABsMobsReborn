@@ -1,21 +1,20 @@
 package com.eeeab.eeeabsmobs.server.entity.effect;
 
 import com.eeeab.eeeabsmobs.server.init.EntityInit;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 //参考自: https://github.com/BobMowzie/MowziesMobs/blob/master/src/main/java/com/bobmowzie/mowziesmobs/server/entity/effects/EntityCameraShake.java
 public class EntityCameraShake extends Entity implements IEntity {
@@ -37,7 +36,6 @@ public class EntityCameraShake extends Entity implements IEntity {
         setPos(position.x(), position.y(), position.z());
     }
 
-    @OnlyIn(Dist.CLIENT)
     public float getShakeAmount(Player player, float delta) {
         float ticksDelta = tickCount + delta;
         float timeFrac = 1.0f - (ticksDelta - getDuration()) / (getFadeDuration() + 1.0f);
@@ -104,25 +102,30 @@ public class EntityCameraShake extends Entity implements IEntity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
-        setRadius(compound.getFloat("radius"));
-        setMagnitude(compound.getFloat("magnitude"));
-        setDuration(compound.getInt("duration"));
-        setFadeDuration(compound.getInt("fade_duration"));
-        tickCount = compound.getInt("ticks_existed");
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
-        compound.putFloat("radius", getRadius());
-        compound.putFloat("magnitude", getMagnitude());
-        compound.putInt("duration", getDuration());
-        compound.putInt("fade_duration", getFadeDuration());
-        compound.putInt("ticks_existed", tickCount);
+    protected void readAdditionalSaveData(ValueInput input) {
+        setRadius(input.getFloatOr("radius", 10.0F));
+        setMagnitude(input.getFloatOr("magnitude", 1.0F));
+        setDuration(input.getIntOr("duration", 0));
+        setFadeDuration(input.getIntOr("fade_duration", 5));
+        tickCount = input.getIntOr("ticks_existed", 0);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putFloat("radius", getRadius());
+        output.putFloat("magnitude", getMagnitude());
+        output.putInt("duration", getDuration());
+        output.putInt("fade_duration", getFadeDuration());
+        output.putInt("ticks_existed", tickCount);
     }
 
     public static void cameraShake(Level world, Vec3 position, float radius, float magnitude, int duration, int fadeDuration) {
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             EntityCameraShake cameraShake = new EntityCameraShake(world, position, radius, magnitude, duration, fadeDuration);
             world.addFreshEntity(cameraShake);
         }

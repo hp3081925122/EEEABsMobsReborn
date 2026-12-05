@@ -5,27 +5,28 @@ import com.eeeab.eeeabsmobs.server.util.TranslateUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 
-import java.util.List;
+import java.util.function.Consumer;
 
-public class ItemImmortalSword extends SwordItem {
-    public ItemImmortalSword(Tier tier, int attackDamageModifier, float attackSpeedModifier, Properties properties) {
-        super(tier, properties.attributes(SwordItem.createAttributes(tier, attackDamageModifier, attackSpeedModifier)));
+public class ItemImmortalSword extends Item {
+    public ItemImmortalSword(ToolMaterial material, float attackDamageModifier, float attackSpeedModifier, Properties properties) {
+        super(properties.sword(material, attackDamageModifier, attackSpeedModifier));
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
-        super.appendHoverText(stack, context, tooltip, flagIn);
-        tooltip.add(TranslateUtils.simpleItemText(this.getDescriptionId()));
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
+        super.appendHoverText(stack, context, display, tooltip, flagIn);
+        tooltip.accept(TranslateUtils.simpleItemText(this.getDescriptionId()));
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack itemStack, LivingEntity target, LivingEntity entity) {
+    public void hurtEnemy(ItemStack itemStack, LivingEntity target, LivingEntity entity) {
         target.addEffect(new MobEffectInstance(EffectInit.ERODE_EFFECT, 100, 0));
-        return super.hurtEnemy(itemStack, target, entity);
+        super.hurtEnemy(itemStack, target, entity);
     }
 }

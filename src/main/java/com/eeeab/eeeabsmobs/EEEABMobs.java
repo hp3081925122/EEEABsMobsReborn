@@ -38,7 +38,7 @@ public class EEEABMobs {
     public static final ServerProxy PROXY = createProxy();
 
     private static ServerProxy createProxy() {
-        if (FMLEnvironment.dist.isClient()) {
+        if (FMLEnvironment.getDist().isClient()) {
             return ((Supplier<ServerProxy>) ClientProxy::new).get();
         }
         return new ServerProxy();
@@ -47,7 +47,6 @@ public class EEEABMobs {
     public EEEABMobs(IEventBus bus, ModContainer modContainer) {
         DataComponentInit.register(bus);
         AttachmentInit.register(bus);
-        ArmorMaterialInit.register(bus);
         ItemInit.register(bus);
         BlockInit.register(bus);
         BlockEntityInit.register(bus);

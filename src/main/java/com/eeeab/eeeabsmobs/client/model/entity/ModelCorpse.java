@@ -1,18 +1,14 @@
 package com.eeeab.eeeabsmobs.client.model.entity;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModLivingModel;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationCommon;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationCorpse;
 import com.eeeab.eeeabsmobs.server.entity.mob.corpse.EntityCorpse;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelCorpse<T extends EntityCorpse> extends ModHierarchicalModel<T> {
-    private final ModelPart root;
+public class ModelCorpse<T extends EntityCorpse> extends ModLivingModel<T> {
     private final ModelPart head;
     private final ModelPart upper;
     private final ModelPart leftArm;
@@ -21,7 +17,7 @@ public class ModelCorpse<T extends EntityCorpse> extends ModHierarchicalModel<T>
     private final ModelPart leftLeg;
 
     public ModelCorpse(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
         this.upper = this.root.getChild("upper");
         this.head = this.upper.getChild("head");
         this.rightArm = this.upper.getChild("rightArm");
@@ -66,12 +62,6 @@ public class ModelCorpse<T extends EntityCorpse> extends ModHierarchicalModel<T>
         PartDefinition rightLeg = lower.addOrReplaceChild("rightLeg", CubeListBuilder.create().texOffs(0, 22).mirror().addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(-2.0F, 0.0F, 0.0F));
         PartDefinition leftLeg = lower.addOrReplaceChild("leftLeg", CubeListBuilder.create().texOffs(0, 22).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offset(2.0F, 0.0F, 0.0F));
         return LayerDefinition.create(meshdefinition, 64, 64);
-    }
-
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override

@@ -1,27 +1,25 @@
 package com.eeeab.eeeabsmobs.client.render.entity.effect;
 
+import com.eeeab.animate.client.render.EEEABEntityRenderState;
 import com.eeeab.eeeabsmobs.client.render.ModRenderType;
 import com.eeeab.eeeabsmobs.server.entity.effect.EntityAbsBeam;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
-@OnlyIn(Dist.CLIENT)
-//基于自: https://github.com/BobMowzie/MowziesMobs/blob/master/src/main/java/com/bobmowzie/mowziesmobs/client/render/entity/RenderSolarBeam.java
-public abstract class RenderAbsBeam<T extends EntityAbsBeam> extends EntityRenderer<T> {
+// 基于自: https://github.com/BobMowzie/MowziesMobs/blob/master/src/main/java/com/bobmowzie/mowziesmobs/client/render/entity/RenderSolarBeam.java
+public abstract class RenderAbsBeam<T extends EntityAbsBeam> extends EntityRenderer<T, EEEABEntityRenderState<T>> {
     private static final float TEXTURE_WIDTH = 256;
     private static final float TEXTURE_HEIGHT = 32;
     protected float quadRadius;
@@ -34,10 +32,29 @@ public abstract class RenderAbsBeam<T extends EntityAbsBeam> extends EntityRende
     }
 
     @Override
-    public abstract ResourceLocation getTextureLocation(T entity);
+    protected boolean affectedByCulling(T entity) {
+        return false;
+    }
 
     @Override
-    public void render(T laser, float entityYaw, float delta, PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn) {
+    public EEEABEntityRenderState<T> createRenderState() {
+        return new EEEABEntityRenderState<>();
+    }
+
+    @Override
+    public void extractRenderState(T entity, EEEABEntityRenderState<T> state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.entity = entity;
+    }
+
+    public abstract Identifier getTextureLocation(T entity);
+
+    @Override
+    public void submit(EEEABEntityRenderState<T> state, PoseStack matrixStackIn, SubmitNodeCollector collector, CameraRenderState camera) {
+        T laser = state.entity;
+        if (laser == null || !laser.isAccumulating()) return;
+        float delta = state.partialTick;
+        int packedLightIn = state.lightCoords;
         double collidePosX = laser.prevCollidePosX + (laser.collidePosX - laser.prevCollidePosX) * delta;
         double collidePosY = laser.prevCollidePosY + (laser.collidePosY - laser.prevCollidePosY) * delta;
         double collidePosZ = laser.prevCollidePosZ + (laser.collidePosZ - laser.prevCollidePosZ) * delta;
@@ -46,23 +63,45 @@ public abstract class RenderAbsBeam<T extends EntityAbsBeam> extends EntityRende
         double posZ = laser.zo + (laser.getZ() - laser.zo) * delta;
         float yaw = laser.preYaw + (laser.yaw - laser.preYaw) * delta;
         float pitch = laser.prePitch + (laser.pitch - laser.prePitch) * delta;
-        //计算两点坐标+碰撞检测得出激光长度
+        // 计算两点坐标+碰撞检测得出激光长度
         float length = (float) Math.sqrt(Math.pow(collidePosX - posX, 2) + Math.pow(collidePosY - posY, 2) + Math.pow(collidePosZ - posZ, 2));
         int frame = Mth.floor((laser.displayControlled.getTimer() - 1 + delta) * 2);
         if (frame < 0) {
             frame = 6;
         }
-        if (!laser.isAccumulating()) return;
-        VertexConsumer vertex$builder = bufferIn.getBuffer(ModRenderType.getGlowingEffect(getTextureLocation(laser)));
-        renderStart(laser, frame, matrixStackIn, vertex$builder, delta, packedLightIn);
-        renderBeam(length, 180f / (float) Math.PI * yaw, 180f / (float) Math.PI * pitch, frame, matrixStackIn, vertex$builder, packedLightIn);
-        matrixStackIn.pushPose();
-        matrixStackIn.translate(collidePosX - posX, collidePosY - posY, collidePosZ - posZ);
-        renderEnd(laser, frame, laser.blockSide, matrixStackIn, vertex$builder, delta, packedLightIn);
-        matrixStackIn.popPose();
+        int finalFrame = frame;
+        float camXRot = camera.xRot;
+        Quaternionf camOrientation = new Quaternionf(camera.orientation);
+        double dx = collidePosX - posX;
+        double dy = collidePosY - posY;
+        double dz = collidePosZ - posZ;
+        Direction hitSide = laser.blockSide;
+        float curQuadRadius = this.quadRadius;
+        float curBeamRadius = this.beamRadius;
+
+        collector.submitCustomGeometry(matrixStackIn, ModRenderType.getGlowingEffect(getTextureLocation(laser)), (pose, vertexBuilder) -> {
+            float savedQuad = this.quadRadius;
+            float savedBeam = this.beamRadius;
+            this.quadRadius = curQuadRadius;
+            this.beamRadius = curBeamRadius;
+
+            PoseStack localStack = new PoseStack();
+            localStack.last().pose().set(pose.pose());
+            localStack.last().normal().set(pose.normal());
+
+            renderStart(laser, finalFrame, localStack, vertexBuilder, delta, packedLightIn, camOrientation);
+            renderBeam(length, 180f / (float) Math.PI * yaw, 180f / (float) Math.PI * pitch, finalFrame, localStack, vertexBuilder, packedLightIn, camXRot);
+            localStack.pushPose();
+            localStack.translate(dx, dy, dz);
+            renderEnd(laser, finalFrame, hitSide, localStack, vertexBuilder, delta, packedLightIn, camOrientation);
+            localStack.popPose();
+
+            this.quadRadius = savedQuad;
+            this.beamRadius = savedBeam;
+        });
     }
 
-    //渲染四边形平面
+    // 渲染四边形平面
     protected void renderFlatQuad(int frame, PoseStack matrixStackIn, VertexConsumer builder, int packedLightIn, boolean inGround) {
         float minU = 0 + 16F / TEXTURE_WIDTH * frame;
         float minV = 0;
@@ -72,30 +111,28 @@ public abstract class RenderAbsBeam<T extends EntityAbsBeam> extends EntityRende
         drawVertex(size, matrixStackIn, builder, packedLightIn, size, -size, minU, minV, maxV, maxU);
     }
 
-    //渲染激光起始位置
-    protected void renderStart(T entity, int frame, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn) {
+    // 渲染激光起始位置
+    protected void renderStart(T entity, int frame, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn, Quaternionf camOrientation) {
         matrixStackIn.pushPose();
-        Quaternionf quaternionf = this.entityRenderDispatcher.cameraOrientation();
-        matrixStackIn.mulPose(quaternionf);
-        // 补偿 1.21.1 cameraOrientation 绕 Y 轴 180 度变化，保持与 1.20.1 一致的朝向
+        matrixStackIn.mulPose(camOrientation);
+        // 补偿高版本 cameraOrientation 绕 Y 轴 180 度变化，保持一致的朝向
         matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F));
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, false);
         matrixStackIn.popPose();
     }
 
-    //渲染激光后半部分
-    protected void renderEnd(T entity, int frame, Direction side, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn) {
+    // 渲染激光后半部分
+    protected void renderEnd(T entity, int frame, Direction side, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn, Quaternionf camOrientation) {
         matrixStackIn.pushPose();
-        Quaternionf quat = this.entityRenderDispatcher.cameraOrientation();
-        matrixStackIn.mulPose(quat);
+        matrixStackIn.mulPose(camOrientation);
         matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F));
         renderFlatQuad(frame, matrixStackIn, builder, packedLightIn, false);
         matrixStackIn.popPose();
-        //判断有没有接触地面
+        // 判断有没有接触地面
         if (side == null) {
             return;
         }
-        //渲染激光照射在地面的纹理
+        // 渲染激光照射在地面的纹理
         matrixStackIn.pushPose();
         Quaternionf rotation = side.getRotation();
         rotation.mul(Axis.XP.rotationDegrees(90F));
@@ -105,45 +142,42 @@ public abstract class RenderAbsBeam<T extends EntityAbsBeam> extends EntityRende
         matrixStackIn.popPose();
     }
 
-    //渲染光束
-    protected void renderBeam(float length, float yaw, float pitch, int frame, PoseStack matrixStackIn, VertexConsumer builder, int packedLightIn) {
+    // 渲染光束
+    protected void renderBeam(float length, float yaw, float pitch, int frame, PoseStack matrixStackIn, VertexConsumer builder, int packedLightIn, float camXRot) {
         matrixStackIn.pushPose();
-        //旋转角度
+        // 旋转角度
         matrixStackIn.mulPose(Axis.XP.rotationDegrees(90F));
         matrixStackIn.mulPose(Axis.ZP.rotationDegrees(yaw - 90F));
         matrixStackIn.mulPose(Axis.XP.rotationDegrees(-pitch));
 
-        //绘制一根射线
+        // 绘制四片交叉射线
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(Minecraft.getInstance().gameRenderer.getMainCamera().getXRot() + 90F));
+        matrixStackIn.mulPose(Axis.YP.rotationDegrees(camXRot + 90F));
         drawBeam(length, frame, matrixStackIn, builder, packedLightIn);
         matrixStackIn.popPose();
 
-        //绘制一根射线
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(-Minecraft.getInstance().gameRenderer.getMainCamera().getXRot() - 90F));
+        matrixStackIn.mulPose(Axis.YP.rotationDegrees(-camXRot - 90F));
         drawBeam(length, frame, matrixStackIn, builder, packedLightIn);
         matrixStackIn.popPose();
 
-        //绘制一根射线
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(-Minecraft.getInstance().gameRenderer.getMainCamera().getXRot() + 180F));
+        matrixStackIn.mulPose(Axis.YP.rotationDegrees(-camXRot + 180F));
         drawBeam(length, frame, matrixStackIn, builder, packedLightIn);
         matrixStackIn.popPose();
 
-        //绘制一根射线
         matrixStackIn.pushPose();
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(-Minecraft.getInstance().gameRenderer.getMainCamera().getXRot() - 180F));
+        matrixStackIn.mulPose(Axis.YP.rotationDegrees(-camXRot - 180F));
         drawBeam(length, frame, matrixStackIn, builder, packedLightIn);
         matrixStackIn.popPose();
 
         matrixStackIn.popPose();
     }
 
-    //绘制光束
+    // 绘制光束
     protected void drawBeam(float length, int frame, PoseStack matrixStackIn, VertexConsumer builder, int packedLightIn) {
         float minU = 0;
-        //通过控制帧数,来渲染二维UV的最高位置
+        // 通过控制帧数，渲染二维 UV 的对应行
         float minV = 16 / TEXTURE_HEIGHT + 1 / TEXTURE_HEIGHT * frame;
         float maxU = minU + 20 / TEXTURE_WIDTH;
         float maxV = minV + 1 / TEXTURE_HEIGHT;

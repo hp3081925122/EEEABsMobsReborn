@@ -1,23 +1,25 @@
 package com.eeeab.eeeabsmobs.client.particle;
 
 import com.eeeab.eeeabsmobs.client.render.ModRenderType;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.*;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.util.RandomSource;
 
-@OnlyIn(Dist.CLIENT)
-public class ParticleDust extends TextureSheetParticle {
+public class ParticleDust extends SingleQuadParticle {
     private final float scale, airDiffusionSpeed, maxAlpha;
     private final boolean emissive;
     private final EnumDustBehavior behavior;
@@ -28,8 +30,8 @@ public class ParticleDust extends TextureSheetParticle {
         CONSTANT
     }
 
-    public ParticleDust(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, double scale, int duration, EnumDustBehavior behavior, double airDiffusionSpeed, boolean emissive) {
-        super(world, x, y, z);
+    public ParticleDust(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, double scale, int duration, EnumDustBehavior behavior, double airDiffusionSpeed, boolean emissive, TextureAtlasSprite sprite) {
+        super(world, x, y, z, sprite);
         float randomFactor = 0.6F + 0.4F * this.random.nextFloat();
         this.scale = (float) scale * 0.05F * randomFactor;
         this.maxAlpha = 0.25F + this.random.nextFloat() * 0.25F;
@@ -44,8 +46,8 @@ public class ParticleDust extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ModRenderType.PARTICLE_SHEET_TRANSLUCENT_NO_DEPTH;
+    protected SingleQuadParticle.Layer getLayer() {
+        return ModRenderType.PARTICLE_LAYER_TRANSLUCENT_NO_DEPTH;
     }
 
     @Override
@@ -57,24 +59,24 @@ public class ParticleDust extends TextureSheetParticle {
     }
 
     @Override
-    protected int getLightColor(float partialTick) {
-        return this.emissive ? 240 : super.getLightColor(partialTick);
+    protected int getLightCoords(float partialTick) {
+        return this.emissive ? 240 : super.getLightCoords(partialTick);
     }
 
     @Override
-    public void render(VertexConsumer buffer, Camera renderInfo, float partialTicks) {
+    public void extract(QuadParticleRenderState state, Camera renderInfo, float partialTicks) {
         float var = (age + partialTicks) / (float) lifetime;
         var = Mth.clamp(var, 0.0F, 1.0F);
         float fadeStart = 0.1F;
-        float alpha;
+        float currentAlpha;
         if (var <= fadeStart) {
-            alpha = maxAlpha;
+            currentAlpha = maxAlpha;
         } else {
             float t = (var - fadeStart) / (1 - fadeStart);
-            alpha = maxAlpha * (float) (1 - Math.pow(t, 3));
+            currentAlpha = maxAlpha * (float) (1 - Math.pow(t, 3));
         }
-        if (alpha < 0.01F) alpha = 0.01F;
-        this.alpha = alpha;
+        if (currentAlpha < 0.01F) currentAlpha = 0.01F;
+        this.alpha = currentAlpha;
         if (behavior == EnumDustBehavior.SHRINK) {
             this.quadSize = scale * ((1 - 0.7f * var) + 0.3f);
         } else if (behavior == EnumDustBehavior.GROW) {
@@ -82,11 +84,9 @@ public class ParticleDust extends TextureSheetParticle {
         } else {
             this.quadSize = scale;
         }
-        super.render(buffer, renderInfo, partialTicks);
+        super.extract(state, renderInfo, partialTicks);
     }
 
-
-    @OnlyIn(Dist.CLIENT)
     public static final class Factory implements ParticleProvider<DustData> {
         private final SpriteSet spriteSet;
 
@@ -95,8 +95,8 @@ public class ParticleDust extends TextureSheetParticle {
         }
 
         @Override
-        public Particle createParticle(DustData typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-            ParticleDust particleDust = new ParticleDust(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, typeIn.getScale(), typeIn.getDuration(), typeIn.getBehavior(), typeIn.getAirDiffusionSpeed(), typeIn.getEmissive());
+        public Particle createParticle(DustData typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
+            ParticleDust particleDust = new ParticleDust(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, typeIn.getScale(), typeIn.getDuration(), typeIn.getBehavior(), typeIn.getAirDiffusionSpeed(), typeIn.getEmissive(), spriteSet.first());
             particleDust.setSpriteFromAge(spriteSet);
             float randomFactor = (particleDust.random.nextFloat() - particleDust.random.nextFloat()) * 0.1F;
             particleDust.setColor(clampColor(typeIn.getR() + randomFactor), clampColor(typeIn.getG() + randomFactor), clampColor(typeIn.getB() + randomFactor));

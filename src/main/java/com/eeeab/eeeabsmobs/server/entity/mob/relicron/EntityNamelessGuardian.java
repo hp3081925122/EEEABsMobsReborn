@@ -31,8 +31,6 @@ import com.eeeab.eeeabsmobs.server.util.ModTagKey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -61,15 +59,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -78,7 +77,7 @@ import java.util.List;
 import java.util.Optional;
 
 //创建于 2023/1/17 终于 2026
-public class EntityNamelessGuardian extends AbstractRelicron implements PowerableMob {
+public class EntityNamelessGuardian extends AbstractRelicron {
     public static final Animation DIE_ANIMATION = Animation.create(51);
     public static final Animation ROAR_ANIMATION = Animation.create(80);
     public static final Animation ATTACK_ANIMATION1 = Animation.create(36);
@@ -190,11 +189,11 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
         //this.dynamicListener = new DynamicGameEventListener<>(new Listener());
         this.setId(ENTITY_COUNTER.getAndAdd(this.subEntities.length + 1) + 1);
         this.setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0.0F);
-        this.setPathfindingMalus(PathType.DAMAGE_OTHER, 8.0F);
+        this.setPathfindingMalus(PathType.DAMAGING, 8.0F);
         this.setPathfindingMalus(PathType.POWDER_SNOW, 8.0F);
         this.setPathfindingMalus(PathType.LAVA, 0.0F);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0.0F);
-        this.setPathfindingMalus(PathType.DANGER_FIRE, 0.0F);
+        this.setPathfindingMalus(PathType.FIRE, 0.0F);
+        this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 0.0F);
     }
 
     @Override
@@ -230,8 +229,8 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
     }
 
     @Override
-    public boolean canDisableShield() {
-        return true;
+    public float getSecondsToDisableBlocking() {
+        return 5.0F;
     }
 
     @Override
@@ -269,13 +268,13 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
     }
 
     @Override
-    protected boolean isAffectedByFluids() {
+    public boolean isAffectedByFluids() {
         return !(this.getAnimation() == LEAP_ANIMATION || this.getAnimation() == SMASH_DOWN_ANIMATION);
     }
 
     @Override
     protected void onAnimationStart(Animation animation) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             /*if (animation == ROAR_ANIMATION) {
                 if (!this.isChallengeMode()) this.level().broadcastEntityEvent(this, PLAY_CLIMAX_MUSIC_ID);
             } else */
@@ -294,7 +293,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
 
     @Override
     protected void onAnimationFinish(Animation animation) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (animation == DEACTIVATE_ANIMATION || animation == ACTIVATE_ANIMATION) {
                 this.fmFlag = true;
                 this.attackTick = this.madnessTick = this.nextMadnessTick = this.guardianInvulnerableTime = 0;
@@ -387,9 +386,9 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource damageSource) {
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
         Animation animation = this.getAnimation();
-        return (animation == ACTIVATE_ANIMATION || animation == DEACTIVATE_ANIMATION || animation == ROAR_ANIMATION || animation == WEAK_ANIMATION1 || animation == WEAK_ANIMATION3) || super.isInvulnerableTo(damageSource);
+        return (animation == ACTIVATE_ANIMATION || animation == DEACTIVATE_ANIMATION || animation == ROAR_ANIMATION || animation == WEAK_ANIMATION1 || animation == WEAK_ANIMATION3) || super.isInvulnerableTo(level, damageSource);
     }
 
     @Override
@@ -411,7 +410,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
 
         AnimationHandler.INSTANCE.updateAnimations(this);
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (this.getTarget() != null && this.shouldSetPowered() && this.noConflictingTasks()) {
                 this.removeAllEffects();
                 this.setNoAi(false);
@@ -468,13 +467,13 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
             this.doWalkEffect(10);
             if (tick > 2) this.doBreakAirEffect();
         } else if (this.getAnimation() == WEAK_ANIMATION2) {
-            if (this.level().isClientSide && tick % 5 == 0) {
+            if (this.level().isClientSide() && tick % 5 == 0) {
                 this.level().addParticle(ParticleTypes.LARGE_SMOKE, this.getRandomX(0.5D), this.getRandomY() - 1.5F, this.getRandomZ(0.5D), -0.15D + this.random.nextDouble() * 0.15D, -0.15D + this.random.nextDouble() * 0.15D, -0.15D + this.random.nextDouble() * 0.15D);
             }
         } else if (this.getAnimation() == LEAP_ANIMATION && tick == 13) {
-            if (!this.level().isClientSide) this.level().broadcastEntityEvent(this, (byte) 7);
+            if (!this.level().isClientSide()) this.level().broadcastEntityEvent(this, (byte) 7);
         } else if (this.getAnimation() == SMASH_DOWN_ANIMATION && tick == 4) {
-            if (!this.level().isClientSide) this.level().broadcastEntityEvent(this, (byte) 7);
+            if (!this.level().isClientSide()) this.level().broadcastEntityEvent(this, (byte) 7);
         } else if (this.getAnimation() == ACTIVATE_ANIMATION) {
             LivingEntity target = getTarget();
             if (target != null && tick > 40) {
@@ -486,7 +485,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
         if (this.isPowered()) {
             if (this.isPassenger()) this.stopRiding();
             if (this.isNoAi()) this.setNoAi(false);
-            if (this.level().isClientSide && this.tickCount % 10 == 0) {
+            if (this.level().isClientSide() && this.tickCount % 10 == 0) {
                 this.level().addParticle(ParticleInit.GUARDIAN_SPARK.get(), this.getRandomX(0.7D), this.getRandomY(), this.getRandomZ(0.7D), 0.0D, 0.07D, 0.0D);
             }
         }
@@ -499,7 +498,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
         float moveZ = (float) (this.getZ() - this.zo);
         float speed = Mth.sqrt(moveX * moveX + moveZ * moveZ);
 
-        if (this.level().isClientSide && speed > 0.05 && this.isActive() && !this.isSilent()) {
+        if (this.level().isClientSide() && speed > 0.05 && this.isActive() && !this.isSilent()) {
             if (this.frame % 22 == 1 && this.isNoAnimation()) {
                 this.level().playLocalSound(getX(), getY(), getZ(), SoundInit.NAMELESS_GUARDIAN_STEP.get(), this.getSoundSource(), 1F, 1.05F, false);
             }
@@ -584,7 +583,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
     }
 
     @Override
-    protected void makePoofParticles() {
+    public void makePoofParticles() {
         if (this.isPowered()) {
             for (int i = 0; i < 10; ++i) {
                 double d0 = this.random.nextGaussian() * 0.02D;
@@ -601,7 +600,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
     private void floatGuardian() {
         if (this.isInLava()) {
             CollisionContext collisioncontext = CollisionContext.of(this);
-            if (collisioncontext.isAbove(LiquidBlock.STABLE_SHAPE, this.blockPosition(), true) && !this.level().getFluidState(this.blockPosition().above()).is(FluidTags.LAVA)) {
+            if (collisioncontext.isAbove(this.getLiquidCollisionShape(), this.blockPosition(), true) && !this.level().getFluidState(this.blockPosition().above()).is(FluidTags.LAVA)) {
                 this.setOnGround(true);
             } else {
                 this.setDeltaMovement(this.getDeltaMovement().scale(0.5D).add(0.0D, 0.1D, 0.0D));
@@ -609,11 +608,16 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
         }
     }
 
+    @Override
+    public VoxelShape getLiquidCollisionShape() {
+        return Block.column(16.0, 0.0, 8.0);
+    }
+
 
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (this.guardianInvulnerableTime > 0) {
                 this.guardianInvulnerableTime--;
             }
@@ -696,18 +700,16 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
 
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (!this.level().isClientSide) {
-            Entity entity = source.getEntity();
-            if (this.guardianInvulnerableTime > 0) {
-                return false;
-            } else if (entity != null) {
-                if (this.shouldSetPowered()) damage = Math.min(damage, 1F);
-                if (this.isPowered() && ModEntityUtils.isProjectileSource(source)) return false;
-                return super.hurt(source, damage);
-            } else if (source.is(ModTagKey.BYPASSES_DAMAGE_CAP)) {
-                return super.hurt(source, damage);
-            }
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        Entity entity = source.getEntity();
+        if (this.guardianInvulnerableTime > 0) {
+            return false;
+        } else if (entity != null) {
+            if (this.shouldSetPowered()) damage = Math.min(damage, 1F);
+            if (this.isPowered() && ModEntityUtils.isProjectileSource(source)) return false;
+            return super.hurtServer(level, source, damage);
+        } else if (source.is(ModTagKey.BYPASSES_DAMAGE_CAP)) {
+            return super.hurtServer(level, source, damage);
         }
         return false;
     }
@@ -727,12 +729,12 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, source, recentlyHit);
         if (source.getEntity() != null || this.getTarget() != null) {
-            ItemEntity itementity = this.spawnAtLocation(ItemInit.GUARDIAN_CORE.get());
+            ItemEntity itementity = this.spawnAtLocation(level, ItemInit.GUARDIAN_CORE.get());
             if (itementity != null) {
                 itementity.setExtendedLifetime();
                 itementity.setGlowingTag(true);
             }
-            itementity = this.spawnAtLocation(ItemInit.GUARDIAN_AXE.get());
+            itementity = this.spawnAtLocation(level, ItemInit.GUARDIAN_AXE.get());
             if (itementity != null) {
                 itementity.setExtendedLifetime();
                 itementity.setGlowingTag(true);
@@ -772,27 +774,25 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        if (compound.contains("spawnPos")) {
-            NbtUtils.readBlockPos(compound, "spawnPos").ifPresent(this::setRestPos);
-        }
-        this.fmFlag = compound.getBoolean("fmFlag");
-        this.setPowered(compound.getBoolean("power"));
-        this.setMadnessTick(compound.getInt("madnessCountdownTick"));
-        this.setNextMadnessTick(compound.getInt("nextMadnessTick"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        input.read("spawnPos", BlockPos.CODEC).ifPresent(this::setRestPos);
+        this.fmFlag = input.getBooleanOr("fmFlag", true);
+        this.setPowered(input.getBooleanOr("power", false));
+        this.setMadnessTick(input.getIntOr("madnessCountdownTick", 0));
+        this.setNextMadnessTick(input.getIntOr("nextMadnessTick", 0));
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        this.getRestPos().ifPresent(spawnPos -> compound.put("spawnPos", NbtUtils.writeBlockPos(spawnPos)));
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        this.getRestPos().ifPresent(spawnPos -> output.store("spawnPos", BlockPos.CODEC, spawnPos));
         if (!this.isChallengeMode() && this.madnessTick != NEVER_STOP) {
-            compound.putBoolean("power", this.entityData.get(DATA_POWER));
-            compound.putInt("madnessCountdownTick", this.madnessTick);
+            output.putBoolean("power", this.entityData.get(DATA_POWER));
+            output.putInt("madnessCountdownTick", this.madnessTick);
         }
-        compound.putBoolean("fmFlag", this.fmFlag);
-        compound.putInt("nextMadnessTick", this.nextMadnessTick);
+        output.putBoolean("fmFlag", this.fmFlag);
+        output.putInt("nextMadnessTick", this.nextMadnessTick);
     }
 
     public static AttributeSupplier.Builder setAttributes() {
@@ -809,7 +809,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
 
     @Nullable
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor accessor, DifficultyInstance difficultyInstance, MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor accessor, DifficultyInstance difficultyInstance, EntitySpawnReason spawnType, @Nullable SpawnGroupData groupData) {
         this.setRestPos(this.blockPosition());
         return groupData;
     }
@@ -976,7 +976,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
                 this.guardianHurtTarget(damageSource, this, livingEntity, baseDamageMultiplier, damageMultiplier, false, disableShield, false);
             }
             if (!hit.onGround()) return;
-            double magnitude = level().random.nextGaussian() * 0.15F + 0.1F;
+            double magnitude = level().getRandom().nextGaussian() * 0.15F + 0.1F;
             double angle = this.getAngleBetweenEntities(this, hit);
             double x1 = Math.cos(Math.toRadians(angle - 90));
             double z1 = Math.sin(Math.toRadians(angle - 90));
@@ -1009,7 +1009,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
                 EntityCameraShake.cameraShake(level(), position(), 20, 0.125F, 20, 20);
             }
             this.strongKnockBlock();
-            if (!this.level().isClientSide && tick % 10 == 0) this.level().broadcastEntityEvent(this, (byte) 6);
+            if (!this.level().isClientSide() && tick % 10 == 0) this.level().broadcastEntityEvent(this, (byte) 6);
         }
     }
 
@@ -1050,7 +1050,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
     }
 
     public void doSplashParticlesEffect(int count) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             double theta = Math.toRadians(this.getYRot());
             double x = getX() + 4.0 * Math.cos(theta + Math.PI / 2);
             double y = getBoundingBox().minY + 0.1;
@@ -1060,7 +1060,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
     }
 
     private void doBreakAirEffect() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             int tick = this.getAnimationTick();
             float alpha = this.isPowered() ? 0.18F : 0.14F;
             int keyFrame = this.isPowered() ? 22 : 18;
@@ -1090,7 +1090,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
         this.setDeltaMovement(0, 0, 0);
         LivingEntity target = this.getTarget();
         if (target != null) this.getLookControl().setLookAt(target, 30F, 30F);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (tick == 50) {
                 this.level().broadcastEntityEvent(this, (byte) 8);
                 this.level().explode(this, this.getX(), this.getY(0.5), this.getZ(), 6F, false, Level.ExplosionInteraction.NONE);
@@ -1109,7 +1109,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
         float finalDamage = ((guardian.getAttackDamageAttributeValue() * baseDamageMultiplier) + getDamageAmountByTargetHealthPct(hitEntity)) * damageMultiplier;
         //治疗量 = 攻击力15% + 生命上限1.5% - 目标护甲值5%
         float healAmount = (guardian.getAttackDamageAttributeValue() * 0.15F) + (guardian.getMaxHealth() * 0.015F) - Mth.clamp(hitEntity.getArmorValue() * 0.05F, 0F, 1.5F);
-        boolean flag = hitEntity.hurt(damageSource, finalDamage);
+        boolean flag = hitEntity.hurtOrSimulate(damageSource, finalDamage);
         boolean blocking = hitEntity instanceof Player && hitEntity.isBlocking();
         boolean checkConfig = ModConfigHandler.COMMON.mobs.relicrons.namelessGuardian.enableForcedSuckBlood.get() || this.isChallengeMode();
         if ((flag || (ignoreHit && this.isPowered() && !blocking && checkConfig)) && shouldHeal) {
@@ -1118,7 +1118,9 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
         }
         if (disableShield && blocking) {
             Player player = (Player) hitEntity;
-            player.disableShield();
+            if (this.level() instanceof ServerLevel serverLevel) {
+                ModEntityUtils.disableShield(serverLevel, player, 5.0F);
+            }
             flag = true;
         }
         return flag;
@@ -1146,7 +1148,6 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
         this.entityData.set(DATA_POWER, flag);
     }
 
-    @Override
     public boolean isPowered() {
         return this.entityData.get(DATA_POWER);
     }
@@ -1317,7 +1318,6 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public BossMusic getBossMusic() {
         //return this.isChallengeMode() ? SoundInit.GUARDIANS.get() : !this.isPowered() ? SoundInit.GUARDIANS_PRELUDE.get() : SoundInit.GUARDIANS_CLIMAX.get();
         return BossMusicPlayer.NAMELESS_GUARDIAN_MUSIC;
@@ -1325,7 +1325,7 @@ public class EntityNamelessGuardian extends AbstractRelicron implements Powerabl
 
     @Override
     public void die(DamageSource cause) {
-        if (!this.level().isClientSide && this.isChallengeMode()) {
+        if (!this.level().isClientSide() && this.isChallengeMode()) {
             net.minecraft.server.level.ServerPlayer killer = null;
             if (cause.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
                 killer = player;

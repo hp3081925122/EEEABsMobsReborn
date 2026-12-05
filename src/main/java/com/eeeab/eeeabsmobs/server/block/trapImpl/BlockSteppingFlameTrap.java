@@ -17,7 +17,7 @@ public class BlockSteppingFlameTrap extends BlockStepOnTrap {
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         super.stepOn(level, pos, state, entity);
         if (state.getValue(OPEN) && !entity.getType().fireImmune() && entity.isAttackable()) {
-            if (entity.hurt(level.damageSources().hotFloor(), 1F)) {
+            if (entity.hurtOrSimulate(level.damageSources().hotFloor(), 1F)) {
                 entity.igniteForSeconds(3);
             }
         }

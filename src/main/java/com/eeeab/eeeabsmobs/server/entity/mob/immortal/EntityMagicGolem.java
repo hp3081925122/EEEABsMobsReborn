@@ -14,7 +14,7 @@ import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import com.eeeab.eeeabsmobs.server.init.SoundInit;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
@@ -113,14 +113,14 @@ public class EntityMagicGolem extends EntityAbsImmortal {
     }
 
     @Override
-    protected void makePoofParticles() {
+    public void makePoofParticles() {
         if (!isDangerous()) super.makePoofParticles();
     }
 
     @Override
     public void die(DamageSource source) {
         super.die(source);
-        if (!this.level().isClientSide && this.getOwner() != null && this.getOwner().isActive()) {
+        if (!this.level().isClientSide() && this.getOwner() != null && this.getOwner().isActive()) {
             this.shiftHatred(this, 16D);
         }
     }
@@ -137,9 +137,9 @@ public class EntityMagicGolem extends EntityAbsImmortal {
     @Nullable
     @Override
     //在初始生成时调用
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
         RandomSource randomsource = worldIn.getRandom();
-        if (MobSpawnType.TRIGGERED == reason) {
+        if (EntitySpawnReason.TRIGGERED == reason) {
             this.setSummonAliveTime(20 * (15 + randomsource.nextInt(15)));
             //this.trapGen = true;
         }
@@ -154,12 +154,12 @@ public class EntityMagicGolem extends EntityAbsImmortal {
     }
 
     private void boom() {
-        if (!this.level().isClientSide) {
+        if (this.level() instanceof ServerLevel serverLevel) {
             if (!this.boom) {
                 this.boom = true;
-                this.level().broadcastEntityEvent(this, (byte) 5);
-                this.level().explode(this, this.getX(), this.getY(), this.getZ(), 1.0F, false, Level.ExplosionInteraction.NONE);
-                this.kill();
+                serverLevel.broadcastEntityEvent(this, (byte) 5);
+                serverLevel.explode(this, this.getX(), this.getY(), this.getZ(), 1.0F, false, Level.ExplosionInteraction.NONE);
+                this.kill(serverLevel);
             }
         }
     }

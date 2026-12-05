@@ -16,8 +16,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * 踩踏触发陷阱方块抽象类
@@ -70,7 +68,6 @@ public abstract class BlockStepOnTrap extends Block {
      * 在玩家附近的方块上定期调用客户端以显示效果（如熔炉火焰粒子）
      */
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource randomSource) {
         super.animateTick(state, level, pos, randomSource);
         this.doActiveEffect(state, level, pos, randomSource);
@@ -88,7 +85,7 @@ public abstract class BlockStepOnTrap extends Block {
      * 检查实体是否能触发陷阱
      */
     public static boolean checkStepOnEntity(Entity entity) {
-        if (entity instanceof LivingEntity livingEntity && !livingEntity.getType().is(ModTagKey.TRAP_WHITELIST)) {
+        if (entity instanceof LivingEntity livingEntity && !livingEntity.getType().builtInRegistryHolder().is(ModTagKey.TRAP_WHITELIST)) {
             if (livingEntity instanceof Player player) {
                 return !(player.isCreative() || player.isSpectator());
             }

@@ -7,29 +7,25 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
 import org.joml.Quaternionf;
 
-@OnlyIn(Dist.CLIENT)
 public class RenderImmortalLaser extends RenderAbsBeam<EntityImmortalLaser> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/immortal_laser.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/effect/immortal_laser.png");
 
     public RenderImmortalLaser(EntityRendererProvider.Context mgr) {
         super(mgr, 1F, 0.6F);
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityImmortalLaser entity) {
+    public Identifier getTextureLocation(EntityImmortalLaser entity) {
         return TEXTURE;
     }
 
     @Override
-    protected void renderEnd(EntityImmortalLaser laser, int frame, Direction side, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn) {
+    protected void renderEnd(EntityImmortalLaser laser, int frame, Direction side, PoseStack matrixStackIn, VertexConsumer builder, float delta, int packedLightIn, Quaternionf camOrientation) {
         matrixStackIn.pushPose();
-        Quaternionf quat = this.entityRenderDispatcher.cameraOrientation();
-        matrixStackIn.mulPose(quat);
+        matrixStackIn.mulPose(camOrientation);
         matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F));
         matrixStackIn.mulPose(Axis.ZP.rotationDegrees((laser.tickCount + delta) * 20 % 360));
         if (side != null) matrixStackIn.translate(0, side.getStepY() * 0.25F, 0);

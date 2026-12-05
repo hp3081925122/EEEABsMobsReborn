@@ -1,18 +1,14 @@
 package com.eeeab.eeeabsmobs.client.model.entity;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModLivingModel;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationGulingSentinelHeavy;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityGulingSentinelHeavy;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelGulingSentinelHeavy extends ModHierarchicalModel<EntityGulingSentinelHeavy> {
-    private final ModelPart root;
+public class ModelGulingSentinelHeavy extends ModLivingModel<EntityGulingSentinelHeavy> {
     private final ModelPart core;
     private final ModelPart head;
     private final ModelPart rightArm;
@@ -26,7 +22,7 @@ public class ModelGulingSentinelHeavy extends ModHierarchicalModel<EntityGulingS
     private final ModelPart lower;
 
     public ModelGulingSentinelHeavy(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
         this.cube_r1 = this.root.getChild("cube_r1");
         this.upper = this.root.getChild("upper");
         this.lower = this.root.getChild("lower");
@@ -73,11 +69,6 @@ public class ModelGulingSentinelHeavy extends ModHierarchicalModel<EntityGulingS
         lower.addOrReplaceChild("leftLeg", CubeListBuilder.create().texOffs(144, 48).mirror().addBox(-6.0F, 0.0F, -6.0F, 12.0F, 20.0F, 12.0F, new CubeDeformation(-0.08F)).mirror(false), PartPose.offsetAndRotation(14.0F, -20.0F, 0.0F, 0.0F, 0.0F, -0.0175F));
         lower.addOrReplaceChild("rightLeg", CubeListBuilder.create().texOffs(144, 48).addBox(-6.0F, 0.0F, -6.0F, 12.0F, 20.0F, 12.0F, new CubeDeformation(-0.08F)), PartPose.offsetAndRotation(-14.0F, -20.0F, 0.0F, 0.0F, 0.0F, 0.0175F));
         return LayerDefinition.create(meshdefinition, 256, 256);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override

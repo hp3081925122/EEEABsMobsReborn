@@ -3,9 +3,7 @@ package com.eeeab.eeeabsmobs.server.entity.block;
 import com.eeeab.eeeabsmobs.server.init.BlockEntityInit;
 import com.eeeab.eeeabsmobs.server.init.ItemInit;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -17,6 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public class EntityBlockTombstone extends BaseContainerBlockEntity {
     public int tick;
@@ -106,18 +106,18 @@ public class EntityBlockTombstone extends BaseContainerBlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag compoundTag, HolderLookup.Provider registries) {
-        super.loadAdditional(compoundTag, registries);
-        this.tick = compoundTag.getInt("tickCount");
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.tick = input.getIntOr("tickCount", 0);
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(compoundTag, this.items, registries);
+        ContainerHelper.loadAllItems(input, this.items);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag compoundTag, HolderLookup.Provider registries) {
-        super.saveAdditional(compoundTag, registries);
-        ContainerHelper.saveAllItems(compoundTag, this.items, registries);
-        compoundTag.putInt("tickCount", this.tick);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        ContainerHelper.saveAllItems(output, this.items);
+        output.putInt("tickCount", this.tick);
     }
 
     @Override
@@ -126,10 +126,8 @@ public class EntityBlockTombstone extends BaseContainerBlockEntity {
     }
 
     @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider lookupProvider) {
-        if (packet != null && packet.getTag() != null) {
-            this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-            ContainerHelper.loadAllItems(packet.getTag(), this.items, lookupProvider);
-        }
+    public void onDataPacket(Connection net, ValueInput valueInput) {
+        this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(valueInput, this.items);
     }
 }

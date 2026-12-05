@@ -13,7 +13,6 @@ import com.eeeab.eeeabsmobs.server.init.EntityInit;
 import com.eeeab.eeeabsmobs.server.init.ItemInit;
 import com.eeeab.eeeabsmobs.server.init.SoundInit;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -23,14 +22,17 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -69,21 +71,21 @@ public class EntityThrownDoomboltAxe extends AbstractArrow implements IEntity {
 
     @Override
     public void tick() {
-        if (this.inGroundTime > 4 || this.tickCount > 15 && !this.inGround) {
+        if (this.inGroundTime > 4 || this.tickCount > 15 && !this.isInGround()) {
             this.dealtDamage = true;
         }
         Entity entity = this.getOwner();
         if ((this.dealtDamage || this.isNoPhysics()) && entity != null) {
             if (!this.isAcceptibleReturnOwner()) {
-                if (!this.level().isClientSide && this.pickup == AbstractArrow.Pickup.ALLOWED) {
-                    this.spawnAtLocation(this.getPickupItem(), 0.1F);
+                if (this.level() instanceof ServerLevel serverLevel && this.pickup == AbstractArrow.Pickup.ALLOWED) {
+                    this.spawnAtLocation(serverLevel, this.getPickupItem(), 0.1F);
                 }
                 this.discard();
             } else {
                 this.setNoPhysics(true);
                 Vec3 vec3 = entity.getEyePosition().subtract(this.position());
                 //this.setPosRaw(this.getX(), this.getY() + vec3.y * 0.015D * 3, this.getZ());
-                //if (this.level().isClientSide) {
+                //if (this.level().isClientSide()) {
                 //    this.yOld = this.getY();
                 //}
                 //double d0 = 0.05D * 1;
@@ -95,7 +97,7 @@ public class EntityThrownDoomboltAxe extends AbstractArrow implements IEntity {
                 }
                 ++this.clientSideReturnTridentTickCount;
             }
-        } else if (this.level().isClientSide && !this.inGround) {
+        } else if (this.level().isClientSide() && !this.isInGround()) {
             Vec3 motion = this.getDeltaMovement();
             if (motion.lengthSqr() > 1e-4) {
                 double x = this.getX();
@@ -154,9 +156,9 @@ public class EntityThrownDoomboltAxe extends AbstractArrow implements IEntity {
         if (this.level() instanceof ServerLevel && this.level().isThundering()) {
             BlockPos blockpos = entity.blockPosition();
             if (this.level().canSeeSky(blockpos)) {
-                LightningBolt lightningbolt = EntityType.LIGHTNING_BOLT.create(this.level());
+                LightningBolt lightningbolt = EntityType.LIGHTNING_BOLT.create(this.level(), EntitySpawnReason.TRIGGERED);
                 if (lightningbolt != null) {
-                    lightningbolt.moveTo(Vec3.atBottomCenterOf(blockpos));
+                    lightningbolt.snapTo(Vec3.atBottomCenterOf(blockpos));
                     lightningbolt.setCause(owner instanceof ServerPlayer ? (ServerPlayer) owner : null);
                     this.level().addFreshEntity(lightningbolt);
                     if (!this.sentSpikeEvent) {
@@ -171,7 +173,7 @@ public class EntityThrownDoomboltAxe extends AbstractArrow implements IEntity {
                 }
             }
         }
-        if (entity.hurt(damagesource, damage)) {
+        if (entity.hurtOrSimulate(damagesource, damage)) {
             if (entity.getType() == EntityType.ENDERMAN) {
                 return;
             }
@@ -194,7 +196,7 @@ public class EntityThrownDoomboltAxe extends AbstractArrow implements IEntity {
     }
 
     private void applyAreaDamage(Vec3 center, float damage, boolean isThundering) {
-        if (this.level().isClientSide) return;
+        if (this.level().isClientSide()) return;
         if (isThundering) {
             AABB aabb = ModEntityUtils.makeAABBWithSize(center.x, center.y, center.z, 0, 6, 6, 6);
             aabb.expandTowards(this.getDeltaMovement());
@@ -203,7 +205,7 @@ public class EntityThrownDoomboltAxe extends AbstractArrow implements IEntity {
             for (Entity entity : entities) {
                 float percent = EntityExplode.getSeenPercent(center, entity);
                 DamageSource areaSource = this.damageSources().indirectMagic(this, owner == null ? this : owner);
-                if (entity.hurt(areaSource, damage * percent)) {
+                if (entity.hurtOrSimulate(areaSource, damage * percent)) {
                     if (entity instanceof LivingEntity target) {
                         target.addEffect(new MobEffectInstance(EffectInit.ELECTRIFIED_EFFECT, 200, 0, false, false, true), owner);
                         if (this.level() instanceof ServerLevel serverLevel) {
@@ -262,7 +264,7 @@ public class EntityThrownDoomboltAxe extends AbstractArrow implements IEntity {
     protected boolean tryPickup(Player player) {
         boolean pickup = super.tryPickup(player) || this.isNoPhysics() && this.ownedBy(player) && player.getInventory().add(this.getPickupItem());
         if (pickup) {
-            player.getCooldowns().addCooldown(doomboltAxeItem.getItem(), (int) (ModConfigHandler.COMMON.items.doomboltAxeConfig.get() * 2 * 20));
+            player.getCooldowns().addCooldown(doomboltAxeItem, (int) (ModConfigHandler.COMMON.items.doomboltAxeConfig.get() * 2 * 20));
         }
         return pickup;
     }
@@ -285,22 +287,19 @@ public class EntityThrownDoomboltAxe extends AbstractArrow implements IEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag pCompound) {
-        super.readAdditionalSaveData(pCompound);
-        if (pCompound.contains("doomboltAxe", 10)) {
-            this.doomboltAxeItem = ItemStack.parse(this.registryAccess(), pCompound.getCompound("doomboltAxe"))
-                    .orElseGet(this::getDefaultPickupItem);
-        }
-        this.dealtDamage = pCompound.getBoolean("dealtDamage");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.doomboltAxeItem = input.read("doomboltAxe", ItemStack.CODEC).orElseGet(this::getDefaultPickupItem);
+        this.dealtDamage = input.getBooleanOr("dealtDamage", false);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
-        super.addAdditionalSaveData(pCompound);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
         if (!this.doomboltAxeItem.isEmpty()) {
-            pCompound.put("doomboltAxe", this.doomboltAxeItem.save(this.registryAccess()));
+            output.store("doomboltAxe", ItemStack.CODEC, this.doomboltAxeItem);
         }
-        pCompound.putBoolean("dealtDamage", this.dealtDamage);
+        output.putBoolean("dealtDamage", this.dealtDamage);
     }
 
     @Override

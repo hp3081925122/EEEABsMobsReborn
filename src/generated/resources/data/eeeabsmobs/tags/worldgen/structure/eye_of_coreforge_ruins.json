@@ -1,5 +1,8 @@
 {
   "values": [
-    "eeeabsmobs:coreforge_ruins"
+    {
+      "id": "eeeabsmobs:coreforge_ruins",
+      "required": false
+    }
   ]
 }

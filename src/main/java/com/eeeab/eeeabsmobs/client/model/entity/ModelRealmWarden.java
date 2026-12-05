@@ -1,6 +1,6 @@
 package com.eeeab.eeeabsmobs.client.model.entity;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModLivingModel;
 import com.eeeab.animate.server.animation.AnimatedEntity;
 import com.eeeab.animate.server.animation.Animation;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationRealmWarden;
@@ -9,12 +9,8 @@ import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityRealmWarden;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelRealmWarden extends ModHierarchicalModel<EntityRealmWarden> {
-    private final ModelPart root;
+public class ModelRealmWarden extends ModLivingModel<EntityRealmWarden> {
     private final ModelPart head;
     private final ModelPart upper;
     private final ModelPart hydraumatic;
@@ -28,7 +24,7 @@ public class ModelRealmWarden extends ModHierarchicalModel<EntityRealmWarden> {
     private final ModelPart exhaust3;
 
     public ModelRealmWarden(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
         this.upper = this.root.getChild("upper");
         this.hydraumatic = this.upper.getChild("hydraumatic");
         this.lower = this.root.getChild("lower");
@@ -143,11 +139,6 @@ public class ModelRealmWarden extends ModHierarchicalModel<EntityRealmWarden> {
         rightFoot.addOrReplaceChild("cube_r44", CubeListBuilder.create().texOffs(58, 105).addBox(-5.5F, -1.9329F, 1.4526F, 5.0F, 3.0F, 7.0F, new CubeDeformation(0.0F)).texOffs(58, 105).addBox(0.5F, -1.9329F, 1.4526F, 5.0F, 3.0F, 7.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 2.0275F, 0.0166F, -0.1309F, 0.0F, 0.0F));
         rightFoot.addOrReplaceChild("cube_r45", CubeListBuilder.create().texOffs(128, 46).addBox(-5.0F, -1.7615F, -10.4886F, 9.0F, 3.0F, 9.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.5F, 2.0275F, 0.0166F, 0.0873F, 0.0F, 0.0F));
         return LayerDefinition.create(meshdefinition, 256, 256);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override

@@ -1,30 +1,30 @@
 package com.eeeab.eeeabsmobs.server.entity.effect;
 
 import com.eeeab.eeeabsmobs.server.init.EntityInit;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Quaternionf;
+import org.joml.Quaternionfc;
 
 public class EntityFallingBlock extends Entity implements IEntity {
     private static final EntityDataAccessor<String> MODE = SynchedEntityData.defineId(EntityFallingBlock.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Float> ANIM_V_Y = SynchedEntityData.defineId(EntityFallingBlock.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> DURATION = SynchedEntityData.defineId(EntityFallingBlock.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<BlockState> BLOCK_STATE = SynchedEntityData.defineId(EntityFallingBlock.class, EntityDataSerializers.BLOCK_STATE);
-    private static final EntityDataAccessor<Quaternionf> QUATERNION = SynchedEntityData.defineId(EntityFallingBlock.class, EntityDataSerializers.QUATERNION);
+    private static final EntityDataAccessor<Quaternionfc> QUATERNION = SynchedEntityData.defineId(EntityFallingBlock.class, EntityDataSerializers.QUATERNION);
     public static float DROP_FACTORS = 0.1f;
     public static int MAX_ACTIVE = 600;
     public float animY = 0;
@@ -124,19 +124,25 @@ public class EntityFallingBlock extends Entity implements IEntity {
         }
     }
 
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        BlockState blockState = this.getBlockState();
-        compoundTag.put("block_state", NbtUtils.writeBlockState(blockState));
-        compoundTag.putInt("duration", getDuration());
-        compoundTag.putInt("tickTimer", tickCount);
-        compoundTag.putFloat("vy", getEntityData().get(ANIM_V_Y));
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
     }
 
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        this.setBlockState(NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), compoundTag.getCompound("block_state")));
-        setDuration(compoundTag.getInt("duration"));
-        tickCount = compoundTag.getInt("tickTimer");
-        setAnimVY(compoundTag.getFloat("vy"));
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.store("block_state", BlockState.CODEC, this.getBlockState());
+        output.putInt("duration", getDuration());
+        output.putInt("tickTimer", tickCount);
+        output.putFloat("vy", getEntityData().get(ANIM_V_Y));
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.setBlockState(input.read("block_state", BlockState.CODEC).orElse(Blocks.DIRT.defaultBlockState()));
+        setDuration(input.getIntOr("duration", 20));
+        tickCount = input.getIntOr("tickTimer", 0);
+        setAnimVY(input.getFloatOr("vy", 1F));
     }
 
     public boolean displayFireAnimation() {
@@ -178,7 +184,7 @@ public class EntityFallingBlock extends Entity implements IEntity {
     }
 
     public Quaternionf getQuaternionf() {
-        return getEntityData().get(QUATERNION);
+        return new Quaternionf(getEntityData().get(QUATERNION));
     }
 
     public void setQuaternionf(Quaternionf quaternionf) {

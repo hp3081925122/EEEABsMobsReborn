@@ -1,29 +1,19 @@
 package com.eeeab.eeeabsmobs.client.render.entity;
 
-import com.eeeab.eeeabsmobs.client.render.layer.LayerOuter;
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.client.model.entity.ModelTester;
 import com.eeeab.eeeabsmobs.client.model.util.ModModelLayer;
+import com.eeeab.eeeabsmobs.client.render.layer.LayerOuter;
 import com.eeeab.eeeabsmobs.server.entity.mob.EntityTester;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EntityAttachment;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.ClientHooks;
-import org.joml.Matrix4f;
+import net.minecraft.resources.Identifier;
+import org.jetbrains.annotations.Nullable;
 
-@OnlyIn(Dist.CLIENT)
-public class RenderTester extends MobRenderer<EntityTester, ModelTester> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/tester.png");
-    private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/tester_plains.png");
+public class RenderTester extends ModMobRenderer<EntityTester, ModelTester> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/tester.png");
+    private static final Identifier LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/tester_plains.png");
 
     public RenderTester(EntityRendererProvider.Context context) {
         super(context, new ModelTester(context.bakeLayer(ModModelLayer.TESTER)), 0.3F);
@@ -31,31 +21,17 @@ public class RenderTester extends MobRenderer<EntityTester, ModelTester> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityTester entity) {
+    public Identifier getTextureLocation(EEEABLivingRenderState<EntityTester> state) {
         return TEXTURE;
     }
 
     @Override
-    protected void renderNameTag(EntityTester pEntity, Component pDisplayName, PoseStack pMatrixStack, MultiBufferSource pBuffer, int pPackedLight, float pPartialTick) {
-        double distance = this.entityRenderDispatcher.distanceToSqr(pEntity);
-        if (ClientHooks.isNameplateInRenderDistance(pEntity, distance)) {
-            Vec3 vec3 = pEntity.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, pEntity.getViewYRot(pPartialTick));
-            if (vec3 == null) {
-                return;
-            }
-            pDisplayName = pEntity.getDamage();
-            pMatrixStack.pushPose();
-            pMatrixStack.translate(vec3.x, vec3.y + 0.5, vec3.z);
-            pMatrixStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-            pMatrixStack.scale(0.025F, -0.025F, 0.025F);
-            Matrix4f matrix4f = pMatrixStack.last().pose();
-            float f1 = Minecraft.getInstance().options.getBackgroundOpacity(0.25F);
-            int j = (int) (f1 * 255.0F) << 24;
-            Font font = this.getFont();
-            float f2 = (float) (-font.width(pDisplayName) / 2);
-            font.drawInBatch(pDisplayName, f2, (float) -10, 553648127, false, matrix4f, pBuffer, Font.DisplayMode.SEE_THROUGH, j, pPackedLight);
-            font.drawInBatch(pDisplayName, f2, (float) -10, -1, false, matrix4f, pBuffer, Font.DisplayMode.NORMAL, 0, pPackedLight);
-            pMatrixStack.popPose();
-        }
+    protected boolean shouldShowName(EntityTester entity, double distanceToCameraSq) {
+        return distanceToCameraSq < 4096.0;
+    }
+
+    @Override
+    protected @Nullable Component getNameTag(EntityTester entity) {
+        return entity.getDamage();
     }
 }

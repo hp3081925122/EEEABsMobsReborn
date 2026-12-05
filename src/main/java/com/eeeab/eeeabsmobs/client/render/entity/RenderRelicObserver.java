@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.client.render.entity;
 
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.client.model.entity.ModelRelicObserver;
 import com.eeeab.eeeabsmobs.client.model.util.ModModelLayer;
@@ -9,21 +10,17 @@ import com.eeeab.eeeabsmobs.server.entity.mob.CrackinessEntity;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.EntityRelicObserver;
 import com.google.common.collect.ImmutableMap;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
 
 import java.util.Map;
 
-@OnlyIn(Dist.CLIENT)
-public class RenderRelicObserver extends MobRenderer<EntityRelicObserver, ModelRelicObserver> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_observer.png");
-    private static final ResourceLocation GLOW_LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_observer_eyes.png");
-    private static final Map<CrackinessEntity.CrackinessType, ResourceLocation> RESOURCE_LOCATION_MAP = ImmutableMap.of(
-            CrackinessEntity.CrackinessType.HIGH, ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_observer_high.png"),
-            CrackinessEntity.CrackinessType.MEDIUM, ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_observer_medium.png"),
-            CrackinessEntity.CrackinessType.LOW, ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_observer_low.png")
+public class RenderRelicObserver extends ModMobRenderer<EntityRelicObserver, ModelRelicObserver> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_observer.png");
+    private static final Identifier GLOW_LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_observer_eyes.png");
+    private static final Map<CrackinessEntity.CrackinessType, Identifier> RESOURCE_LOCATION_MAP = ImmutableMap.of(
+            CrackinessEntity.CrackinessType.HIGH, Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_observer_high.png"),
+            CrackinessEntity.CrackinessType.MEDIUM, Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_observer_medium.png"),
+            CrackinessEntity.CrackinessType.LOW, Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/relic_observer_low.png")
     );
 
     public RenderRelicObserver(EntityRendererProvider.Context context) {
@@ -33,12 +30,12 @@ public class RenderRelicObserver extends MobRenderer<EntityRelicObserver, ModelR
     }
 
     @Override
-    protected float getFlipDegrees(EntityRelicObserver entity) {
-        return 0;//获取死亡翻转角度
+    protected float getFlipDegrees() {
+        return 0;
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityRelicObserver corpse) {
+    public Identifier getTextureLocation(EEEABLivingRenderState<EntityRelicObserver> state) {
         return TEXTURE;
     }
 }

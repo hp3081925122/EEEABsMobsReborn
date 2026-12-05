@@ -41,7 +41,7 @@ public class ShockWaveUtils {
      */
     public static List<LivingEntity> doRingShockWave(LivingEntity attacker, Vec3 center, double radius, float baseBouncing, boolean customLife, int defaultLifeTime) {
         Level level = attacker.level();
-        if (level.isClientSide) return Collections.emptyList();
+        if (level.isClientSide()) return Collections.emptyList();
         radius = Math.max(0.5F, radius);
         defaultLifeTime = Math.max(1, defaultLifeTime);
         int xFrom = (int) Math.floor(center.x - radius);
@@ -60,12 +60,12 @@ public class ShockWaveUtils {
                 double bounceExponent = Math.min(1D / (radius * radius), 0.1D) * (0.75D + distanceToMax / radius * 1.25D);
                 Vec3 rotAxis = new Vec3(0D, -1D, 0D).cross(centerToBlock).normalize();
                 Vector3f axis = new Vector3f((float) rotAxis.x, (float) rotAxis.y, (float) rotAxis.z);
-                Quaternionf rotator = ModMathUtils.rotation(axis, (float) (distance / radius) * 15F + level.random.nextFloat() * 10F - 5F, true);
-                rotator.mul(ModMathUtils.XP.rotationDegrees(level.random.nextFloat() * 12F - 6F));
-                rotator.mul(ModMathUtils.YP.rotationDegrees(level.random.nextFloat() * 40F - 20F));
-                rotator.mul(ModMathUtils.ZP.rotationDegrees(level.random.nextFloat() * 12F - 6F));
+                Quaternionf rotator = ModMathUtils.rotation(axis, (float) (distance / radius) * 15F + level.getRandom().nextFloat() * 10F - 5F, true);
+                rotator.mul(ModMathUtils.XP.rotationDegrees(level.getRandom().nextFloat() * 12F - 6F));
+                rotator.mul(ModMathUtils.YP.rotationDegrees(level.getRandom().nextFloat() * 40F - 20F));
+                rotator.mul(ModMathUtils.ZP.rotationDegrees(level.getRandom().nextFloat() * 12F - 6F));
                 float bouncing = (float) (baseBouncing + distance * bounceExponent);
-                int lifeTime = customLife ? defaultLifeTime : defaultLifeTime + level.random.nextInt((int) radius * defaultLifeTime);
+                int lifeTime = customLife ? defaultLifeTime : defaultLifeTime + level.getRandom().nextInt((int) radius * defaultLifeTime);
                 trySpawnFallingBlock((ServerLevel) level, pos, rotator, lifeTime, bouncing, false, 0, 0);
             }
         }
@@ -88,7 +88,7 @@ public class ShockWaveUtils {
      */
     public static List<Entity> doAdvShockWave(LivingEntity attacker, int distance, float maxFallingDistance, double spreadArc, double offset, double attackY, boolean randomOffset, boolean continuous, float knockBackStrength) {
         Level level = attacker.level();
-        if (level.isClientSide) return Collections.emptyList();
+        if (level.isClientSide()) return Collections.emptyList();
         Set<Entity> processedEntities = new HashSet<>();
         double perpFacing = attacker.yBodyRot * (Math.PI / 180);
         double facingAngle = perpFacing + Math.PI / 2;
@@ -162,7 +162,7 @@ public class ShockWaveUtils {
             entity.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
         } else {
             entity = new EntityFallingBlock(level, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, block, lifeTime);
-            entity.push(mx, 0.2 + level.random.nextGaussian() * 0.2, mz);
+            entity.push(mx, 0.2 + level.getRandom().nextGaussian() * 0.2, mz);
         }
         level.addFreshEntity(entity);
     }

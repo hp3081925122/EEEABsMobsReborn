@@ -4,11 +4,8 @@
   "cookingtime": 200,
   "experience": 0.1,
   "group": "rough_boundary_bricks",
-  "ingredient": {
-    "item": "eeeabsmobs:rough_boundary_bricks"
-  },
+  "ingredient": "eeeabsmobs:rough_boundary_bricks",
   "result": {
-    "count": 1,
     "id": "eeeabsmobs:cracked_rough_boundary_bricks"
   }
 }

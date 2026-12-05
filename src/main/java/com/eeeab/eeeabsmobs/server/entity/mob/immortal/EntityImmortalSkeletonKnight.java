@@ -6,6 +6,7 @@ import com.eeeab.eeeabsmobs.client.particle.ParticleOrb;
 import com.eeeab.eeeabsmobs.client.particle.ParticleRing;
 import com.eeeab.eeeabsmobs.server.entity.util.ModEntityUtils;
 import com.eeeab.eeeabsmobs.server.init.EffectInit;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.TimeUtil;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -18,8 +19,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -69,21 +70,21 @@ public class EntityImmortalSkeletonKnight extends EntityAbsImmortalSkeleton impl
     @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide && this.timeUntilBoost == 0 && !this.isNoAi() && this.isActive() && this.getTarget() != null && this.isNoAnimation() && this.tickCount % 2 == 0 && this.random.nextFloat() < 0.1F) {
+        if (!this.level().isClientSide() && this.timeUntilBoost == 0 && !this.isNoAi() && this.isActive() && this.getTarget() != null && this.isNoAnimation() && this.tickCount % 2 == 0 && this.random.nextFloat() < 0.1F) {
             this.playAnimation(PUTUP_ANIMATION);
             this.timeUntilBoost = INVIGORATE_INTERVAL.sample(this.random);
         }
     }
 
     @Override
-    protected void customServerAiStep() {
+    protected void customServerAiStep(ServerLevel level) {
         if (getTarget() != null) {
             maybeAlertOthers();
             if (this.timeUntilBoost > 0) {
                 --this.timeUntilBoost;
             }
         }
-        super.customServerAiStep();
+        super.customServerAiStep(level);
     }
 
     @Override
@@ -92,20 +93,17 @@ public class EntityImmortalSkeletonKnight extends EntityAbsImmortalSkeleton impl
             this.timeUntilNextAlert = ALERT_INTERVAL.sample(this.random);
         }
         if (entity instanceof Player) {
-            this.setLastHurtByPlayer((Player) entity);
+            this.setLastHurtByPlayer((Player) entity, 100);
         }
         super.setTarget(entity);
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        if (!level().isClientSide) {
-            if (ModEntityUtils.isProjectileSource(source)) {
-                damage *= 0.5F;
-            }
-            return super.hurt(source, damage);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if (ModEntityUtils.isProjectileSource(source)) {
+            damage *= 0.5F;
         }
-        return false;
+        return super.hurtServer(level, source, damage);
     }
 
     @Override
@@ -151,7 +149,7 @@ public class EntityImmortalSkeletonKnight extends EntityAbsImmortalSkeleton impl
 
     @Override
     protected void doEnhanceEffect() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             for (int i = 0; i < 12; i++) {
                 this.level().addParticle(new ParticleOrb.OrbData(0.2F, 0.92F, 1F, 2F, 30), this.getRandomX(1.5), this.getY(this.random.nextDouble() * 0.2), this.getRandomZ(1.5), 0, 0.2 + this.random.nextDouble() * 0.05, 0);
             }
@@ -178,9 +176,9 @@ public class EntityImmortalSkeletonKnight extends EntityAbsImmortalSkeleton impl
             for (EntityAbsImmortalSkeleton skeleton : this.level().getEntitiesOfClass(EntityAbsImmortalSkeleton.class, aabb,
                     skeleton -> ClassType.KNIGHT != skeleton.getVariant() && ClassType.MAGE != skeleton.getVariant() && isAlliedTo(skeleton))) {
                 this.level().broadcastEntityEvent(skeleton, (byte) 12);
-                skeleton.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 0), this);
+                skeleton.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 200, 0), this);
             }
-            this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 300, 0), this);
+            this.addEffect(new MobEffectInstance(MobEffects.SPEED, 300, 0), this);
         }
     }
 

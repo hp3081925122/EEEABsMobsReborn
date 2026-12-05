@@ -4,18 +4,20 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-//参考自: https://github.com/AlexModGuy/Ice_and_Fire/blob/1.20/src/main/java/com/github/alexthe666/iceandfire/client/particle/LightningRender.java
+// 参考自: https://github.com/AlexModGuy/Ice_and_Fire/blob/1.20/src/main/java/com/github/alexthe666/iceandfire/client/particle/LightningRender.java
 public class LightningManager {
     private static final float REFRESH_INTERVAL = 3F;
     private static final double MAX_OWNER_TRACK_TIME = 100;
@@ -24,10 +26,48 @@ public class LightningManager {
     private final Map<Object, BoltOwnerData> boltOwners = new ConcurrentHashMap<>();
 
     /**
-     * 更新与渲染所有闪电实例
+     * 通过 26.1.2 SubmitNodeCollector 更新并提交所有自定义闪电几何体
+     */
+    public void submit(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector) {
+        long renderTicks = minecraft.levelRenderer.getTicks();
+        double now = renderTicks + partialTicks;
+        boolean refresh = now - refreshTime >= 1.0 / REFRESH_INTERVAL;
+        if (refresh) refreshTime = now;
+
+        List<BoltInstance> activeBolts = new ArrayList<>();
+        Iterator<Map.Entry<Object, BoltOwnerData>> iter = boltOwners.entrySet().iterator();
+        while (iter.hasNext()) {
+            Map.Entry<Object, BoltOwnerData> entry = iter.next();
+            BoltOwnerData data = entry.getValue();
+
+            if (refresh) data.bolts.removeIf(bolt -> bolt.tick(now));
+
+            if (data.bolts.isEmpty() && data.lastBolt != null && data.lastBolt.isConsecutive()) {
+                data.addBolt(new BoltInstance(data.lastBolt, now), now);
+            }
+
+            activeBolts.addAll(data.bolts);
+
+            if (data.bolts.isEmpty() && now - data.lastUpdateTimestamp >= MAX_OWNER_TRACK_TIME) {
+                iter.remove();
+            }
+        }
+
+        if (!activeBolts.isEmpty()) {
+            collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+                Matrix4f matrix = pose.pose();
+                for (BoltInstance bolt : activeBolts) {
+                    bolt.render(matrix, buffer, now);
+                }
+            });
+        }
+    }
+
+    /**
+     * 更新与渲染所有闪电实例（保留直接 BufferSource 重载）
      */
     public void render(float partialTicks, PoseStack matrixStack, MultiBufferSource bufferSource) {
-        VertexConsumer buffer = bufferSource.getBuffer(RenderType.lightning());
+        VertexConsumer buffer = bufferSource.getBuffer(RenderTypes.lightning());
         Matrix4f matrix = matrixStack.last().pose();
         long renderTicks = minecraft.levelRenderer.getTicks();
         double now = renderTicks + partialTicks;
@@ -55,7 +95,7 @@ public class LightningManager {
     /**
      * 更新或新建某个所有者的闪电
      *
-     * @param owner       用于区分闪电所有者
+     * @param owner   用于区分闪电所有者
      * @param newBolt 新的闪电
      */
     public void update(Object owner, LightningBolt newBolt) {
@@ -64,7 +104,7 @@ public class LightningManager {
         BoltOwnerData data = boltOwners.computeIfAbsent(owner, k -> new BoltOwnerData());
         data.lastBolt = newBolt;
         long renderTicks = minecraft.levelRenderer.getTicks();
-        double now = renderTicks + minecraft.getTimer().getGameTimeDeltaPartialTick(true);
+        double now = renderTicks + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 
         if ((!newBolt.isConsecutive() || data.bolts.isEmpty()) && now - data.lastBoltTimestamp >= data.lastBoltDelay) {
             data.addBolt(new BoltInstance(newBolt, now), now);
@@ -86,7 +126,7 @@ public class LightningManager {
         }
     }
 
-    //单个闪电实例
+    // 单个闪电实例
     private static class BoltInstance {
         private final LightningBolt bolt;
         private final List<LightningBolt.BoltQuads> renderQuads;
@@ -98,7 +138,7 @@ public class LightningManager {
             this.createdAt = now;
         }
 
-        //渲染闪电
+        // 渲染闪电
         void render(Matrix4f matrix, VertexConsumer buffer, double now) {
             float lifeScale = (float) ((now - createdAt) / bolt.getLifespan());
             lifeScale = Math.min(1, lifeScale);
@@ -116,4 +156,3 @@ public class LightningManager {
         }
     }
 }
-

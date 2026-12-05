@@ -55,11 +55,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -82,11 +81,11 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -144,7 +143,6 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
     private static final EntityDataAccessor<Optional<BlockPos>> DATA_REST_POS = SynchedEntityData.defineId(EntityRelicAnnihilator.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private int blindnessDuration;
     private boolean LRFlag;//T:left F:right
-    @OnlyIn(Dist.CLIENT)
     public Vec3 muzzle;
     private final EntityRelicAnnihilatorPart scope;
     private final EntityRelicAnnihilatorPart[] subEntities;
@@ -164,7 +162,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
         this.subEntities = new EntityRelicAnnihilatorPart[]{this.scope};
         this.setId(ENTITY_COUNTER.getAndAdd(this.subEntities.length + 1) + 1);
         this.setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0.0F);
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             this.muzzle = new Vec3(0, 0, 0);
         }
     }
@@ -215,9 +213,9 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource damageSource) {
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
         Animation animation = this.getAnimation();
-        return super.isInvulnerableTo(damageSource) || animation == BACKDASH_ANIMATION || animation == ACTIVE_ANIMATION || animation == DEACTIVATE_ANIMATION;
+        return super.isInvulnerableTo(level, damageSource) || animation == BACKDASH_ANIMATION || animation == ACTIVE_ANIMATION || animation == DEACTIVATE_ANIMATION;
     }
 
     @Override
@@ -346,7 +344,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
             this.tryMoveToRestPos();
         }
 
-        if (this.level().isClientSide && this.isAlive() && this.isActive() && animation != CYCLONE_ANIMATION) {
+        if (this.level().isClientSide() && this.isAlive() && this.isActive() && animation != CYCLONE_ANIMATION) {
             if (this.isBlinded() && animation == NO_ANIMATION && this.tickCount % 3 == 0) {
                 Vec3 pos = this.scope.position().offsetRandom(this.random, 1.2F);
                 this.level().addParticle(ParticleTypes.LARGE_SMOKE, pos.x, pos.y + 0.2, pos.z, this.random.nextGaussian() * 0.01, 0.007, this.random.nextGaussian() * 0.01);
@@ -376,8 +374,8 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         ANIMATION_RELEASE_MANAGER.tick(this, this.getCooldownManager());
     }
 
@@ -386,7 +384,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
         super.aiStep();
         if (this.isNoAnimation()) this.sawControlled.decreaseTimer();
         this.glowControlled.incrementOrDecreaseTimer(this.isGlow());
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (this.blindnessDuration > 0) this.blindnessDuration--;
             else this.setBlind(false);
         }
@@ -419,14 +417,12 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
-        return this.hurt(source, damage, false);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return this.hurt(level, source, damage, false);
     }
 
-    public boolean hurt(DamageSource source, float damage, boolean isCriticalSpot) {
-        if (this.level().isClientSide) {
-            return false;
-        } else if (source.getEntity() == this) {
+    public boolean hurt(ServerLevel level, DamageSource source, float damage, boolean isCriticalSpot) {
+        if (source.getEntity() == this) {
             return false;
         } else {
             float multiplier = 0.8F;
@@ -440,7 +436,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
                 damage += this.getHealth() * 0.05F;
                 multiplier = 1F;
             }
-            return super.hurt(source, damage * multiplier);
+            return super.hurtServer(level, source, damage * multiplier);
         }
     }
 
@@ -450,15 +446,15 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
     }
 
     @Override
-    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
-        if (spawnType == MobSpawnType.STRUCTURE) this.setYRot(yBodyRot = 180);
+    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance instance, EntitySpawnReason spawnType, @Nullable SpawnGroupData groupData) {
+        if (spawnType == EntitySpawnReason.STRUCTURE) this.setYRot(yBodyRot = 180);
         this.LRFlag = level.getRandom().nextBoolean();
         this.setRestPos(this.blockPosition());
         return super.finalizeSpawn(level, instance, spawnType, groupData);
     }
 
     @Override
-    protected void makePoofParticles() {
+    public void makePoofParticles() {
         for (int i = 0; i < 30; ++i) {
             double d0 = this.random.nextGaussian() * 0.02D;
             double d1 = this.random.nextGaussian() * 0.02D;
@@ -475,17 +471,15 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        if (compound.contains("restPos")) {
-            NbtUtils.readBlockPos(compound, "restPos").ifPresent(this::setRestPos);
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        input.read("restPos", BlockPos.CODEC).ifPresent(this::setRestPos);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        this.getRestPos().ifPresent(pos -> compound.put("restPos", NbtUtils.writeBlockPos(pos)));
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        this.getRestPos().ifPresent(pos -> output.store("restPos", BlockPos.CODEC, pos));
     }
 
     public static AttributeSupplier.Builder setAttributes() {
@@ -654,7 +648,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
                     if (tick == 20) entity.doGroundPoundEffect(2.25F, false, true);
                 }).inRange(20, 24, (entity, animation, tick) -> {
                             Vec3 pos = entity.getPosOffset(false, 2.25F, 0.2F, 0);
-                            if (entity.level().isClientSide) {
+                            if (entity.level().isClientSide()) {
                                 if (tick == 20) {
                                     AdvancedParticleBase.spawnParticle(entity.level(), ParticleInit.GLOW.get(), pos.x, pos.y, pos.z, 0, 0, 0, true, 0, 0, 0, 0,
                                             1, BOLT_COLORS[0].x, BOLT_COLORS[0].y, BOLT_COLORS[0].z, 1F, 1, 5, true, false, false, new ParticleComponent[]{
@@ -685,7 +679,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
                 .atTick(4, (entity, animation, tick) -> entity.doGroundPoundEffect(2.25F, true, false));
         builder.forAnimation(DIE_ANIMATION)
                 .inRange(1, 6, (entity, animation, tick) -> {
-                    if (entity.level().isClientSide) {
+                    if (entity.level().isClientSide()) {
                         int count = entity.random.nextInt(3) + 1;
                         Vec3 pos = entity.getPosOffset(false, -entity.getBbWidth() * 0.2F, entity.getBbWidth() * 0.1F, entity.getEyeHeight() * 0.9F);
                         for (int i = 0; i < count; i++) {
@@ -696,7 +690,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
                 });
         builder.forAnimation(STUN_ANIMATION)
                 .inRange(1, 10, (entity, animation, tick) -> {
-                    if (entity.level().isClientSide) {
+                    if (entity.level().isClientSide()) {
                         if (tick == 1) {
                             Vec3 pos = entity.getPosOffset(false, entity.getBbWidth() * 0.5F, 0, entity.getEyeHeight());
                             entity.level().addParticle(ParticleTypes.EXPLOSION, pos.x, pos.y, pos.z, 0, 0, 0);
@@ -752,7 +746,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
             public void handle(EntityRelicAnnihilator entity, Animation animation, int tick) {
                 if (animation == SHOT_ANIMATION2 || animation == TRICKSHOT_ANIMATION2) {
                     if (tick == 9) entity.doMuzzleFlashEffect();
-                    else if (tick == 11 && !entity.level().isClientSide) {
+                    else if (tick == 11 && !entity.level().isClientSide()) {
                         Vec3 muzzlePos;
                         float width = entity.getBbWidth();
                         float height = entity.getBbHeight();
@@ -995,7 +989,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
 
     private void doGroundPoundEffect(float offset, boolean block, boolean volt) {
         Vec3 pos = this.getPosOffset(false, offset, 0.2F, 0);
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             int[] particles = {8, 10, 6};
             double[] radii = {0.7, 1.4, 1.8};
             double[] speeds = {1.1, 1.2, 1.3};
@@ -1034,7 +1028,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
     }
 
     private void doCycloneEffect() {
-        if (this.level().isClientSide && this.tickCount % 3 == 0) {
+        if (this.level().isClientSide() && this.tickCount % 3 == 0) {
             Vec3 movement = this.getDeltaMovement();
             int count = 1 + this.random.nextInt(3);
             for (int i = 0; i < count; i++) {
@@ -1054,7 +1048,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
 
     private void doMuzzleFlashEffect() {
         this.playSound(SoundInit.RELIC_ANNIHILATOR_LAUNCH.get(), 1F, this.getVoicePitch());
-        if (this.level().isClientSide && this.muzzle != null) {
+        if (this.level().isClientSide() && this.muzzle != null) {
             float yawRad = (float) Math.toRadians(this.getYRot());
             float pitchRad = (float) Math.toRadians(this.getXRot());
             double x = -Math.sin(yawRad) * Math.cos(pitchRad);
@@ -1099,7 +1093,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
     }
 
     public void performRangedAttack(Vec3 muzzlePos) {
-        if (this.level().isClientSide) return;
+        if (this.level().isClientSide()) return;
         EntityAnnihilatorMissile.ElementType element;
         LivingEntity target = this.getTarget();
         Vec3 shootVec;
@@ -1121,7 +1115,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
 
     private void doShotLaserEffect() {
         int tick = this.getAnimationTick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             float yawRad = (float) Math.toRadians(this.getYRot());
             float pitchRad = (float) Math.toRadians(this.getXRot());
             double x = -Math.sin(yawRad) * Math.cos(pitchRad);
@@ -1211,7 +1205,7 @@ public class EntityRelicAnnihilator extends AbstractRelicron implements RangedAt
     }
 
     private void doFractalEffect() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             float width = getBbWidth();
             Vec3 pos = this.getPosOffset(true, width * 2.5F, width * 0.4F, getBbHeight() * 0.73F);
             Vec3 start = pos.offsetRandom(this.random, 0.5F);

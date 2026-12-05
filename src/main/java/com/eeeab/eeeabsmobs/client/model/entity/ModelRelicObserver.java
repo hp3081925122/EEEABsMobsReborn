@@ -1,6 +1,6 @@
 package com.eeeab.eeeabsmobs.client.model.entity;
 
-import com.eeeab.animate.client.model.ModHierarchicalModel;
+import com.eeeab.animate.client.model.ModLivingModel;
 import com.eeeab.animate.server.animation.AnimatedEntity;
 import com.eeeab.animate.server.animation.Animation;
 import com.eeeab.eeeabsmobs.client.model.animation.AnimationRelicObserver;
@@ -9,12 +9,8 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelRelicObserver extends ModHierarchicalModel<EntityRelicObserver> {
-    private final ModelPart root;
+public class ModelRelicObserver extends ModLivingModel<EntityRelicObserver> {
     private final ModelPart core;
     private final ModelPart blocks;
     private final ModelPart bone1;
@@ -27,7 +23,7 @@ public class ModelRelicObserver extends ModHierarchicalModel<EntityRelicObserver
     private final ModelPart bone8;
 
     public ModelRelicObserver(ModelPart root) {
-        this.root = root.getChild("root");
+        super(root.getChild("root"));
         this.core = this.root.getChild("core");
         this.blocks = this.root.getChild("blocks");
         ModelPart left = this.blocks.getChild("left");
@@ -65,11 +61,6 @@ public class ModelRelicObserver extends ModHierarchicalModel<EntityRelicObserver
         PartDefinition bone8 = right.addOrReplaceChild("bone8", CubeListBuilder.create(), PartPose.offset(-4.0F, -4.0F, 4.0F));
         PartDefinition cube_r6 = bone8.addOrReplaceChild("cube_r6", CubeListBuilder.create().texOffs(0, 16).addBox(-4.0F, -4.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, -1.5708F, -3.1416F));
         return LayerDefinition.create(meshdefinition, 32, 32);
-    }
-
-    @Override
-    public ModelPart root() {
-        return this.root;
     }
 
     @Override

@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "#": {
-      "item": "eeeabsmobs:boundary_brick"
-    },
-    "N": {
-      "item": "minecraft:netherite_upgrade_smithing_template"
-    },
-    "X": {
-      "item": "eeeabsmobs:ancient_drive_crystal"
-    }
+    "#": "eeeabsmobs:boundary_brick",
+    "N": "minecraft:netherite_upgrade_smithing_template",
+    "X": "eeeabsmobs:ancient_drive_crystal"
   },
   "pattern": [
     "X#X",
@@ -18,7 +12,6 @@
     "X#X"
   ],
   "result": {
-    "count": 1,
     "id": "eeeabsmobs:relicron_upgrade_smithing_template"
   }
 }

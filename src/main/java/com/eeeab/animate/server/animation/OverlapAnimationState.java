@@ -5,6 +5,7 @@ import net.minecraft.world.entity.AnimationState;
 
 public class OverlapAnimationState extends AnimationState {
     private final int duration;
+    private long accumulatedTime;
 
     public OverlapAnimationState(int duration) {
         this.duration = duration;
@@ -14,14 +15,23 @@ public class OverlapAnimationState extends AnimationState {
         this.duration = animation.getDuration();
     }
 
-    @Override
     public void updateTime(float ageInTicks, float speed) {
-        super.updateTime(ageInTicks, speed);
         if (this.isStarted()) {
-            int accumulateTick = Mth.floor(this.getAccumulatedTime() / 1000F * 20F);
+            this.accumulatedTime = (long) (this.getTimeInMillis(ageInTicks) * speed);
+            int accumulateTick = Mth.floor(this.accumulatedTime / 1000F * 20F);
             if (accumulateTick >= this.duration) {
                 this.stop();
             }
         }
+    }
+
+    public long getAccumulatedTime() {
+        return this.accumulatedTime;
+    }
+
+    @Override
+    public void stop() {
+        super.stop();
+        this.accumulatedTime = 0L;
     }
 }

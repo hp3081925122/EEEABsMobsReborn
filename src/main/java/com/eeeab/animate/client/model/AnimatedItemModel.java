@@ -1,18 +1,21 @@
 package com.eeeab.animate.client.model;
 
+import com.eeeab.animate.client.animation.AnimationDefinition;
 import com.eeeab.animate.client.animation.KeyframeAnimations;
 import com.eeeab.animate.client.util.ItemAnimationUtils;
-import com.eeeab.animate.client.animation.AnimationDefinition;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
-@OnlyIn(Dist.CLIENT)
-public abstract class AnimatedItemModel extends ModHierarchicalModel<Entity> {
+public abstract class AnimatedItemModel extends ModEntityModel<Entity> {
     private static final Vector3f ITEM_ANIMATION_VECTOR_CACHE = new Vector3f();
 
+    protected AnimatedItemModel(ModelPart root) {
+        super(root);
+    }
+
+    @Override
     public void setupAnim(Entity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
     }
 

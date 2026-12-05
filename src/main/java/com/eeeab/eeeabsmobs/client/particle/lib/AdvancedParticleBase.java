@@ -4,22 +4,23 @@ import com.eeeab.eeeabsmobs.client.particle.lib.component.ParticleComponent;
 import com.eeeab.eeeabsmobs.client.particle.lib.data.AdvancedParticleData;
 import com.eeeab.eeeabsmobs.client.render.ModRenderType;
 import com.eeeab.eeeabsmobs.server.util.ModMathUtils;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.*;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
-//参考自: https://github.com/BobMowzie/MowziesMobs/blob/master/src/main/java/com/bobmowzie/mowziesmobs/client/particle/util/AdvancedParticleBase.java
-@OnlyIn(Dist.CLIENT)
-public class AdvancedParticleBase extends TextureSheetParticle {
+// 参考自: https://github.com/BobMowzie/MowziesMobs/blob/master/src/main/java/com/bobmowzie/mowziesmobs/client/particle/util/AdvancedParticleBase.java
+public class AdvancedParticleBase extends SingleQuadParticle {
     public float airDiffusionSpeed;
     public float red, green, blue, alpha;
     public float prevRed, prevGreen, prevBlue, prevAlpha;
@@ -33,37 +34,42 @@ public class AdvancedParticleBase extends TextureSheetParticle {
     public ParticleRibbon ribbon;
 
     /**
-     * AdvancedParticle
+     * 高级粒子基类
      *
-     * @param worldIn           level
+     * @param worldIn           客户端世界
      * @param pX                初始坐标X
      * @param pY                初始坐标Y
      * @param pZ                初始坐标Z
-     * @param motionX           移动X坐标
-     * @param motionY           移动Y坐标
-     * @param motionZ           移动Z坐标
+     * @param motionX           移动速度X
+     * @param motionY           移动速度Y
+     * @param motionZ           移动速度Z
      * @param rotation          粒子旋转方式
      * @param scale             粒子大小
      * @param r                 红
      * @param g                 绿
      * @param b                 蓝
      * @param a                 透明度
-     * @param airDiffusionSpeed 传播速度
+     * @param airDiffusionSpeed 空气阻力系数
      * @param duration          存在时长
-     * @param emissive          发光
-     * @param canCollide        重力
-     * @param components        粒子组件
-     * @param spriteSet         null
+     * @param emissive          是否自发光
+     * @param canCollide        是否碰撞
+     * @param components        粒子组件列表
+     * @param spriteSet         动画帧图集（非动画时可为 null）
+     * @param initialSprite     初始纹理精灵
      */
-    protected AdvancedParticleBase(ClientLevel worldIn, double pX, double pY, double pZ, double motionX, double motionY, double motionZ, ParticleRotation rotation, double scale, double r, double g, double b, double a, double airDiffusionSpeed, double duration, boolean emissive, boolean canCollide, ParticleComponent[] components, SpriteSet spriteSet) {
-        super(worldIn, pX, pY, pZ, 0.0D, 0.0D, 0.0D);
+    protected AdvancedParticleBase(ClientLevel worldIn, double pX, double pY, double pZ, double motionX, double motionY, double motionZ,
+                                   ParticleRotation rotation, double scale, double r, double g, double b, double a,
+                                   double airDiffusionSpeed, double duration, boolean emissive, boolean canCollide,
+                                   ParticleComponent[] components, SpriteSet spriteSet, TextureAtlasSprite initialSprite) {
+        super(worldIn, pX, pY, pZ, 0.0D, 0.0D, 0.0D, initialSprite);
         this.xd = motionX;
         this.yd = motionY;
         this.zd = motionZ;
-        this.red = (float) (r);
-        this.green = (float) (g);
-        this.blue = (float) (b);
-        this.alpha = (float) (a);
+        this.red = (float) r;
+        this.green = (float) g;
+        this.blue = (float) b;
+        this.alpha = (float) a;
+        super.setAlpha(this.alpha);
         this.scale = (float) scale;
         this.lifetime = (int) duration;
         this.airDiffusionSpeed = (float) airDiffusionSpeed;
@@ -90,16 +96,24 @@ public class AdvancedParticleBase extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ModRenderType.PARTICLE_SHEET_TRANSLUCENT_NO_DEPTH;
+    protected SingleQuadParticle.Layer getLayer() {
+        return ModRenderType.PARTICLE_LAYER_TRANSLUCENT_NO_DEPTH;
     }
 
-    public int getLightColor(float partialTick) {
-        int i = super.getLightColor(partialTick);
+    @Override
+    protected int getLightCoords(float partialTick) {
+        int i = super.getLightCoords(partialTick);
         if (emissive) {
             int k = i >> 16 & 255;
             return 240 | k << 16;
-        } else return i;
+        } else {
+            return i;
+        }
+    }
+
+    @Override
+    public float getQuadSize(float partialTicks) {
+        return this.particleScale * 0.1F;
     }
 
     @Override
@@ -156,9 +170,9 @@ public class AdvancedParticleBase extends TextureSheetParticle {
     }
 
     @Override
-    public void render(VertexConsumer buffer, Camera renderInfo, float partialTicks) {
+    public void extract(QuadParticleRenderState state, Camera renderInfo, float partialTicks) {
         alpha = prevAlpha + (alpha - prevAlpha) * partialTicks;
-        if (alpha < 0.01) alpha = 0.01f;
+        if (alpha < 0.01F) alpha = 0.01F;
         rCol = prevRed + (red - prevRed) * partialTicks;
         gCol = prevGreen + (green - prevGreen) * partialTicks;
         bCol = prevBlue + (blue - prevBlue) * partialTicks;
@@ -168,23 +182,18 @@ public class AdvancedParticleBase extends TextureSheetParticle {
             component.preRender(this, renderInfo, partialTicks);
         }
 
-        Vec3 Vector3d = renderInfo.getPosition();
-        float f = (float) (Mth.lerp(partialTicks, this.xo, this.x) - Vector3d.x());
-        float f1 = (float) (Mth.lerp(partialTicks, this.yo, this.y) - Vector3d.y());
-        float f2 = (float) (Mth.lerp(partialTicks, this.zo, this.z) - Vector3d.z());
+        // 同步到 SingleQuadParticle 父类透明度字段，防止子类同名 alpha 遮蔽导致渲染透明度恒为 1
+        super.setAlpha(Mth.clamp(this.alpha, 0.01F, 1.0F));
 
         Quaternionf quaternion = new Quaternionf();
         if (rotation instanceof ParticleRotation.FaceCamera faceCameraRot) {
-            //ParticleRotation.FaceCamera faceCameraRot = (ParticleRotation.FaceCamera) rotation;
             if (faceCameraRot.faceCameraAngle == 0.0F && faceCameraRot.prevFaceCameraAngle == 0.0F) {
-                quaternion = renderInfo.rotation();
+                quaternion.set(renderInfo.rotation());
             } else {
-                quaternion = new Quaternionf(renderInfo.rotation());
+                quaternion.set(renderInfo.rotation());
                 quaternion.rotateZ(Mth.lerp(partialTicks, faceCameraRot.prevFaceCameraAngle, faceCameraRot.faceCameraAngle));
-                //quaternion.mul(Axis.ZP.rotation(f3));
             }
         } else if (rotation instanceof ParticleRotation.EulerAngles eulerRot) {
-            //ParticleRotation.EulerAngles eulerRot = (ParticleRotation.EulerAngles) rotation;
             float rotX = eulerRot.prevPitch + (eulerRot.pitch - eulerRot.prevPitch) * partialTicks;
             float rotY = eulerRot.prevYaw + (eulerRot.yaw - eulerRot.prevYaw) * partialTicks;
             float rotZ = eulerRot.prevRoll + (eulerRot.roll - eulerRot.prevRoll) * partialTicks;
@@ -195,12 +204,11 @@ public class AdvancedParticleBase extends TextureSheetParticle {
             quaternion.mul(quatY);
             quaternion.mul(quatX);
         } else if (rotation instanceof ParticleRotation.OrientVector orientRot) {
-            //ParticleRotation.OrientVector orientRot = (ParticleRotation.OrientVector) rotation;
-            double x = orientRot.prevOrientation.x + (orientRot.orientation.x - orientRot.prevOrientation.x) * partialTicks;
-            double y = orientRot.prevOrientation.y + (orientRot.orientation.y - orientRot.prevOrientation.y) * partialTicks;
-            double z = orientRot.prevOrientation.z + (orientRot.orientation.z - orientRot.prevOrientation.z) * partialTicks;
-            float pitch = (float) Math.asin(-y);
-            float yaw = (float) (Mth.atan2(x, z));
+            double ox = orientRot.prevOrientation.x + (orientRot.orientation.x - orientRot.prevOrientation.x) * partialTicks;
+            double oy = orientRot.prevOrientation.y + (orientRot.orientation.y - orientRot.prevOrientation.y) * partialTicks;
+            double oz = orientRot.prevOrientation.z + (orientRot.orientation.z - orientRot.prevOrientation.z) * partialTicks;
+            float pitch = (float) Math.asin(-oy);
+            float yaw = (float) Mth.atan2(ox, oz);
             Quaternionf quatX = ModMathUtils.rotationXYZ(pitch, 0, 0, false);
             Quaternionf quatY = ModMathUtils.rotationXYZ(0, yaw, 0, false);
             quaternion.mul(quatY);
@@ -213,30 +221,7 @@ public class AdvancedParticleBase extends TextureSheetParticle {
             quaternion = vertical.getRotation(renderInfo, vec3);
         }
 
-        Vector3f[] avector3f = new Vector3f[]{new Vector3f(-1.0F, -1.0F, 0.0F), new Vector3f(-1.0F, 1.0F, 0.0F), new Vector3f(1.0F, 1.0F, 0.0F), new Vector3f(1.0F, -1.0F, 0.0F)};
-        float f4 = particleScale * 0.1f;
-
-        for (int i = 0; i < 4; ++i) {
-            Vector3f vector3f = avector3f[i];
-            //vector3f.transform(quaternion);
-            vector3f.rotate(quaternion);
-            vector3f.mul(f4);
-            vector3f.add(f, f1, f2);
-        }
-
-        float f7 = this.getU0();
-        float f8 = this.getU1();
-        float f5 = this.getV0();
-        float f6 = this.getV1();
-        int j = this.getLightColor(partialTicks);
-        buffer.addVertex(avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setUv(f8, f6).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
-        buffer.addVertex(avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setUv(f8, f5).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
-        buffer.addVertex(avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).setUv(f7, f5).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
-        buffer.addVertex(avector3f[3].x(), avector3f[3].y(), avector3f[3].z()).setUv(f7, f6).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
-
-        for (ParticleComponent component : components) {
-            component.postRender(this, buffer, renderInfo, partialTicks, j);
-        }
+        this.extractRotatedQuad(state, renderInfo, quaternion, partialTicks);
     }
 
     public float getAge() {
@@ -319,7 +304,6 @@ public class AdvancedParticleBase extends TextureSheetParticle {
         this.gravity = gravity;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static class Factory implements ParticleProvider<AdvancedParticleData> {
         private final SpriteSet spriteSet;
 
@@ -328,12 +312,20 @@ public class AdvancedParticleBase extends TextureSheetParticle {
         }
 
         @Override
-        public Particle createParticle(AdvancedParticleData typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-            AdvancedParticleBase particle;
+        public Particle createParticle(AdvancedParticleData typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             boolean isAnimation = typeIn.isAnimation();
-            particle = new AdvancedParticleBase(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, typeIn.getRotation(), typeIn.getScale(), typeIn.getRed(), typeIn.getGreen(), typeIn.getBlue(), typeIn.getAlpha(), typeIn.getAirDiffusionSpeed(), typeIn.getDuration(), typeIn.isEmissive(), typeIn.getCanCollide(), typeIn.getComponents(), isAnimation ? spriteSet : null);
-            if (isAnimation) particle.setSpriteFromAge(spriteSet);
-            else particle.pickSprite(spriteSet);
+            TextureAtlasSprite initialSprite = isAnimation ? spriteSet.first() : spriteSet.get(random);
+            AdvancedParticleBase particle = new AdvancedParticleBase(
+                    worldIn, x, y, z, xSpeed, ySpeed, zSpeed,
+                    typeIn.getRotation(), typeIn.getScale(),
+                    typeIn.getRed(), typeIn.getGreen(), typeIn.getBlue(), typeIn.getAlpha(),
+                    typeIn.getAirDiffusionSpeed(), typeIn.getDuration(),
+                    typeIn.isEmissive(), typeIn.getCanCollide(),
+                    typeIn.getComponents(), isAnimation ? spriteSet : null, initialSprite
+            );
+            if (isAnimation) {
+                particle.setSpriteFromAge(spriteSet);
+            }
             particle.setColor((float) typeIn.getRed(), (float) typeIn.getGreen(), (float) typeIn.getBlue());
             return particle;
         }

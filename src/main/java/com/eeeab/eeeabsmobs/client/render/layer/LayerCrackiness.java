@@ -1,18 +1,16 @@
 package com.eeeab.eeeabsmobs.client.render.layer;
 
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.eeeab.eeeabsmobs.server.entity.mob.CrackinessEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.Map;
 
@@ -23,27 +21,37 @@ import java.util.Map;
  * @param <M> 模型
  * @see CrackinessEntity
  */
-@OnlyIn(Dist.CLIENT)
-public class LayerCrackiness<T extends LivingEntity & CrackinessEntity<T>, M extends EntityModel<T>> extends RenderLayer<T, M> {
-    private final Map<CrackinessEntity.CrackinessType, ResourceLocation> locationMap;
+public class LayerCrackiness<T extends LivingEntity & CrackinessEntity<T>, M extends EntityModel<EEEABLivingRenderState<T>>> extends RenderLayer<EEEABLivingRenderState<T>, M> {
+    private final Map<CrackinessEntity.CrackinessType, Identifier> locationMap;
 
-    public LayerCrackiness(RenderLayerParent<T, M> renderer, Map<CrackinessEntity.CrackinessType, ResourceLocation> locationMap) {
+    public LayerCrackiness(RenderLayerParent<EEEABLivingRenderState<T>, M> renderer, Map<CrackinessEntity.CrackinessType, Identifier> locationMap) {
         super(renderer);
         this.locationMap = locationMap;
     }
 
     @Override
-    public void render(PoseStack stack, MultiBufferSource bufferSource, int packedLightIn, T entity, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (!entity.isInvisible()) {
+    public void submit(PoseStack stack, SubmitNodeCollector collector, int packedLightIn, EEEABLivingRenderState<T> state, float netHeadYaw, float headPitch) {
+        T entity = state.entity;
+        if (entity != null && !state.isInvisible) {
             CrackinessEntity.CrackinessType crackiness = entity.getCrackiness(entity);
             if (crackiness != CrackinessEntity.CrackinessType.NONE) {
-                ResourceLocation resourcelocation = locationMap.get(crackiness);
+                Identifier resourcelocation = locationMap.get(crackiness);
                 if (resourcelocation == null) {
                     System.out.println("The '" + crackiness + "' phase resource location is missing");
                     return;
                 }
-                VertexConsumer vertexconsumer = bufferSource.getBuffer(RenderType.entityTranslucent(resourcelocation));
-                this.getParentModel().renderToBuffer(stack, vertexconsumer, packedLightIn, LivingEntityRenderer.getOverlayCoords(entity, 0.0F), -1);
+                collector.order(1).submitModel(
+                        this.getParentModel(),
+                        state,
+                        stack,
+                        RenderTypes.entityTranslucent(resourcelocation),
+                        packedLightIn,
+                        LivingEntityRenderer.getOverlayCoords(state, 0.0F),
+                        -1,
+                        null,
+                        state.outlineColor,
+                        null
+                );
             }
         }
     }

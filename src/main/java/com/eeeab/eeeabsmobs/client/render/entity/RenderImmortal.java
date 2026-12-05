@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.client.render.entity;
 
+import com.eeeab.animate.client.render.EEEABLivingRenderState;
 import com.eeeab.animate.client.util.ModelPartUtils;
 import com.eeeab.animate.server.animation.Animation;
 import com.eeeab.eeeabsmobs.EEEABMobs;
@@ -10,27 +11,24 @@ import com.eeeab.eeeabsmobs.client.render.layer.LayerGlow;
 import com.eeeab.eeeabsmobs.client.render.layer.LayerOuter;
 import com.eeeab.eeeabsmobs.server.entity.mob.immortal.EntityImmortalBoss;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.Nullable;
 
-@OnlyIn(Dist.CLIENT)
-public class RenderImmortal extends MobRenderer<EntityImmortalBoss, ModelImmortal> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal.png");
-    private static final ResourceLocation GLOW_LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_eyes.png");
-    private static final ResourceLocation CORE_LAYER = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_core.png");
-    private static final ResourceLocation NETHERWORLD_KATANA = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_netherworld_katana.png");
+public class RenderImmortal extends ModMobRenderer<EntityImmortalBoss, ModelImmortal> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal.png");
+    private static final Identifier GLOW_LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_eyes.png");
+    private static final Identifier CORE_LAYER = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_core.png");
+    private static final Identifier NETHERWORLD_KATANA = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "textures/entity/immortal_netherworld_katana.png");
     private static final String[] RIGHT_FIST = new String[]{"upper", "body", "rightArm", "rightArmUnder", "rightFist"};
     private static final String[] LEFT_FIST = new String[]{"upper", "body", "leftArm", "leftArmUnder", "leftFist"};
 
@@ -40,14 +38,13 @@ public class RenderImmortal extends MobRenderer<EntityImmortalBoss, ModelImmorta
                 (entity, partialTicks) -> entity.glowControlled.getAnimationFraction(partialTicks)) {
             @Override
             protected RenderType getRenderType(EntityImmortalBoss entity) {
-                return RenderType.entityTranslucentEmissive(this.location);
+                return RenderTypes.entityTranslucentEmissive(this.location);
             }
         });
         this.addLayer(new LayerOuter<>(this, CORE_LAYER, true, e -> !e.isInvisible()) {
             @Override
-            protected void renderLayer(PoseStack stack, VertexConsumer vertexConsumer, int packedLightIn, float partialTicks, EntityImmortalBoss entity, boolean overlayTexture) {
-                overlayTexture = entity.getAnimation() != EntityImmortalBoss.UNLEASH_ENERGY_ANIMATION && entity.hurtControlled.isStop();
-                super.renderLayer(stack, vertexConsumer, packedLightIn, partialTicks, entity, overlayTexture);
+            protected boolean shouldUseOverlay(EntityImmortalBoss entity) {
+                return entity.getAnimation() != EntityImmortalBoss.UNLEASH_ENERGY_ANIMATION && entity.hurtControlled.isStop();
             }
 
             @Override
@@ -65,103 +62,92 @@ public class RenderImmortal extends MobRenderer<EntityImmortalBoss, ModelImmorta
     }
 
     @Override
-    protected void scale(EntityImmortalBoss entity, PoseStack matrixStack, float partialTickTime) {
+    protected void scale(EEEABLivingRenderState<EntityImmortalBoss> state, PoseStack matrixStack) {
         matrixStack.scale(0.8525F, 0.8525F, 0.8525F);
     }
 
     @Override
-    protected float getFlipDegrees(EntityImmortalBoss entity) {
-        return 0;//获取死亡翻转角度
+    protected float getFlipDegrees() {
+        return 0;
     }
 
     @Override
-    public void render(EntityImmortalBoss entity, float entityYaw, float partialTicks, PoseStack matrixStack, MultiBufferSource buffer, int packedLight) {
-        if (!entity.alphaControlled.isStop()) {
-            float alpha = 1F - entity.alphaControlled.getAnimationFraction(partialTicks);
-            this.shadowRadius *= alpha;
-            this.shadowStrength *= alpha;
-            int packedOverlay = getOverlayCoords(entity, this.getWhiteOverlayProgress(entity, partialTicks));
-            render(ModRenderType.getGlowingCutOutEffect(getTextureLocation(entity), true), entity, partialTicks, alpha, matrixStack, buffer, packedLight, packedOverlay);
-        } else if (!entity.hurtControlled.isStop()) {
-            this.shadowStrength = 1F;
-            this.shadowRadius = 2F;
-            float alpha = 1F - entity.hurtControlled.getAnimationFraction(partialTicks) * 0.85F;
-            render(ModRenderType.entityTranslucent(getTextureLocation(entity)), entity, partialTicks, alpha, matrixStack, buffer, packedLight, OverlayTexture.NO_OVERLAY);
-        } else {
-            this.shadowStrength = 1F;
-            this.shadowRadius = 2F;
-            super.render(entity, entityYaw, partialTicks, matrixStack, buffer, packedLight);
+    protected float getShadowRadius(EEEABLivingRenderState<EntityImmortalBoss> state) {
+        EntityImmortalBoss entity = state.entity;
+        if (entity != null && !entity.alphaControlled.isStop()) {
+            float alpha = Mth.clamp(1F - entity.alphaControlled.getAnimationFraction(state.partialTick), 0.0F, 1.0F);
+            return super.getShadowRadius(state) * alpha;
         }
-        Animation animation = entity.getAnimation();
-        if (animation == EntityImmortalBoss.SHORYUKEN_ANIMATION || animation == EntityImmortalBoss.ATTRACT_ANIMATION || animation == EntityImmortalBoss.PUNCH_RIGHT_ANIMATION
-                || animation == EntityImmortalBoss.SMASH_GROUND_ANIMATION1 || animation == EntityImmortalBoss.SMASH_GROUND_ANIMATION2 || animation == EntityImmortalBoss.SMASH_GROUND_ANIMATION3
-                || animation == EntityImmortalBoss.PUNCH_LEFT_ANIMATION || animation == EntityImmortalBoss.POUNCE_SMASH_ANIMATION || animation == EntityImmortalBoss.POUNCE_PICK_ANIMATION
-                || animation == EntityImmortalBoss.HARDPUNCH_LEFT_ANIMATION || animation == EntityImmortalBoss.HARDPUNCH_RIGHT_ANIMATION) {
-            entity.hand[0] = ModelPartUtils.getWorldPosition(entity, entity.yBodyRot, this.model.root(), LEFT_FIST);
-            entity.hand[1] = ModelPartUtils.getWorldPosition(entity, entity.yBodyRot, this.model.root(), RIGHT_FIST);
-        }
+        return super.getShadowRadius(state);
     }
 
-    private void render(RenderType renderType, EntityImmortalBoss entity, float partialTicks, float alpha, PoseStack matrixStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<>(entity, this, partialTicks, matrixStack, buffer, packedLight)).isCanceled()) return;
-        matrixStack.pushPose();
-        this.model.attackTime = this.getAttackAnim(entity, partialTicks);
-        boolean shouldSit = entity.isPassenger() && (entity.getVehicle() != null && entity.getVehicle().shouldRiderSit());
-        this.model.riding = shouldSit;
-        this.model.young = entity.isBaby();
-        float f = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
-        float f1 = Mth.rotLerp(partialTicks, entity.yHeadRotO, entity.yHeadRot);
-        float f2 = f1 - f;
-        float f6 = Mth.lerp(partialTicks, entity.xRotO, entity.getXRot());
-        float f7 = this.getBob(entity, partialTicks);
-        float entityScale = entity.getScale();
-        matrixStack.scale(entityScale, entityScale, entityScale);
-        this.setupRotations(entity, matrixStack, f7, f, partialTicks, entityScale);
-        matrixStack.scale(-1.0F, -1.0F, 1.0F);
-        this.scale(entity, matrixStack, partialTicks);
-        matrixStack.translate(0.0F, -1.501F, 0.0F);
-
-        float f8 = 0.0F;
-        float f5 = 0.0F;
-        if (!shouldSit && entity.isAlive()) {
-            f8 = entity.walkAnimation.speed(partialTicks);
-            f5 = entity.walkAnimation.position(partialTicks);
-            if (entity.isBaby()) {
-                f5 *= 3.0F;
-            }
-            if (f8 > 1.0F) {
-                f8 = 1.0F;
+    @Override
+    protected @Nullable RenderType getRenderType(EEEABLivingRenderState<EntityImmortalBoss> state, boolean isBodyVisible, boolean forceTransparent, boolean appearGlowing) {
+        EntityImmortalBoss entity = state.entity;
+        if (entity != null) {
+            if (!entity.alphaControlled.isStop()) {
+                return ModRenderType.getGlowingCutOutEffect(getTextureLocation(state), true);
+            } else if (!entity.hurtControlled.isStop()) {
+                return RenderTypes.entityTranslucent(getTextureLocation(state));
             }
         }
-        this.model.prepareMobModel(entity, f5, f8, partialTicks);
-        this.model.setupAnim(entity, f5, f8, f7, f2, f6);
-
-        VertexConsumer vertexconsumer = buffer.getBuffer(renderType);
-        float clampedAlpha = Mth.clamp(alpha, 0.0F, 1.0F);
-        int color = net.minecraft.util.FastColor.ARGB32.colorFromFloat(clampedAlpha, clampedAlpha, clampedAlpha, clampedAlpha);
-        this.model.renderToBuffer(matrixStack, vertexconsumer, packedLight, packedOverlay, color);
-        for (RenderLayer<EntityImmortalBoss, ModelImmortal> renderlayer : this.layers) {
-            renderlayer.render(matrixStack, buffer, packedLight, entity, f5, f8, partialTicks, f7, f2, f6);
-        }
-        matrixStack.popPose();
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.RenderLivingEvent.Post<>(entity, this, partialTicks, matrixStack, buffer, packedLight));
+        return super.getRenderType(state, isBodyVisible, forceTransparent, appearGlowing);
     }
 
     @Override
-    public Vec3 getRenderOffset(EntityImmortalBoss entity, float partialTicks) {
-        RandomSource random = entity.getRandom();
-        if (entity.getAnimation() == EntityImmortalBoss.TELEPORT_ANIMATION && entity.getAnimationTick() > 10) {
-            double d0 = 0.05D;
-            return new Vec3(random.nextGaussian() * d0, 0.0D, random.nextGaussian() * d0);
-        } else if (!entity.hurtControlled.isStop()) {
-            double d0 = entity.hurtControlled.getAnimationFraction(partialTicks) * 0.1D;
-            return new Vec3(random.nextGaussian() * d0, 0.0D, random.nextGaussian() * d0);
+    protected int getModelTint(EEEABLivingRenderState<EntityImmortalBoss> state) {
+        EntityImmortalBoss entity = state.entity;
+        if (entity != null) {
+            if (!entity.alphaControlled.isStop()) {
+                float alpha = Mth.clamp(1F - entity.alphaControlled.getAnimationFraction(state.partialTick), 0.0F, 1.0F);
+                return ARGB.colorFromFloat(alpha, alpha, alpha, alpha);
+            } else if (!entity.hurtControlled.isStop()) {
+                float alpha = Mth.clamp(1F - entity.hurtControlled.getAnimationFraction(state.partialTick) * 0.85F, 0.0F, 1.0F);
+                return ARGB.colorFromFloat(alpha, alpha, alpha, alpha);
+            }
         }
-        return super.getRenderOffset(entity, partialTicks);
+        return super.getModelTint(state);
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EntityImmortalBoss immortal) {
+    public void submit(EEEABLivingRenderState<EntityImmortalBoss> state, PoseStack matrixStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        EntityImmortalBoss entity = state.entity;
+        if (entity != null && !entity.hurtControlled.isStop() && entity.alphaControlled.isStop()) {
+            // 保留原版受击半透明闪隐时关闭红色受击覆盖层
+            state.hasRedOverlay = false;
+        }
+        super.submit(state, matrixStack, collector, camera);
+        if (entity != null) {
+            Animation animation = entity.getAnimation();
+            if (animation == EntityImmortalBoss.SHORYUKEN_ANIMATION || animation == EntityImmortalBoss.ATTRACT_ANIMATION || animation == EntityImmortalBoss.PUNCH_RIGHT_ANIMATION
+                    || animation == EntityImmortalBoss.SMASH_GROUND_ANIMATION1 || animation == EntityImmortalBoss.SMASH_GROUND_ANIMATION2 || animation == EntityImmortalBoss.SMASH_GROUND_ANIMATION3
+                    || animation == EntityImmortalBoss.PUNCH_LEFT_ANIMATION || animation == EntityImmortalBoss.POUNCE_SMASH_ANIMATION || animation == EntityImmortalBoss.POUNCE_PICK_ANIMATION
+                    || animation == EntityImmortalBoss.HARDPUNCH_LEFT_ANIMATION || animation == EntityImmortalBoss.HARDPUNCH_RIGHT_ANIMATION) {
+                this.model.setupAnim(state);
+                entity.hand[0] = ModelPartUtils.getWorldPosition(entity, entity.yBodyRot, this.model.root(), LEFT_FIST);
+                entity.hand[1] = ModelPartUtils.getWorldPosition(entity, entity.yBodyRot, this.model.root(), RIGHT_FIST);
+            }
+        }
+    }
+
+    @Override
+    public Vec3 getRenderOffset(EEEABLivingRenderState<EntityImmortalBoss> state) {
+        EntityImmortalBoss entity = state.entity;
+        if (entity != null) {
+            RandomSource random = entity.getRandom();
+            if (entity.getAnimation() == EntityImmortalBoss.TELEPORT_ANIMATION && entity.getAnimationTick() > 10) {
+                double d0 = 0.05D;
+                return new Vec3(random.nextGaussian() * d0, 0.0D, random.nextGaussian() * d0);
+            } else if (!entity.hurtControlled.isStop()) {
+                double d0 = entity.hurtControlled.getAnimationFraction(state.partialTick) * 0.1D;
+                return new Vec3(random.nextGaussian() * d0, 0.0D, random.nextGaussian() * d0);
+            }
+        }
+        return super.getRenderOffset(state);
+    }
+
+    @Override
+    public Identifier getTextureLocation(EEEABLivingRenderState<EntityImmortalBoss> state) {
         return TEXTURE;
     }
 

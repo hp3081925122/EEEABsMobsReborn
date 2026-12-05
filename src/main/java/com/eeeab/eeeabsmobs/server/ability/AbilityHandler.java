@@ -1,5 +1,6 @@
 package com.eeeab.eeeabsmobs.server.ability;
 
+import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.eeeab.eeeabsmobs.server.ability.abilities.*;
 import com.eeeab.eeeabsmobs.server.capability.AbilityCapability;
 import com.eeeab.eeeabsmobs.server.handler.CapabilityHandler;
@@ -37,7 +38,7 @@ public enum AbilityHandler {
     }
 
     public <T extends LivingEntity> void sendAbilityMessage(T entity, AbilityType<?, ?> abilityType) {
-        if (entity.level().isClientSide) {
+        if (entity.level().isClientSide()) {
             return;
         }
         AbilityCapability.IAbilityCapability abilityCapability = getAbilityCapability(entity);
@@ -45,7 +46,7 @@ public enum AbilityHandler {
             Ability<?> instance = abilityCapability.getAbilitiesMap().get(abilityType);
             if (instance == null) return;
             if (instance.isCooling() && entity instanceof Player player) {
-                player.displayClientMessage(TranslateUtils.simpleText(TranslateUtils.OTHER_PREFIX, "cooling", null), true);
+                player.sendOverlayMessage(TranslateUtils.simpleText(TranslateUtils.OTHER_PREFIX, "cooling", null));
             }
             if (instance.canUse()) {
                 abilityCapability.onActive(entity, abilityType);
@@ -55,12 +56,12 @@ public enum AbilityHandler {
     }
 
     public <T extends Player> void sendPlayerAbilityMessage(T entity, AbilityType<?, ?> ability) {
-        if (!entity.level().isClientSide || !entity.isLocalPlayer()) {
+        if (!entity.level().isClientSide() || !entity.isLocalPlayer()) {
             return;
         }
         AbilityCapability.IAbilityCapability abilityCapability = getAbilityCapability(entity);
         if (abilityCapability != null) {
-            PacketDistributor.sendToServer(new PlayerUseAbilityMessage(ArrayUtils.indexOf(abilityCapability.getAbilityTypeByEntity(entity), ability)));
+            EEEABMobs.PROXY.sendToServer(new PlayerUseAbilityMessage(ArrayUtils.indexOf(abilityCapability.getAbilityTypeByEntity(entity), ability)));
         }
     }
 }

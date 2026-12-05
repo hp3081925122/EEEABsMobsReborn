@@ -7,9 +7,9 @@ import com.eeeab.eeeabsmobs.server.handler.ModConfigHandler;
 import com.eeeab.eeeabsmobs.server.init.SoundInit;
 import com.eeeab.eeeabsmobs.server.util.TranslateUtils;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -17,29 +17,30 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
+import java.util.function.Consumer;
 
-public class ItemBusterGauntlet extends SwordItem implements ConfigurableItem {
-    private static final ResourceLocation OFFHAND_ATTACK_SPEED_ID = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "buster_gauntlet_offhand_attack_speed");
+public class ItemBusterGauntlet extends Item implements ConfigurableItem {
+    private static final Identifier OFFHAND_ATTACK_SPEED_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "buster_gauntlet_offhand_attack_speed");
     private ItemAttributeModifiers defaultModifiers;
 
-    public ItemBusterGauntlet(Tier tier, Properties properties) {
-        super(tier, properties);
+    public ItemBusterGauntlet(ToolMaterial material, Properties properties) {
+        super(properties.sword(material, 3.0F, -2.4F));
         this.defaultModifiers = this.creatAttributesFromConfig();
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand usedHand) {
         ItemStack itemstack = player.getItemInHand(usedHand);
         if (itemstack.getDamageValue() >= itemstack.getMaxDamage() - 1) {
-            return InteractionResultHolder.fail(itemstack);
+            return InteractionResult.FAIL;
         }
-        player.getCooldowns().addCooldown(this, (int) (ModConfigHandler.COMMON.items.busterGauntletConfig3.get() * 20));
+        player.getCooldowns().addCooldown(itemstack, (int) (ModConfigHandler.COMMON.items.busterGauntletConfig3.get() * 20));
         player.startUsingItem(usedHand);
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             ItemAnimationUtils.start(player.getItemInHand(usedHand), player.tickCount);
         } else {
             double yBodyRadians = Math.toRadians(player.yHeadRot + (180 * (player.getUsedItemHand() == InteractionHand.MAIN_HAND ? 1 : 2)));
@@ -51,15 +52,15 @@ public class ItemBusterGauntlet extends SwordItem implements ConfigurableItem {
             grenade.shoot(lookPos.x, lookPos.y, lookPos.z, 0.7F, 1F);
             grenade.setPos(playerPos.x + width * 0.7F * Math.cos(yBodyRadians), player.getY(0.6D), playerPos.z + width * 0.7F * Math.sin(yBodyRadians));
             level.addFreshEntity(grenade);
-            itemstack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(usedHand));
+            itemstack.hurtAndBreak(1, player, usedHand.asEquipmentSlot());
         }
         player.playSound(SoundInit.PULSED_GRENADE_LAUNCH.get());
-        return InteractionResultHolder.consume(player.getItemInHand(usedHand));
+        return InteractionResult.CONSUME;
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.BOW;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.BOW;
     }
 
     @Override
@@ -68,10 +69,10 @@ public class ItemBusterGauntlet extends SwordItem implements ConfigurableItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
-        super.appendHoverText(stack, context, tooltip, flagIn);
-        if (TranslateUtils.SHOW_ITEM_CD) tooltip.add(TranslateUtils.itemCoolTime(ModConfigHandler.COMMON.items.busterGauntletConfig3.get()));
-        tooltip.add(TranslateUtils.simpleItemText(this.getDescriptionId(), ModConfigHandler.COMMON.items.busterGauntletConfig1.get()));
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
+        super.appendHoverText(stack, context, display, tooltip, flagIn);
+        if (TranslateUtils.SHOW_ITEM_CD) tooltip.accept(TranslateUtils.itemCoolTime(ModConfigHandler.COMMON.items.busterGauntletConfig3.get()));
+        tooltip.accept(TranslateUtils.simpleItemText(this.getDescriptionId(), ModConfigHandler.COMMON.items.busterGauntletConfig1.get()));
     }
 
     @Override

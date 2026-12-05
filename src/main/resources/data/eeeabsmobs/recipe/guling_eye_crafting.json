@@ -7,15 +7,9 @@
     "#@#"
   ],
   "key": {
-    "#": {
-      "item": "minecraft:deepslate_bricks"
-    },
-    "@": {
-      "item": "minecraft:soul_lantern"
-    },
-    "I": {
-      "item": "minecraft:ender_eye"
-    }
+    "#": "minecraft:deepslate_bricks",
+    "@": "minecraft:soul_lantern",
+    "I": "minecraft:ender_eye"
   },
   "result": {
     "id": "eeeabsmobs:guling_eye",

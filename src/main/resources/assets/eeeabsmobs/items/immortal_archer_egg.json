@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "eeeabsmobs:item/immortal_archer_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 4076843
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 8620167
+      }
+    ]
+  }
+}

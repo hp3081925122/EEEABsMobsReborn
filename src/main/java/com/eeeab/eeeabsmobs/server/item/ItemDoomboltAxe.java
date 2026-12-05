@@ -11,49 +11,50 @@ import com.eeeab.eeeabsmobs.server.util.TranslateUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 public class ItemDoomboltAxe extends AxeItem implements ConfigurableItem, SlidingDoorLockKey {
-    private static final ResourceLocation BASE_ENTITY_REACH_ID = ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "doombolt_axe_entity_reach");
+    private static final Identifier BASE_ENTITY_REACH_ID = Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, "doombolt_axe_entity_reach");
     private ItemAttributeModifiers defaultModifiers;
 
-    public ItemDoomboltAxe(Tier tier, Properties properties) {
-        super(tier, properties);
+    public ItemDoomboltAxe(ToolMaterial material, Properties properties) {
+        super(material, 6.0F, -3.1F, properties);
         this.defaultModifiers = this.creatAttributesFromConfig();
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
         if (itemStack.getDamageValue() >= itemStack.getMaxDamage() - 1) {
-            return InteractionResultHolder.fail(itemStack);
+            return InteractionResult.FAIL;
         }
         if (player.isShiftKeyDown()) {
             BlockHitResult result = getPlayerPOVHitResult(level, player, ClipContext.Fluid.NONE);
             if (HitResult.Type.BLOCK == result.getType() && Direction.UP == result.getDirection()) {
                 player.swing(hand, true);
-                player.getCooldowns().addCooldown(this, (int) (ModConfigHandler.COMMON.items.doomboltAxeConfig.get() * 20));
-                if (!level.isClientSide) {
+                player.getCooldowns().addCooldown(itemStack, (int) (ModConfigHandler.COMMON.items.doomboltAxeConfig.get() * 20));
+                if (!level.isClientSide()) {
                     Vec3 lookAngle = player.getLookAngle();
                     Vec3[] vec3s = new Vec3[]{lookAngle.yRot(0.5F), lookAngle, lookAngle.yRot(-0.5F)};
                     double reach = 2;
@@ -73,26 +74,26 @@ public class ItemDoomboltAxe extends AxeItem implements ConfigurableItem, Slidin
                         }
                     }
                 }
-                itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                itemStack.hurtAndBreak(1, player, hand.asEquipmentSlot());
                 player.playSound(SoundEvents.GENERIC_EXPLODE.value(), 1F, 1F + player.getRandom().nextFloat() * 0.1F);
                 EntityCameraShake.cameraShake(level, player.position(), 6, 0.15F, 3, 12);
-                return InteractionResultHolder.consume(player.getItemInHand(hand));
+                return InteractionResult.CONSUME;
             }
         } else {
             player.startUsingItem(hand);
-            return InteractionResultHolder.consume(itemStack);
+            return InteractionResult.CONSUME;
         }
-        return InteractionResultHolder.fail(itemStack);
+        return InteractionResult.FAIL;
     }
 
     @Override
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
         if (entity instanceof Player player) {
             int i = this.getUseDuration(stack, entity) - timeLeft;
             if (i >= 10) {
-                if (!level.isClientSide) {
-                    if (stack.getDamageValue() >= stack.getMaxDamage() - 1) return;
-                    stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(entity.getUsedItemHand()));
+                if (!level.isClientSide()) {
+                    if (stack.getDamageValue() >= stack.getMaxDamage() - 1) return false;
+                    stack.hurtAndBreak(1, player, entity.getUsedItemHand().asEquipmentSlot());
                     EntityThrownDoomboltAxe doomboltAxe = new EntityThrownDoomboltAxe(level, player, stack);
                     doomboltAxe.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 4F, 1.0F);
                     if (player.getAbilities().instabuild) {
@@ -105,8 +106,10 @@ public class ItemDoomboltAxe extends AxeItem implements ConfigurableItem, Slidin
                     }
                     EntityCameraShake.cameraShake(level, player.position(), 4, 0.15F, 2, 8);
                 }
+                return true;
             }
         }
+        return false;
     }
 
     @Override
@@ -115,22 +118,22 @@ public class ItemDoomboltAxe extends AxeItem implements ConfigurableItem, Slidin
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.SPEAR;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.TRIDENT;
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack itemStack, LivingEntity hitEntity, LivingEntity livingEntity) {
-        if (!hitEntity.level().isClientSide) {
+    public void hurtEnemy(ItemStack itemStack, LivingEntity hitEntity, LivingEntity livingEntity) {
+        if (!hitEntity.level().isClientSide()) {
             hitEntity.playSound(SoundInit.GIANT_AXE_HIT.get(), 1F, 0.2F);
         }
-        return super.hurtEnemy(itemStack, hitEntity, livingEntity);
+        super.hurtEnemy(itemStack, hitEntity, livingEntity);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
-        if (TranslateUtils.SHOW_ITEM_CD) tooltip.add(TranslateUtils.itemCoolTime(ModConfigHandler.COMMON.items.doomboltAxeConfig.get()));
-        tooltip.addAll(TranslateUtils.complexText(TranslateUtils.ITEM_PREFIX, 2, ChatFormatting.GRAY, this.getDescriptionId()));
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
+        if (TranslateUtils.SHOW_ITEM_CD) tooltip.accept(TranslateUtils.itemCoolTime(ModConfigHandler.COMMON.items.doomboltAxeConfig.get()));
+        TranslateUtils.complexText(TranslateUtils.ITEM_PREFIX, 2, ChatFormatting.GRAY, this.getDescriptionId()).forEach(tooltip);
     }
 
     @Override

@@ -6,11 +6,8 @@ import com.eeeab.eeeabsmobs.server.init.SoundInit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 //复制自: https://github.com/BobMowzie/MowziesMobs-Public/blob/main/src/main/java/com/bobmowzie/mowziesmobs/client/sound/BossMusicPlayer.java
-@OnlyIn(Dist.CLIENT)
 public class BossMusicPlayer {
     public static BossMusic currentMusic;
     public static final BossMusic REALM_WARDEN_MUSIC = new BossMusic(SoundInit.REALM_WARDEN_THEME.get());
@@ -70,7 +67,6 @@ public class BossMusicPlayer {
         if (currentMusic != null && currentMusic.getBoss() == entity) currentMusic.setBoss(null);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void tick() {
         for (BossMusic music : BOSS_MUSICS) {
             if (music.isPlaying()) {

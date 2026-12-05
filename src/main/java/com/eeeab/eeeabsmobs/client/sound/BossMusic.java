@@ -4,11 +4,8 @@ import com.eeeab.eeeabsmobs.client.ControlledAnimation;
 import com.eeeab.eeeabsmobs.server.entity.EEEABMobEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvent;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 //复制自: https://github.com/BobMowzie/MowziesMobs-Public/blob/1.20/src/main/java/com/bobmowzie/mowziesmobs/client/sound/BossMusic.java
-@OnlyIn(Dist.CLIENT)
 public class BossMusic<T extends EEEABMobEntity> {
     protected T boss;
     protected SoundEvent soundEvent;

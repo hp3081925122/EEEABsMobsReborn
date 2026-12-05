@@ -11,7 +11,8 @@ import com.eeeab.eeeabsmobs.server.entity.mob.corpse.EntityCorpseWarlock;
 import com.eeeab.eeeabsmobs.server.entity.mob.immortal.*;
 import com.eeeab.eeeabsmobs.server.entity.mob.relicron.*;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.neoforged.bus.api.IEventBus;
@@ -21,9 +22,13 @@ import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-@EventBusSubscriber(modid = EEEABMobs.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = EEEABMobs.MOD_ID)
 public class EntityInit {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, EEEABMobs.MOD_ID);
+
+    private static ResourceKey<EntityType<?>> entityKey(String name) {
+        return ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(EEEABMobs.MOD_ID, name));
+    }
 
     // 原仓库 master 分支未包含 EntityFallenEnvoy 源码，此处暂不注册 FALLEN_ENVOY
 
@@ -31,25 +36,25 @@ public class EntityInit {
             ENTITIES.register("corpse",
                     () -> EntityType.Builder.<EntityCorpse>of(EntityCorpse::new, MobCategory.MONSTER)
                             .sized(0.6f, 1.95f).clientTrackingRange(8)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "corpse").toString()));
+                            .build(entityKey("corpse")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityCorpseVillager>> CORPSE_VILLAGER =
             ENTITIES.register("corpse_villager",
                     () -> EntityType.Builder.<EntityCorpseVillager>of(EntityCorpseVillager::new, MobCategory.MONSTER)
                             .sized(0.6f, 1.95f).clientTrackingRange(8)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "corpse_villager").toString()));
+                            .build(entityKey("corpse_villager")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityCorpseWarlock>> CORPSE_WARLOCK =
             ENTITIES.register("corpse_warlock",
                     () -> EntityType.Builder.<EntityCorpseWarlock>of(EntityCorpseWarlock::new, MobCategory.MONSTER)
                             .sized(0.7f, 2.2f).fireImmune().clientTrackingRange(8)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "corpse_warlock").toString()));
+                            .build(entityKey("corpse_warlock")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityCorpseToPlayer>> CORPSE_TO_PLAYER =
             ENTITIES.register("corpse_to_player",
                     () -> EntityType.Builder.<EntityCorpseToPlayer>of(EntityCorpseToPlayer::new, MobCategory.CREATURE)
                             .sized(0.6f, 1.95f).clientTrackingRange(8)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "corpse_to_player").toString()));
+                            .build(entityKey("corpse_to_player")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityImmortalSkeleton>> IMMORTAL_SKELETON = registerImmortalSkeletonEntity(EntityImmortalSkeleton::new, "immortal_skeleton");
     public static final DeferredHolder<EntityType<?>, EntityType<EntityImmortalSkeletonArcher>> IMMORTAL_ARCHER = registerImmortalSkeletonEntity(EntityImmortalSkeletonArcher::new, "immortal_archer");
@@ -61,120 +66,120 @@ public class EntityInit {
             ENTITIES.register("immortal_shaman",
                     () -> EntityType.Builder.<EntityImmortalShaman>of(EntityImmortalShaman::new, MobCategory.MONSTER)
                             .sized(0.6f, 2.6f).clientTrackingRange(8)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "immortal_shaman").toString()));
+                            .build(entityKey("immortal_shaman")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityMagicGolem>> MAGIC_GOLEM =
             ENTITIES.register("immortal_golem",
                     () -> EntityType.Builder.<EntityMagicGolem>of(EntityMagicGolem::new, MobCategory.MONSTER)
                             .sized(0.6f, 1.2f).clientTrackingRange(6)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "immortal_golem").toString()));
+                            .build(entityKey("immortal_golem")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityImmortalExecutioner>> IMMORTAL_EXECUTIONER =
             ENTITIES.register("immortal_executioner",
                     () -> EntityType.Builder.<EntityImmortalExecutioner>of(EntityImmortalExecutioner::new, MobCategory.MONSTER)
                             .sized(0.8f, 2.45f).fireImmune().clientTrackingRange(8)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "immortal_executioner").toString()));
+                            .build(entityKey("immortal_executioner")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityImmortalBoss>> IMMORTAL_BOSS =
             ENTITIES.register("immortal",
                     () -> EntityType.Builder.<EntityImmortalBoss>of(EntityImmortalBoss::new, MobCategory.MONSTER)
                             .sized(2.8f, 4.45f).fireImmune().clientTrackingRange(10)
                             .setShouldReceiveVelocityUpdates(true)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "immortal").toString()));
+                            .build(entityKey("immortal")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityRelicObserver>> RELIC_OBSERVER =
             ENTITIES.register("relic_observer",
                     () -> EntityType.Builder.<EntityRelicObserver>of(EntityRelicObserver::new, MobCategory.MONSTER)
                             .sized(1f, 1.8f).clientTrackingRange(6)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "relic_observer").toString()));
+                            .build(entityKey("relic_observer")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityRelicRipper>> RELIC_RIPPER =
             ENTITIES.register("relic_ripper",
                     () -> EntityType.Builder.<EntityRelicRipper>of(EntityRelicRipper::new, MobCategory.MONSTER)
                             .sized(1.45f, 2.4995f).clientTrackingRange(8)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "relic_ripper").toString()));
+                            .build(entityKey("relic_ripper")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityRelicEarthshaker>> RELIC_EARTHSHAKER =
             ENTITIES.register("relic_earthshaker",
                     () -> EntityType.Builder.<EntityRelicEarthshaker>of(EntityRelicEarthshaker::new, MobCategory.MONSTER)
                             .sized(1.95f, 3.45f).clientTrackingRange(8)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "relic_earthshaker").toString()));
+                            .build(entityKey("relic_earthshaker")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityRelicAnnihilator>> RELIC_ANNIHILATOR =
             ENTITIES.register("relic_annihilator",
                     () -> EntityType.Builder.<EntityRelicAnnihilator>of(EntityRelicAnnihilator::new, MobCategory.MONSTER)
                             .sized(1.3f, 3.45f).fireImmune().clientTrackingRange(8)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "relic_annihilator").toString()));
+                            .build(entityKey("relic_annihilator")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityRealmWarden>> REALM_WARDEN =
             ENTITIES.register("realm_warden",
                     () -> EntityType.Builder.<EntityRealmWarden>of(EntityRealmWarden::new, MobCategory.MONSTER)
                             .sized(2.45f, 4.45f).fireImmune().clientTrackingRange(10)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "realm_warden").toString()));
+                            .build(entityKey("realm_warden")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityNamelessGuardian>> NAMELESS_GUARDIAN =
             ENTITIES.register("nameless_guardian",
                     () -> EntityType.Builder.<EntityNamelessGuardian>of(EntityNamelessGuardian::new, MobCategory.MONSTER)
                             .sized(2.245f, 3.74f).fireImmune().clientTrackingRange(10)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "nameless_guardian").toString()));
+                            .build(entityKey("nameless_guardian")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityGulingSentinel>> GULING_SENTINEL =
             ENTITIES.register("guling_sentinel",
                     () -> EntityType.Builder.<EntityGulingSentinel>of(EntityGulingSentinel::new, MobCategory.MONSTER)
                             .sized(1f, 1.8f).fireImmune().clientTrackingRange(8)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guling_sentinel").toString()));
+                            .build(entityKey("guling_sentinel")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityGulingSentinelHeavy>> GULING_SENTINEL_HEAVY =
             ENTITIES.register("guling_sentinel_heavy",
                     () -> EntityType.Builder.<EntityGulingSentinelHeavy>of(EntityGulingSentinelHeavy::new, MobCategory.MONSTER)
                             .sized(2.45f, 3.45f).fireImmune().clientTrackingRange(8)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guling_sentinel_heavy").toString()));
+                            .build(entityKey("guling_sentinel_heavy")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityTester>> TESTER =
             ENTITIES.register("tester",
                     () -> EntityType.Builder.<EntityTester>of(EntityTester::new, MobCategory.CREATURE)
                             .sized(0.6f, 1.95f).clientTrackingRange(10)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "tester").toString()));
+                            .build(entityKey("tester")));
 
     // 非生物实体
     public static final DeferredHolder<EntityType<?>, EntityType<EntityTelegraph>> TELEGRAPH =
             ENTITIES.register("telegraph",
                     () -> EntityType.Builder.<EntityTelegraph>of(EntityTelegraph::new, MobCategory.MISC).sized(1F, 1F)
                             .clientTrackingRange(64).updateInterval(1)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "telegraph").toString()));
+                            .build(entityKey("telegraph")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityExplode>> EXPLODE =
             ENTITIES.register("explode",
                     () -> EntityType.Builder.<EntityExplode>of(EntityExplode::new, MobCategory.MISC).sized(0F, 0F)
-                            .setUpdateInterval(Integer.MAX_VALUE).build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "explode").toString()));
+                            .setUpdateInterval(Integer.MAX_VALUE).build(entityKey("explode")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityOverloadExplode>> OVERLOAD_EXPLODE =
             ENTITIES.register("overload_explode",
                     () -> EntityType.Builder.<EntityOverloadExplode>of(EntityOverloadExplode::new, MobCategory.MISC).sized(0f, 0f)
-                            .setUpdateInterval(Integer.MAX_VALUE).build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "overload_explode").toString()));
+                            .setUpdateInterval(Integer.MAX_VALUE).build(entityKey("overload_explode")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityThrownDoomboltAxe>> DOOMBOLT_AXE =
             ENTITIES.register("doombolt_axe",
                     () -> EntityType.Builder.<EntityThrownDoomboltAxe>of(EntityThrownDoomboltAxe::new, MobCategory.MISC).sized(0.5F, 0.5F)
                             .clientTrackingRange(4).updateInterval(20)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "doombolt_axe").toString()));
+                            .build(entityKey("doombolt_axe")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityShamanBomb>> SHAMAN_BOMB =
             ENTITIES.register("shaman_bomb",
                     () -> EntityType.Builder.<EntityShamanBomb>of(EntityShamanBomb::new, MobCategory.MISC)
                             .sized(1.0f, 1.0f).clientTrackingRange(4).updateInterval(10)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "shaman_bomb").toString()));
+                            .build(entityKey("shaman_bomb")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityCameraShake>> CAMERA_SHAKE =
             ENTITIES.register("camera_shake",
                     () -> EntityType.Builder.<EntityCameraShake>of(EntityCameraShake::new, MobCategory.MISC).sized(1.0f, 1.0f)
-                            .setUpdateInterval(Integer.MAX_VALUE).build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "camera_shake").toString()));
+                            .setUpdateInterval(Integer.MAX_VALUE).build(entityKey("camera_shake")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityFallingBlock>> FALLING_BLOCK =
             ENTITIES.register("falling_block",
                     () -> EntityType.Builder.<EntityFallingBlock>of(EntityFallingBlock::new, MobCategory.MISC)
                             .sized(0.99f, 0.99f)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "falling_block").toString()));
+                            .build(entityKey("falling_block")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityInfraredRay>> INFRARED_RAY = registerCommonBeamEntity(EntityInfraredRay::new, "infrared_ray");
     public static final DeferredHolder<EntityType<?>, EntityType<EntityGuardianLaser>> GUARDIAN_LASER = registerCommonBeamEntity(EntityGuardianLaser::new, "guardian_laser");
@@ -183,74 +188,74 @@ public class EntityInit {
             ENTITIES.register("guardian_blade",
                     () -> EntityType.Builder.<EntityGuardianBlade>of(EntityGuardianBlade::new, MobCategory.MISC)
                             .sized(0.3f, 3.5f).setUpdateInterval(1)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "guardian_blade").toString()));
+                            .build(entityKey("guardian_blade")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityEyeOfStructure>> EYE_OF_STRUCTURE =
             ENTITIES.register("eye_of_structure",
                     () -> EntityType.Builder.<EntityEyeOfStructure>of(EntityEyeOfStructure::new, MobCategory.MISC)
                             .sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(4)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "eye_of_structure").toString()));
+                            .build(entityKey("eye_of_structure")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityPoisonArrow>> POISON_ARROW =
             ENTITIES.register("poison_arrow",
                     () -> EntityType.Builder.<EntityPoisonArrow>of(EntityPoisonArrow::new, MobCategory.MISC)
                             .sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(20)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "poison_arrow").toString()));
+                            .build(entityKey("poison_arrow")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityBloodBall>> BLOOD_BALL =
             ENTITIES.register("blood_ball",
                     () -> EntityType.Builder.<EntityBloodBall>of(EntityBloodBall::new, MobCategory.MISC)
                             .sized(1F, 1F).clientTrackingRange(4).updateInterval(10)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "blood_ball").toString()));
+                            .build(entityKey("blood_ball")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityCrimsonCrack>> CRIMSON_CRACK =
             ENTITIES.register("crimson_crack",
                     () -> EntityType.Builder.<EntityCrimsonCrack>of(EntityCrimsonCrack::new, MobCategory.MISC)
                             .sized(0.1f, 0.1f)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "crimson_crack").toString()));
+                            .build(entityKey("crimson_crack")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityCrimsonRay>> CRIMSON_RAY = registerCommonBeamEntity(EntityCrimsonRay::new, "crimson_ray");
     public static final DeferredHolder<EntityType<?>, EntityType<EntityCrimsonRay.PreAttack>> CRIMSON_RAY_PRE =
             ENTITIES.register("crimson_ray_pre",
                     () -> EntityType.Builder.<EntityCrimsonRay.PreAttack>of(EntityCrimsonRay.PreAttack::new, MobCategory.MISC)
                             .sized(0.1f, 0.1f)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "crimson_ray_pre").toString()));
+                            .build(entityKey("crimson_ray_pre")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityPulsedGrenade>> PULSED_GRENADE =
             ENTITIES.register("pulsed_grenade",
                     () -> EntityType.Builder.<EntityPulsedGrenade>of(EntityPulsedGrenade::new, MobCategory.MISC)
                             .sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(10)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "pulsed_grenade").toString()));
+                            .build(entityKey("pulsed_grenade")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityElectromagnetic>> ELECTROMAGNETIC =
             ENTITIES.register("electromagnetic",
                     () -> EntityType.Builder.<EntityElectromagnetic>of(EntityElectromagnetic::new, MobCategory.MISC)
                             .sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(1)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "electromagnetic").toString()));
+                            .build(entityKey("electromagnetic")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityAnnihilatorMissile>> ANNIHILATOR_MISSILE =
             ENTITIES.register("annihilator_missile",
                     () -> EntityType.Builder.<EntityAnnihilatorMissile>of(EntityAnnihilatorMissile::new, MobCategory.MISC)
                             .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(1)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "annihilator_missile").toString()));
+                            .build(entityKey("annihilator_missile")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntitySurge>> SURGE =
             ENTITIES.register("surge",
                     () -> EntityType.Builder.<EntitySurge>of(EntitySurge::new, MobCategory.MISC)
                             .sized(0.5F, 4F).setUpdateInterval(Integer.MAX_VALUE)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "surge").toString()));
+                            .build(entityKey("surge")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityImmortalMagicCircle>> MAGIC_CIRCLE =
             ENTITIES.register("immortal_magic_circle",
                     () -> EntityType.Builder.<EntityImmortalMagicCircle>of(EntityImmortalMagicCircle::new, MobCategory.MISC)
                             .sized(0.1F, 0.1F).setUpdateInterval(2)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "immortal_magic_circle").toString()));
+                            .build(entityKey("immortal_magic_circle")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityImmortalShuriken>> IMMORTAL_SHURIKEN =
             ENTITIES.register("immortal_shuriken",
                     () -> EntityType.Builder.<EntityImmortalShuriken>of(EntityImmortalShuriken::new, MobCategory.MISC)
                             .sized(0.7125F, 0.5F).clientTrackingRange(8).updateInterval(1)
-                            .build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, "immortal_shuriken").toString()));
+                            .build(entityKey("immortal_shuriken")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityImmortalLaser>> IMMORTAL_LASER = registerCommonBeamEntity(EntityImmortalLaser::new, "immortal_laser");
 
@@ -259,11 +264,11 @@ public class EntityInit {
     }
 
     private static <T extends EntityAbsBeam> DeferredHolder<EntityType<?>, EntityType<T>> registerCommonBeamEntity(EntityType.EntityFactory<T> entityFactory, String name) {
-        return ENTITIES.register(name, () -> EntityType.Builder.of(entityFactory, MobCategory.MISC).sized(0.1F, 0.1F).setUpdateInterval(1).build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, name).toString()));
+        return ENTITIES.register(name, () -> EntityType.Builder.of(entityFactory, MobCategory.MISC).sized(0.1F, 0.1F).setUpdateInterval(1).build(entityKey(name)));
     }
 
     private static <T extends EntityAbsImmortalSkeleton> DeferredHolder<EntityType<?>, EntityType<T>> registerImmortalSkeletonEntity(EntityType.EntityFactory<T> entityFactory, String key) {
-        return ENTITIES.register(key, () -> EntityType.Builder.of(entityFactory, MobCategory.MONSTER).sized(0.6f, 2.2f).clientTrackingRange(8).build(ResourceLocation.fromNamespaceAndPath(EEEABMobs.MOD_ID, key).toString()));
+        return ENTITIES.register(key, () -> EntityType.Builder.of(entityFactory, MobCategory.MONSTER).sized(0.6f, 2.2f).clientTrackingRange(8).build(entityKey(key)));
     }
 
     @SubscribeEvent
