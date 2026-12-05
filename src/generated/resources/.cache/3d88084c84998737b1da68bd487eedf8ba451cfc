@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-05T11:42:12.8525939	Item Models: eeeabsmobs
+// 1.21.1	2026-12-05T13:59:33.4917145	Item Models: eeeabsmobs
 f385477721ef5cf49aba8bf21caf5c80840cbd15 assets/eeeabsmobs/models/item/ancient_drive_crystal.json
 a9f097656b61223fa3b00d0934e36939787789ee assets/eeeabsmobs/models/item/animation_controller.json
 47667f5186fa7155e59f07dec1840112b4e28359 assets/eeeabsmobs/models/item/blighted_cobblestone_wall.json
@@ -23,6 +23,9 @@ a376000dddf4c2adeae480230919f3ac8a739cd6 assets/eeeabsmobs/models/item/coreforge
 455d03b196dfac1b43cb4ffc2eb7ad502d4a7b06 assets/eeeabsmobs/models/item/ghost_warrior_leggings.json
 c776bb9f040f980d87c2f66f5c7cbf3053c8d13a assets/eeeabsmobs/models/item/ghost_warrior_upgrade_smithing_template.json
 6d6ad60f94aaf715fb8036012f6e41327aa6b924 assets/eeeabsmobs/models/item/guardian_cube.json
+c45ff23f6bb36b6ea30f39d834ddd36bba1bdf81 assets/eeeabsmobs/models/item/guling_eye.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/eeeabsmobs/models/item/guling_sentinel_egg.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/eeeabsmobs/models/item/guling_sentinel_heavy_egg.json
 b4d971100df33fd5bf182a0824ad814c7a48f1a7 assets/eeeabsmobs/models/item/heart_of_pagan.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/eeeabsmobs/models/item/immortal_archer_egg.json
 1010707c1a542e4857171a82ef976a6b01aaeb2a assets/eeeabsmobs/models/item/immortal_axe.json

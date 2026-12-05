@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-05T11:42:12.8404692	Loot Tables
+// 1.21.1	2026-12-05T13:59:33.4841752	Loot Tables
 468c3d4f0553ea10e7a21b832ca97f99316b2503 data/eeeabsmobs/loot_table/blocks/ancient_boundary_stone.json
 6bbc32d28349075676c684c30b16bb64e6dc3294 data/eeeabsmobs/loot_table/blocks/blighted_cobblestone.json
 582221f6df515bdca796e08ea878f01cf83a504a data/eeeabsmobs/loot_table/blocks/blighted_cobblestone_slab.json
@@ -68,6 +68,7 @@ b959b77da312702c67fe23da8a8df6c54d322ce2 data/eeeabsmobs/loot_table/blocks/rough
 8fa0ee88b4e4ca2683f87c30fc602640fa4695e0 data/eeeabsmobs/loot_table/blocks/rough_boundary_brick_stairs.json
 e56012e8b3469df00864057052ee25205edd4859 data/eeeabsmobs/loot_table/blocks/rough_boundary_brick_wall.json
 62ebb058a93e10d5bb7b898f118dfb396e25bbd8 data/eeeabsmobs/loot_table/blocks/rough_boundary_stone_pillar.json
+70ddaffd4db802f7393b8db0659ecff2b55780a8 data/eeeabsmobs/loot_table/blocks/soul_light.json
 f6e907494b9d1ca6918ecf752a2a0a9acf5309a6 data/eeeabsmobs/loot_table/blocks/stepping_flame_trap.json
 a0198a9d1b4dbb25229477663318f521c9ded8ad data/eeeabsmobs/loot_table/blocks/stepping_poison_trap.json
 bb1c26c8b0816ceb5a4bb87906fe70406f8a7b25 data/eeeabsmobs/loot_table/blocks/stepping_shock_trap.json
@@ -78,6 +79,9 @@ c991ca75027227137d45cf2a0ce51b46f3fd6d44 data/eeeabsmobs/loot_table/blocks/strip
 8d217c940b2b940b04d4996ceb52acc1a3ba97f6 data/eeeabsmobs/loot_table/blocks/voidshard_slab.json
 7412f0ad45aac19a2e5df501deed435da67bd562 data/eeeabsmobs/loot_table/blocks/voidshard_stairs.json
 3e2b0782fec62487f5f207c2c4c0638bfc5c782c data/eeeabsmobs/loot_table/blocks/voidshard_wall.json
+fa76b6617d71d392a40e0fea2c5ce6470321cd63 data/eeeabsmobs/loot_table/entities/guling_sentinel.json
+366c573e080414ac8203e8a10b7ea7dea36db36a data/eeeabsmobs/loot_table/entities/guling_sentinel_heavy.json
+f0af631f5b5d30276d59cfc59cbc03a82b9deb03 data/eeeabsmobs/loot_table/entities/nameless_guardian.json
 582438f8f5306ff8bc43a1f1e16c59e8595831b7 data/eeeabsmobs/loot_table/entities/realm_warden.json
 a2395d7a939e62ff39674ef39a78b006d933a6d3 data/eeeabsmobs/loot_table/entities/relic_annihilator.json
 28ef7b8510d2c452a7654f8d06caed6569f4043d data/eeeabsmobs/loot_table/entities/relic_earthshaker.json

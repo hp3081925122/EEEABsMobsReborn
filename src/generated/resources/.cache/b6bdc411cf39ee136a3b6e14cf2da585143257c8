@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-05T11:42:12.8543129	Tags for minecraft:block mod id eeeabsmobs
+// 1.21.1	2026-12-05T13:59:33.4945011	Tags for minecraft:block mod id eeeabsmobs
 041fe4a648a66152d7ccfa514e64d614a8cf8d2f data/c/tags/block/stones.json
 64172e5f14262e6f251fb0ded3fd202fcf7fb745 data/eeeabsmobs/tags/block/mob_immune.json
 951a4415603fd266de1c902abf123f9844be0b5a data/minecraft/tags/block/buttons.json
@@ -11,6 +11,7 @@ d8bcb2ece9e21950c3ca07e531619bab92682347 data/minecraft/tags/block/fences.json
 2ac7b7edcb41079721d6db8688245fb2b4cc6465 data/minecraft/tags/block/geode_invalid_blocks.json
 be8ec69e20070a9cea300f5b74f30dd130f948d7 data/minecraft/tags/block/logs_that_burn.json
 c820c67e4617846402d7aec26320b7c1ab9b5d79 data/minecraft/tags/block/mineable/axe.json
+cbd58dc285ebf252efdbc440c19271fc5f56ac15 data/minecraft/tags/block/mineable/hoe.json
 13cae6685f68de9d178d7a1b344345637ab94ad3 data/minecraft/tags/block/mineable/pickaxe.json
 b5de0131907cef88565ba7687f4dac84fbe13fde data/minecraft/tags/block/mineable/shovel.json
 3a885e295e8f4dce5e845e8e4d4a297c0942168d data/minecraft/tags/block/needs_diamond_tool.json
