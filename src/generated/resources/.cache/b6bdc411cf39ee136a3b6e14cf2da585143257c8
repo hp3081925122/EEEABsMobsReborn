@@ -1,0 +1,25 @@
+// 1.21.1	2026-12-05T11:42:12.8543129	Tags for minecraft:block mod id eeeabsmobs
+041fe4a648a66152d7ccfa514e64d614a8cf8d2f data/c/tags/block/stones.json
+64172e5f14262e6f251fb0ded3fd202fcf7fb745 data/eeeabsmobs/tags/block/mob_immune.json
+951a4415603fd266de1c902abf123f9844be0b5a data/minecraft/tags/block/buttons.json
+b5de0131907cef88565ba7687f4dac84fbe13fde data/minecraft/tags/block/dirt.json
+a1257d51811735955833c06787351d9d4bdec078 data/minecraft/tags/block/doors.json
+2ac7b7edcb41079721d6db8688245fb2b4cc6465 data/minecraft/tags/block/dragon_immune.json
+2ac7b7edcb41079721d6db8688245fb2b4cc6465 data/minecraft/tags/block/features_cannot_replace.json
+d8bcb2ece9e21950c3ca07e531619bab92682347 data/minecraft/tags/block/fences.json
+9f10a19fba0306771cd074cd051b3b7888bc342c data/minecraft/tags/block/fence_gates.json
+2ac7b7edcb41079721d6db8688245fb2b4cc6465 data/minecraft/tags/block/geode_invalid_blocks.json
+be8ec69e20070a9cea300f5b74f30dd130f948d7 data/minecraft/tags/block/logs_that_burn.json
+c820c67e4617846402d7aec26320b7c1ab9b5d79 data/minecraft/tags/block/mineable/axe.json
+13cae6685f68de9d178d7a1b344345637ab94ad3 data/minecraft/tags/block/mineable/pickaxe.json
+b5de0131907cef88565ba7687f4dac84fbe13fde data/minecraft/tags/block/mineable/shovel.json
+3a885e295e8f4dce5e845e8e4d4a297c0942168d data/minecraft/tags/block/needs_diamond_tool.json
+22d411b39aac5bcd4cabc58e8d403fe3dd6c601d data/minecraft/tags/block/needs_iron_tool.json
+0b83a6f3416e93e8bdeadd1f31b84a1cda4898b6 data/minecraft/tags/block/pressure_plates.json
+974df994e72355be0b74271497dc997760d84c55 data/minecraft/tags/block/slabs.json
+800644b0e0f3dd0ff0c6b49292fe7c90895ae84d data/minecraft/tags/block/stairs.json
+f19d7a3cf1fe0a0b60c3e31c76189f45f57aff08 data/minecraft/tags/block/stone_ore_replaceables.json
+195d53f62bbb906651e08299645c6487b73d81d6 data/minecraft/tags/block/trapdoors.json
+7890c5db37f0868ba1ce71f3dbde6e39350e0ec5 data/minecraft/tags/block/walls.json
+2ac7b7edcb41079721d6db8688245fb2b4cc6465 data/minecraft/tags/block/wither_immune.json
+2ac7b7edcb41079721d6db8688245fb2b4cc6465 data/neoforge/tags/block/enderman_place_on_blacklist.json
