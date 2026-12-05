@@ -124,3 +124,8 @@ run-data/
 *迁移文档*.md
 MIGRATION*.md
 docs/迁移/
+
+# CurseForge 本地临时查询与上传尝试缓存
+curseforge/game-versions.json
+curseforge/upload-attempt-*.json
+curseforge/upload-response-*.txt

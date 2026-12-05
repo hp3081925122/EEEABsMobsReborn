@@ -1,0 +1,38 @@
+{
+  "files": [
+    {
+      "minecraft": "1.21.1",
+      "artifact": "E:\\模组\\发cf的模组\\AAA-生物\\EEEABsMobs\\1211-neoforge-EEEABsMobs\\build\\libs\\eeeabsmobs-1.21.1-neoforge-0.98.1.jar",
+      "sha256": "ab70a4eb5dc81ad9bef653aa6e233ec14234c148b57e51ba4c09657414cb7bb4",
+      "metadata": {
+        "changelog": "## Initial Release\n\n- Complete port of all mobs, bosses, animations, particles, custom boss bars, weapons, armor, structures, music discs, recipes, loot tables, advancements, and config systems to 1.21.1 NeoForge.\n- Restored the classic underground **Guling** tomb (`eeeabsmobs:guling`) with **Guling Sentinel**, **Heavy Guling Sentinel**, **Soul Light**, **Eye of Guling**, ancient tomb chest loot tables, entity loot tables (including Nameless Guardian music disc drop), and advancements.\n- Configured separate structure placement salt and exclusion zones so **Guling** and **Coreforge Ruins** generate without overlapping.\n- Fixed 1.21.1 billboard rendering orientation, frenzy screen overlay alpha blending, legacy structure NBT attributes, knockback resistance scaling, and one-time config attribute application.\n- Optional integrations for Curios, JEI, and Jade.\n\n---\n\n## 首个正式版本\n\n- 完整迁移全部生物、Boss、骨骼动画、粒子特效、自定义 Boss 血条、武器装备、结构、音乐唱片、配方、战利品表、进度与配置系统至 1.21.1 NeoForge。\n- 完整迁回经典地下结构**远古陵墓（`eeeabsmobs:guling`）**及配套的**古陵哨兵**、**重型古陵哨兵**、**魂光体**、**古陵之眼**、古墓宝箱战利品表、实体掉落表（含无名守卫者主题唱片掉落）与相关进度。\n- 为**远古陵墓**与**地核锻炉遗迹**配置独立分布盐值与防重叠排除区，两座地下结构可安全共存。\n- 修复 1.21.1 广告牌粒子朝向、狂暴边框透明混合、结构模板旧属性残留、击退抗性折减及配置属性防重复覆盖问题。\n- 支持 Curios、JEI 与 Jade 可选联动。",
+        "changelogType": "markdown",
+        "displayName": "1.21.1-neoforge-EEEAB's Mobs Reborn-0.98.1",
+        "releaseType": "release",
+        "gameVersions": [
+          11779,
+          10150,
+          11135,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "curios",
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "jei",
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "jade",
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

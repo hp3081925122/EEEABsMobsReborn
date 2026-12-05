@@ -12,6 +12,20 @@
   "sourceUrl": "https://github.com/hp3081925122/EEEABsMobsReborn",
   "statusAtCreation": "New",
   "createdAt": "2026-12-05",
+  "releases": [
+    {
+      "minecraft": "1.21.1",
+      "loader": "NeoForge",
+      "version": "0.98.1",
+      "displayName": "1.21.1-neoforge-EEEAB's Mobs Reborn-0.98.1",
+      "fileId": 10051453,
+      "fileUrl": "https://www.curseforge.com/minecraft/mc-mods/eeeabs-mobs-reborn/files/10051453",
+      "releaseType": "release",
+      "sha256": "ab70a4eb5dc81ad9bef653aa6e233ec14234c148b57e51ba4c09657414cb7bb4",
+      "observedStatus": "Under Review",
+      "checkedAt": "2026-12-05"
+    }
+  ],
   "originalProject": {
     "projectId": 921600,
     "name": "EEEAB's Mobs",
