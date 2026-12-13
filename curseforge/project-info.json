@@ -24,6 +24,54 @@
       "sha256": "ab70a4eb5dc81ad9bef653aa6e233ec14234c148b57e51ba4c09657414cb7bb4",
       "observedStatus": "Under Review",
       "checkedAt": "2026-12-05"
+    },
+    {
+      "minecraft": "1.21.1",
+      "loader": "NeoForge",
+      "version": "0.98.2",
+      "displayName": "1.21.1-neoforge-EEEAB's Mobs Reborn-0.98.2",
+      "fileId": 10265912,
+      "fileUrl": "https://www.curseforge.com/minecraft/mc-mods/eeeabs-mobs-reborn/files/10265912",
+      "releaseType": "release",
+      "sha256": "2cdca813867ef965ffe50aae835d3de965774b58e2e52c7d80befff1e6179719",
+      "observedStatus": "Accepted (approval not checked)",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "minecraft": "26.1.2",
+      "loader": "NeoForge",
+      "version": "0.98.2",
+      "displayName": "26.1.2-neoforge-EEEAB's Mobs Reborn-0.98.2",
+      "fileId": 10265900,
+      "fileUrl": "https://www.curseforge.com/minecraft/mc-mods/eeeabs-mobs-reborn/files/10265900",
+      "releaseType": "release",
+      "sha256": "4cb7cfeafa6978373b170bcab6502f149b1655817e522bba02b7a70bbf70bfea",
+      "observedStatus": "Accepted (approval not checked)",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "minecraft": "26.2",
+      "loader": "NeoForge",
+      "version": "0.98.2",
+      "displayName": "26.2-neoforge-EEEAB's Mobs Reborn-0.98.2",
+      "fileId": 10265871,
+      "fileUrl": "https://www.curseforge.com/minecraft/mc-mods/eeeabs-mobs-reborn/files/10265871",
+      "releaseType": "release",
+      "sha256": "f48059e12cd133941ee6e195f3ad4015b84b9c77419264bd2204fa800d1117b7",
+      "observedStatus": "Accepted (approval not checked)",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "minecraft": "26.3",
+      "loader": "NeoForge",
+      "version": "0.98.2",
+      "displayName": "26.3-neoforge-EEEAB's Mobs Reborn-0.98.2",
+      "fileId": 10265827,
+      "fileUrl": "https://www.curseforge.com/minecraft/mc-mods/eeeabs-mobs-reborn/files/10265827",
+      "releaseType": "release",
+      "sha256": "651450e246d455d448fe4fb0c81ba741bb781dac2e3073378ad4bb11c807448c",
+      "observedStatus": "Approved (visible on public file list)",
+      "checkedAt": "2026-12-13"
     }
   ],
   "originalProject": {

@@ -1,14 +1,17 @@
 package com.eeeab.eeeabsmobs.client.render;
 
+import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Matrix4f;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -21,19 +24,54 @@ public class LightningManager {
     private static final float REFRESH_INTERVAL = 3F;
     private static final double MAX_OWNER_TRACK_TIME = 100;
     private double refreshTime = 0.0;
-    private final Minecraft minecraft = Minecraft.getInstance();
     private final Map<Object, BoltOwnerData> boltOwners = new ConcurrentHashMap<>();
+    private WeakReference<Level> lastLevel = new WeakReference<>(null);
+    private boolean loggedNullClient = false;
 
-    private long getRenderTicks() {
+    /**
+     * 延迟获取客户端实例，避免在 NeoForge 26.x 早期模组加载阶段静态初始化时缓存到 null
+     */
+    private Minecraft getMinecraft(String caller) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null && !loggedNullClient) {
+            loggedNullClient = true;
+            EEEABMobs.LOGGER.warn("LightningManager#{} skipped because Minecraft client instance is not initialized yet", caller);
+        }
+        return minecraft;
+    }
+
+    /**
+     * 在切换维度或重新进入世界时重置时间基准与残留闪电缓存
+     */
+    private void syncLevel(Level level) {
+        if (lastLevel.get() != level) {
+            int staleOwners = boltOwners.size();
+            lastLevel = new WeakReference<>(level);
+            refreshTime = 0.0;
+            boltOwners.clear();
+            EEEABMobs.LOGGER.debug("LightningManager bound to client level {}, cleared {} stale bolt owner(s)", level.dimension(), staleOwners);
+        }
+    }
+
+    private long getRenderTicks(Minecraft minecraft) {
         return minecraft.level != null ? minecraft.level.getGameTime() : 0L;
     }
 
     /**
-     * 通过 26.2 SubmitNodeCollector 更新并提交所有自定义闪电几何体
+     * 通过 SubmitNodeCollector 更新并提交所有自定义闪电几何体
      */
     public void submit(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector) {
-        long renderTicks = getRenderTicks();
+        Minecraft minecraft = getMinecraft("submit");
+        if (minecraft == null || minecraft.level == null) {
+            return;
+        }
+        syncLevel(minecraft.level);
+
+        long renderTicks = getRenderTicks(minecraft);
         double now = renderTicks + partialTicks;
+        if (now < refreshTime) {
+            refreshTime = now;
+        }
         boolean refresh = now - refreshTime >= 1.0 / REFRESH_INTERVAL;
         if (refresh) refreshTime = now;
 
@@ -73,11 +111,13 @@ public class LightningManager {
      * @param newBolt 新的闪电
      */
     public void update(Object owner, LightningBolt newBolt) {
-        if (minecraft.level == null) return;
+        Minecraft minecraft = getMinecraft("update");
+        if (minecraft == null || minecraft.level == null) return;
+        syncLevel(minecraft.level);
 
         BoltOwnerData data = boltOwners.computeIfAbsent(owner, k -> new BoltOwnerData());
         data.lastBolt = newBolt;
-        long renderTicks = getRenderTicks();
+        long renderTicks = getRenderTicks(minecraft);
         double now = renderTicks + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 
         if ((!newBolt.isConsecutive() || data.bolts.isEmpty()) && now - data.lastBoltTimestamp >= data.lastBoltDelay) {
