@@ -1,36 +1,74 @@
 package com.eeeab.eeeabsmobs.client.render;
 
+import com.eeeab.eeeabsmobs.EEEABMobs;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Matrix4f;
 
+import java.lang.ref.WeakReference;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-//参考自: https://github.com/AlexModGuy/Ice_and_Fire/blob/1.20/src/main/java/com/github/alexthe666/iceandfire/client/particle/LightningRender.java
+// 参考自: https://github.com/AlexModGuy/Ice_and_Fire/blob/1.20/src/main/java/com/github/alexthe666/iceandfire/client/particle/LightningRender.java
 public class LightningManager {
     private static final float REFRESH_INTERVAL = 3F;
     private static final double MAX_OWNER_TRACK_TIME = 100;
     private double refreshTime = 0.0;
-    private final Minecraft minecraft = Minecraft.getInstance();
     private final Map<Object, BoltOwnerData> boltOwners = new ConcurrentHashMap<>();
+    private WeakReference<Level> lastLevel = new WeakReference<>(null);
+    private boolean loggedNullClient = false;
+
+    /**
+     * 延迟获取客户端实例，避免在早期模组加载阶段静态初始化时缓存到 null
+     */
+    private Minecraft getMinecraft(String caller) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null && !loggedNullClient) {
+            loggedNullClient = true;
+            EEEABMobs.LOGGER.warn("LightningManager#{} skipped because Minecraft client instance is not initialized yet", caller);
+        }
+        return minecraft;
+    }
+
+    /**
+     * 在切换维度或重新进入世界时重置时间基准与残留闪电缓存
+     */
+    private void syncLevel(Level level) {
+        if (lastLevel.get() != level) {
+            int staleOwners = boltOwners.size();
+            lastLevel = new WeakReference<>(level);
+            refreshTime = 0.0;
+            boltOwners.clear();
+            EEEABMobs.LOGGER.debug("LightningManager bound to client level {}, cleared {} stale bolt owner(s)", level.dimension(), staleOwners);
+        }
+    }
 
     /**
      * 更新与渲染所有闪电实例
      */
     public void render(float partialTicks, PoseStack matrixStack, MultiBufferSource bufferSource) {
+        Minecraft minecraft = getMinecraft("render");
+        if (minecraft == null || minecraft.level == null || minecraft.levelRenderer == null) {
+            return;
+        }
+        syncLevel(minecraft.level);
+
         VertexConsumer buffer = bufferSource.getBuffer(RenderType.lightning());
         Matrix4f matrix = matrixStack.last().pose();
         long renderTicks = minecraft.levelRenderer.getTicks();
         double now = renderTicks + partialTicks;
+        if (now < refreshTime) {
+            refreshTime = now;
+        }
         boolean refresh = now - refreshTime >= 1.0 / REFRESH_INTERVAL;
         if (refresh) refreshTime = now;
         Iterator<Map.Entry<Object, BoltOwnerData>> iter = boltOwners.entrySet().iterator();
@@ -55,11 +93,13 @@ public class LightningManager {
     /**
      * 更新或新建某个所有者的闪电
      *
-     * @param owner       用于区分闪电所有者
+     * @param owner   用于区分闪电所有者
      * @param newBolt 新的闪电
      */
     public void update(Object owner, LightningBolt newBolt) {
-        if (minecraft.level == null) return;
+        Minecraft minecraft = getMinecraft("update");
+        if (minecraft == null || minecraft.level == null || minecraft.levelRenderer == null) return;
+        syncLevel(minecraft.level);
 
         BoltOwnerData data = boltOwners.computeIfAbsent(owner, k -> new BoltOwnerData());
         data.lastBolt = newBolt;
